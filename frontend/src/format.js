@@ -1,0 +1,20 @@
+const lang = navigator.language || "en";
+
+export function money(v, currency) {
+	const n = Number(v) || 0;
+	try {
+		return new Intl.NumberFormat(lang, { style: "currency", currency: currency || "GHS", maximumFractionDigits: 2 }).format(n);
+	} catch {
+		return n.toFixed(2);
+	}
+}
+
+export function date(d) {
+	if (!d) return "";
+	const t = new Date(`${d}T00:00:00`);
+	return Number.isNaN(+t) ? d : t.toLocaleDateString(lang, { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function qty(v) {
+	return (Math.round((Number(v) || 0) * 1000) / 1000).toLocaleString(lang);
+}

@@ -1,0 +1,82 @@
+"""What the /rx app needs at start, and its tiles on Rx Home.
+
+Each screen is an ACTION: a key (the route under /rx), a label, and a check saying who
+may use it. Add a screen: add it here, its page in frontend/src/pages, its API module.
+"""
+
+from __future__ import annotations
+
+import frappe
+from frappe import _
+
+ACTIONS = [
+	{
+		"key": "receive",
+		"label": "Receive a delivery",
+		"description": "Supplier goods into stock, with batches and expiry",
+		"icon": "truck",
+		"check": "rx_ui.api.receive.can_use",
+		# replaces Rx Home's own "Receive stock" tile (rx_setup home/tiles.py)
+		"home": {"key": "receive_stock", "section": "Buy", "label": "Receive stock", "order": 40},
+	},
+]
+
+
+def _allowed(action: dict, user: str | None = None) -> bool:
+	try:
+		return bool(frappe.get_attr(action["check"])(user))
+	except Exception:  # noqa: BLE001 -- one broken check hides its screen, never the app
+		frappe.log_error(title=f"Rx UI: check for {action['key']}")
+		return False
+
+
+def actions(user: str | None = None) -> list[dict]:
+	return [
+		{k: a[k] for k in ("key", "label", "description", "icon")} | {"label": _(a["label"]), "description": _(a["description"])}
+		for a in ACTIONS
+		if _allowed(a, user)
+	]
+
+
+def boot() -> dict:
+	"""For www/rx.py: the signed-in person and the screens they may use."""
+	user = frappe.session.user
+	return {
+		"user": user,
+		"full_name": frappe.utils.get_fullname(user),
+		"user_image": frappe.db.get_value("User", user, "user_image"),
+		"company": frappe.defaults.get_user_default("Company")
+		or frappe.db.get_single_value("Global Defaults", "default_company"),
+		"currency": frappe.defaults.get_user_default("Currency")
+		or frappe.db.get_single_value("Global Defaults", "default_currency"),
+		"actions": actions(user),
+		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
+		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
+	}
+
+
+@frappe.whitelist()
+def get_boot() -> dict:
+	return boot()
+
+
+def home_tiles() -> list[dict]:
+	"""hooks rx_home_tiles: a url tile for each screen (the check runs per person)."""
+	out = []
+	for a in ACTIONS:
+		h = a.get("home")
+		if not h:
+			continue
+		out.append(
+			{
+				"key": h["key"],
+				"order": h.get("order"),
+				"label": h.get("label") or a["label"],
+				"section": h["section"],
+				"icon": a["icon"],
+				"kind": "url",
+				"target": f"/rx/{a['key']}",
+				"check": a["check"],
+			}
+		)
+	return out

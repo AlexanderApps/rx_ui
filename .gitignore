@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+node_modules/
+frontend/node_modules/
+rx_ui/public/frontend/
+rx_ui/www/rx.html
+.DS_Store

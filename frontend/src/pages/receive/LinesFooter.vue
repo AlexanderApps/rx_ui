@@ -1,0 +1,31 @@
+<template>
+	<div class="flex items-center gap-3">
+		<div class="min-w-0 flex-1">
+			<div class="text-sm font-medium text-ink-gray-9">
+				{{ r.receiving.value.length }} {{ r.receiving.value.length === 1 ? "line" : "lines" }} · {{ money(r.total.value, currency) }}
+			</div>
+			<div class="truncate text-xs" :class="r.problems.value.length ? 'text-ink-red-7' : 'text-ink-gray-5'">
+				{{ r.problems.value.length ? `${r.problems.value.length} to fix` : "before tax" }}
+			</div>
+		</div>
+		<Button variant="subtle" size="md" :disabled="!r.ready.value || r.s.saving" @click="r.save(false)">Save draft</Button>
+		<Button
+			v-if="r.s.ctx.can_submit"
+			variant="solid"
+			size="md"
+			:loading="r.s.saving"
+			:disabled="!r.ready.value"
+			@click="r.save(true)"
+		>Receive</Button>
+	</div>
+</template>
+
+<script setup>
+import { computed } from "vue";
+import { Button } from "frappe-ui";
+import { bootNow } from "@/boot";
+import { money } from "@/format";
+
+const props = defineProps({ r: Object });
+const currency = computed(() => props.r.s.order?.currency || bootNow()?.currency);
+</script>
