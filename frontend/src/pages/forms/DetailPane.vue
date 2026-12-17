@@ -1,16 +1,24 @@
+<!-- One document of a simple form: new, editable draft, or read only (submitted, or too
+     complex for this screen). In a pane beside the list (wide screens) it has its own
+     toolbar; as a page it has the page header and, on phones, the bottom action bar. -->
 <template>
-	<AppShell :title="heading" :subtitle="sub" back @back="router.push(`/f/${key}`)">
-		<template #actions>
-			<button
-				v-if="f.s.def"
-				class="flex items-center gap-1 rounded-4 px-2 py-1 text-sm text-ink-gray-6 hover:bg-surface-gray-2 hover:text-ink-gray-9"
-				title="More options in the desk: taxes, discounts, attachments… (what's typed is saved as a draft first)"
-				@click="f.toDesk()"
-			>
-				<span class="lucide-external-link size-4" />
-				<span class="hidden sm:inline">Open in desk</span>
-			</button>
+	<PageTop v-if="mode === 'page'" :title="heading" :subtitle="sub" :back="`/f/${formKey}`">
+		<template #actions><DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" /></template>
+		<template #mobile>
+			<Button variant="ghost" size="md" icon="lucide-external-link" label="Open in desk" @click="f.toDesk()" />
 		</template>
+	</PageTop>
+
+	<div class="max-w-3xl px-4 py-4 sm:px-5">
+		<div v-if="mode === 'pane'" class="mb-3 flex items-start justify-between gap-3">
+			<div class="min-w-0">
+				<div class="truncate text-base font-semibold text-ink-gray-9">{{ heading }}</div>
+				<div class="truncate text-xs text-ink-gray-5">{{ sub }}</div>
+			</div>
+			<div class="flex shrink-0 items-center gap-2">
+				<DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" />
+			</div>
+		</div>
 
 		<div v-if="f.s.loading && !f.s.def" class="text-sm text-ink-gray-5">Loading…</div>
 		<ErrorNote v-if="f.s.error" :text="f.s.error" class="mb-3" />
@@ -54,7 +62,13 @@
 				@remove="f.removeLine"
 			/>
 
-			<div v-if="view && view.totals && !f.s.dirty" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-3 text-sm">
+			<div v-if="f.editable.value && !(isMobile && mode === 'page') && (f.s.def.lines?.rate || f.missing.value.length)" class="mt-3 flex items-center justify-between rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-3 text-sm">
+				<span v-if="f.missing.value.length" class="text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</span>
+				<span v-else class="text-ink-gray-5">{{ view && !f.s.dirty ? "Saved as draft" : "Not saved yet" }}</span>
+				<span v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></span>
+			</div>
+
+			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-3 text-sm">
 				<div class="flex justify-between text-ink-gray-6"><span>Before tax</span><span class="tabular-nums">{{ money(view.totals.net_total, currency) }}</span></div>
 				<div v-if="view.totals.taxes" class="flex justify-between text-ink-gray-6"><span>Taxes</span><span class="tabular-nums">{{ money(view.totals.taxes, currency) }}</span></div>
 				<div class="mt-1 flex justify-between font-medium text-ink-gray-9"><span>Total</span><span class="tabular-nums">{{ money(view.totals.grand_total, currency) }}</span></div>
@@ -63,48 +77,48 @@
 			<div v-if="view && view.docstatus === 1" class="mt-4 flex flex-wrap gap-2">
 				<a :href="view.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="md" icon-left="lucide-printer">Print</Button></a>
 				<a :href="view.pdf_url"><Button variant="subtle" size="md" icon-left="lucide-file-down">PDF</Button></a>
-				<Button variant="ghost" size="md" @click="router.push(`/f/${key}/new`)">{{ f.s.def.new_label }}</Button>
+				<RouterLink :to="`/f/${formKey}/new`"><Button variant="ghost" size="md">{{ f.s.def.new_label }}</Button></RouterLink>
 			</div>
 		</template>
+	</div>
 
-		<template v-if="f.s.def && f.editable.value" #footer>
-			<div class="flex items-center gap-3">
-				<div class="min-w-0 flex-1 text-sm">
-					<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></div>
-					<div v-if="f.missing.value.length" class="truncate text-xs text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</div>
-					<div v-else-if="view && !f.s.dirty" class="text-xs text-ink-gray-5">Saved as draft</div>
-				</div>
-				<Button variant="subtle" size="md" :disabled="!!f.missing.value.length || f.s.saving" @click="save(false)">Save draft</Button>
-				<Button
-					v-if="canSubmit"
-					variant="solid"
-					size="md"
-					:loading="f.s.saving"
-					:disabled="!!f.missing.value.length"
-					@click="save(true)"
-				>{{ f.s.def.submit_label }}</Button>
+	<ActionBar v-if="mode === 'page' && f.s.def && f.editable.value">
+		<div class="flex items-center gap-3">
+			<div class="min-w-0 flex-1 text-sm">
+				<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }}</div>
+				<div v-if="f.missing.value.length" class="truncate text-xs text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</div>
 			</div>
-		</template>
-	</AppShell>
+			<Button variant="subtle" size="md" :disabled="!!f.missing.value.length || f.s.saving" @click="save(false)">Save draft</Button>
+			<Button v-if="canSubmit" variant="solid" size="md" :loading="f.s.saving" :disabled="!!f.missing.value.length" @click="save(true)">{{ f.s.def.submit_label }}</Button>
+		</div>
+	</ActionBar>
 </template>
 
 <script setup>
-import { computed, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { computed, onMounted } from "vue";
+import { useRouter } from "vue-router";
 import { Button, toast } from "frappe-ui";
-import AppShell from "@/components/AppShell.vue";
+import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
+import PageTop from "@/components/PageTop.vue";
 import FieldInput from "@/components/form/FieldInput.vue";
 import FieldView from "@/components/form/FieldView.vue";
 import LinesEditor from "@/components/form/LinesEditor.vue";
 import { bootNow } from "@/boot";
 import { money } from "@/format";
-import { shown, useForm } from "./useForm";
+import { isMobile } from "@/screen";
+import { formState } from "@/stores/forms";
+import DocActions from "./DocActions.vue";
+import { shown } from "./useForm";
 
-const route = useRoute();
+const props = defineProps({ formKey: String, name: String, mode: { type: String, default: "page" } });
 const router = useRouter();
-const key = route.params.key;
-const f = useForm(key);
+// one pane per document (the page keys it by name), so its state is picked up once;
+// a state kept from earlier (another frame, another pane) isn't loaded again
+const docName = props.name && props.name !== "new" ? decodeURIComponent(props.name) : null;
+const f = formState(props.formKey, docName);
+onMounted(() => f.ensure(docName));
+
 const view = computed(() => f.s.view);
 const fields = computed(() => f.s.def?.fields || []);
 const currency = computed(() => view.value?.totals?.currency || f.s.def?.context?.currency || bootNow()?.currency);
@@ -117,21 +131,11 @@ const sub = computed(() => {
 	return `${f.s.def.label} · ${view.value.name} · ${st}`;
 });
 
-watch(
-	() => route.params.name,
-	(name) => {
-		if (route.params.key !== key) return;
-		if (name === "new" || !name) f.load(null);
-		else if (name !== f.s.name) f.load(decodeURIComponent(name));
-	},
-	{ immediate: true },
-);
-
 async function save(submit) {
 	const was = f.s.name;
 	const v = await f.save(submit);
 	if (!v) return;
 	toast.success(submit ? `${v.name} done` : `${v.name} saved`);
-	if (!was) router.replace(`/f/${key}/${encodeURIComponent(v.name)}`);
+	if (!was) router.replace(`/f/${props.formKey}/${encodeURIComponent(v.name)}`);
 }
 </script>

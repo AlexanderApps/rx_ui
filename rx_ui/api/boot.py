@@ -63,9 +63,28 @@ def boot() -> dict:
 		"currency": frappe.defaults.get_user_default("Currency")
 		or frappe.db.get_single_value("Global Defaults", "default_currency"),
 		"actions": actions(user),
+		"sections": ["Sell", "Buy", "Stock", "Accounts"],
+		"branch": _branch(),
+		"drafts": _drafts(),
 		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
+
+
+def _branch() -> str | None:
+	from rx_ui.scope import my_branch
+
+	return my_branch()
+
+
+def _drafts() -> int:
+	try:
+		from rx_ui.api.drafts import count
+
+		return count()
+	except Exception:  # noqa: BLE001 -- the count never stops the app loading
+		frappe.log_error(title="Rx UI: drafts count")
+		return 0
 
 
 @frappe.whitelist()

@@ -2,6 +2,8 @@
 // what the person typed, and the document once saved. The server builds and checks.
 import { computed, reactive } from "vue";
 import { api, errorText } from "@/api";
+import { refreshDrafts } from "@/boot";
+import { saved } from "@/stores/forms";
 
 const M = "rx_ui.api.forms.";
 const defs = new Map(); // key -> definition (one fetch per screen per page load)
@@ -59,6 +61,13 @@ export function useForm(key) {
 		} finally {
 			s.loading = false;
 		}
+	}
+
+	// load only if this state isn't already the document asked for (it survives a
+	// change of frame or pane, with what was typed)
+	function ensure(name) {
+		if (s.def && (name ? s.name === name : !s.name)) return Promise.resolve();
+		return load(name);
 	}
 
 	function show(view) {
@@ -127,8 +136,11 @@ export function useForm(key) {
 		s.saving = true;
 		s.error = "";
 		try {
+			const was = s.name;
 			const view = await api(M + "save", { key, data: payload(), name: s.name, submit: submit ? 1 : 0 });
 			show(view);
+			saved(key, was, view.name);
+			refreshDrafts();
 			return view;
 		} catch (e) {
 			s.error = errorText(e);
@@ -151,5 +163,5 @@ export function useForm(key) {
 		}
 	}
 
-	return { s, editable, load, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk };
+	return { s, editable, load, ensure, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk };
 }

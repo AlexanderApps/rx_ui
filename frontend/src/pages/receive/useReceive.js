@@ -3,6 +3,7 @@
 // person enters and says early what the server would refuse.
 import { computed, reactive } from "vue";
 import { api, errorText } from "@/api";
+import { refreshDrafts } from "@/boot";
 
 const M = "rx_ui.api.receive.";
 let seq = 0;
@@ -189,6 +190,7 @@ export function useReceive() {
 				},
 			});
 			s.step = "done";
+			if (!submit) refreshDrafts();
 			return s.result;
 		} catch (e) {
 			s.error = errorText(e);

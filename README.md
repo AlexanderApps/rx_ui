@@ -3,6 +3,14 @@
 The everyday RxPharm actions as a fast single-page app at **/rx** (Vue 3 + frappe-ui),
 on the same ERPNext site. Desk stays for everything else.
 
+**Layout.** Two frames from frappe-ui, picked by width: phones (under 768px) get
+`MobileShell` with a tab bar (Home, Drafts, Me; hidden on lists and documents, which
+have a back button and a bottom action bar); from 768px, `DesktopShell` with the sidebar
+(Home, Drafts, then the person's screens by area, from the boot), collapsed to icons
+below 1280px. From 1280px a simple form shows its list and the open document side by
+side. Each form's typed state lives in `src/stores/` (not the page), so a change of
+frame or pane keeps it; leaving with unsaved changes asks Save draft / Leave / Stay.
+
 Two kinds of screen, both thin: the document is always built on the server with
 ERPNext's own functions, so permissions, validation and the other apps' hooks apply.
 

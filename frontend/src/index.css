@@ -4,7 +4,12 @@
 @tailwind components;
 @tailwind utilities;
 
+/* the desktop frame fills the window (DesktopShell is h-full) */
 html,
+body,
+#app {
+	@apply h-full;
+}
 body {
 	@apply bg-surface-gray-1 text-ink-gray-8 antialiased;
 }
