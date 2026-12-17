@@ -3,9 +3,28 @@
 The everyday RxPharm actions as a fast single-page app at **/rx** (Vue 3 + frappe-ui),
 on the same ERPNext site. Desk stays for everything else.
 
-Each action is one screen in `frontend/src/pages/` and one module in `rx_ui/api/` that
-does the work on the server with ERPNext's own functions, so the screens stay thin and
-ERPNext's rules (permissions, validation, hooks of the other apps) still apply.
+Two kinds of screen, both thin: the document is always built on the server with
+ERPNext's own functions, so permissions, validation and the other apps' hooks apply.
+
+**Simple forms** (`/rx/f/<key>`): a Definition in `rx_ui/forms/` lists the few fields
+and the item lines; the shared screens in `frontend/src/pages/forms/` draw any of them
+(list, new, edit, view) through one API, `rx_ui.api.forms`. Each has **Open in desk**:
+what's typed is saved as a draft first, then the desk form opens for the rest (taxes,
+discounts, attachments). A document the form can't show faithfully (`complex()`) opens
+read-only with the reason; submitted ones are view-only with Print / PDF. Plain fields a
+site adds to the form's Quick View (rx_setup) show as extras; fields that change what
+the document does (stock, returns, currency, taxes...) never do.
+
+| Form | Key | Doctype |
+|---|---|---|
+| Request stock | `material_request` | Material Request |
+| Supplier invoice | `supplier_invoice` | Purchase Invoice (from a delivery received) |
+| Expense | `expense` | Journal Entry (expense account, paid with, branch cost center) |
+
+Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, listed in
+`rx_ui/forms/__init__.py`, and a test that builds a real document.
+
+**Hand-built screens**, where the workflow is the point:
 
 | Action | Screen | API |
 |---|---|---|

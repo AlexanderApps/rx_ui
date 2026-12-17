@@ -55,28 +55,9 @@ def _check():
 
 # ---- warehouses ---------------------------------------------------------------------------------
 def _mine(company: str | None = None) -> list[dict]:
-	"""Warehouses this person may receive into: their branches' (rx_setup), stock
-	warehouses only (no groups, transit, or not-for-sale), of every company they use
-	(their Company user permissions apply) or of one."""
-	f = {"is_group": 0, "disabled": 0}
-	if company:
-		f["company"] = company
-	scope = None
-	if "rx_setup" in frappe.get_installed_apps():
-		from rx_setup.scope import warehouses
+	from rx_ui.scope import my_warehouses
 
-		scope = warehouses()
-	if scope is not None:
-		f["name"] = ("in", scope or ["-"])
-	fields = ["name", "warehouse_name", "warehouse_type", "company"]
-	if frappe.get_meta("Warehouse").has_field("rx_not_for_sale"):
-		fields.append("rx_not_for_sale")
-	rows = frappe.get_list("Warehouse", filters=f, fields=fields, order_by="lft", limit_page_length=0)
-	return [
-		{"name": r.name, "label": r.warehouse_name, "company": r.company}
-		for r in rows
-		if r.warehouse_type != "Transit" and not r.get("rx_not_for_sale")
-	]
+	return my_warehouses(company)
 
 
 def _default_warehouse(choices: list[str]) -> str | None:
@@ -89,13 +70,9 @@ def _default_warehouse(choices: list[str]) -> str | None:
 			wh = own or supplier or purchasing.central_warehouse(eff.get("central_warehouse") or "")
 			if wh in choices:
 				return wh
-		branch = frappe.db.get_value(
-			"Rx Staff Branch", {"parent": frappe.session.user, "parenttype": "Rx Staff"}, "branch", order_by="idx"
-		) if frappe.db.exists("DocType", "Rx Staff Branch") else None
-		wh = purchasing.branch_store(branch)
-		if wh in choices:
-			return wh
-	return choices[0] if choices else None
+	from rx_ui.scope import default_warehouse
+
+	return default_warehouse(choices)
 
 
 # ---- what the screen reads ------------------------------------------------------------------------

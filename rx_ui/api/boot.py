@@ -15,6 +15,7 @@ ACTIONS = [
 		"label": "Receive a delivery",
 		"description": "Supplier goods into stock, with batches and expiry",
 		"icon": "truck",
+		"section": "Buy",
 		"check": "rx_ui.api.receive.can_use",
 		# replaces Rx Home's own "Receive stock" tile (rx_setup home/tiles.py)
 		"home": {"key": "receive_stock", "section": "Buy", "label": "Receive stock", "order": 40},
@@ -31,11 +32,23 @@ def _allowed(action: dict, user: str | None = None) -> bool:
 
 
 def actions(user: str | None = None) -> list[dict]:
-	return [
-		{k: a[k] for k in ("key", "label", "description", "icon")} | {"label": _(a["label"]), "description": _(a["description"])}
+	"""The hand-built screens, then the simple forms (rx_ui.forms), each if allowed."""
+	from rx_ui.forms import REGISTRY
+
+	out = [
+		{k: a[k] for k in ("key", "icon", "section")} | {"label": _(a["label"]), "description": _(a["description"])}
 		for a in ACTIONS
 		if _allowed(a, user)
 	]
+	for d in REGISTRY.values():
+		try:
+			ok = d.can_use(user)
+		except Exception:  # noqa: BLE001
+			frappe.log_error(title=f"Rx UI: check for form {d.key}")
+			ok = False
+		if ok:
+			out.append({"key": f"f/{d.key}", "icon": d.icon, "section": d.section, "label": _(d.label), "description": _(d.description)})
+	return out
 
 
 def boot() -> dict:

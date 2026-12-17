@@ -1,6 +1,6 @@
 <template>
 	<FrappeUIProvider>
-		<RouterView />
+		<RouterView :key="$route.params.key || $route.name" />
 	</FrappeUIProvider>
 </template>
 

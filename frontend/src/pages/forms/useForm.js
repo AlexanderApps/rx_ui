@@ -1,0 +1,155 @@
+// A simple form's state, for any definition (rx_ui.forms): what the server says to draw,
+// what the person typed, and the document once saved. The server builds and checks.
+import { computed, reactive } from "vue";
+import { api, errorText } from "@/api";
+
+const M = "rx_ui.api.forms.";
+const defs = new Map(); // key -> definition (one fetch per screen per page load)
+let seq = 0;
+
+export async function definitionOf(key) {
+	if (!defs.has(key)) defs.set(key, await api(M + "definition", { key }));
+	return defs.get(key);
+}
+
+export function shown(field, values) {
+	const s = field.show_if;
+	if (!s) return true;
+	const v = values[s.field];
+	if (s.in) return s.in.includes(v);
+	if (s.set != null) return !!v === !!s.set;
+	return true;
+}
+
+const line = (l) => ({ key: ++seq, rate_locked: false, ...l });
+
+export function useForm(key) {
+	const s = reactive({
+		def: null,
+		name: null,
+		view: null, // the saved document (rx_ui.api.forms.get)
+		values: {},
+		labels: {}, // link field -> label of the chosen value
+		lines: [],
+		loading: false,
+		saving: false,
+		error: "",
+		deskFallback: null,
+		dirty: false,
+	});
+
+	const editable = computed(() => !s.view || s.view.can_edit);
+
+	async function load(name) {
+		s.loading = true;
+		s.error = "";
+		try {
+			s.def = await definitionOf(key);
+			if (name) {
+				show(await api(M + "get", { key, name }));
+			} else {
+				s.name = null;
+				s.view = null;
+				s.values = Object.fromEntries(s.def.fields.map((f) => [f.fieldname, f.default ?? (f.type === "check" ? 0 : null)]));
+				s.lines = [];
+			}
+			s.dirty = false;
+		} catch (e) {
+			s.error = errorText(e);
+		} finally {
+			s.loading = false;
+		}
+	}
+
+	function show(view) {
+		s.view = view;
+		s.name = view.name;
+		s.values = { ...view.values };
+		s.lines = (view.lines || []).map(line);
+		s.dirty = false;
+	}
+
+	function set(fieldname, value, label) {
+		s.values[fieldname] = value;
+		if (label !== undefined) s.labels[fieldname] = label;
+		s.dirty = true;
+		// fields that depend on this one start again
+		for (const f of s.def.fields) {
+			if (f.show_if?.field === fieldname && !shown(f, s.values)) s.values[f.fieldname] = null;
+		}
+		const f = s.def.fields.find((x) => x.fieldname === fieldname);
+		if (f?.fills_lines) fill(f, value);
+	}
+
+	async function fill(field, value) {
+		if (!value) return;
+		try {
+			const got = await api(M + "fill", { key, fieldname: field.fieldname, value, values: s.values });
+			s.lines = got.map(line);
+		} catch (e) {
+			s.error = errorText(e);
+		}
+	}
+
+	const search = (fieldname, txt) => api(M + "search", { key, fieldname, txt, values: s.values });
+	const searchItems = (txt) => api(M + "items", { key, txt });
+
+	function addItem(it) {
+		const same = s.lines.find((l) => l.item_code === it.item_code && !l.name && !l.pr_detail);
+		if (same) same.qty = (Number(same.qty) || 0) + 1;
+		else s.lines.push(line({ item_code: it.item_code, item_name: it.item_name, uom: it.uom, qty: 1, rate: it.rate ?? null }));
+		s.dirty = true;
+	}
+
+	function removeLine(l) {
+		s.lines.splice(s.lines.indexOf(l), 1);
+		s.dirty = true;
+	}
+
+	// what the screen would refuse before asking the server
+	const missing = computed(() => {
+		if (!s.def) return [];
+		const out = s.def.fields.filter((f) => f.required && shown(f, s.values) && (s.values[f.fieldname] == null || s.values[f.fieldname] === "")).map((f) => f.label);
+		if (s.def.lines && !s.lines.some((l) => Number(l.qty) > 0)) out.push("items");
+		return out;
+	});
+
+	const total = computed(() => s.lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0));
+
+	const payload = () => ({
+		values: s.values,
+		lines: s.def.lines ? s.lines.filter((l) => Number(l.qty) > 0).map(({ key: _k, ...l }) => l) : [],
+		modified: s.view?.modified,
+	});
+
+	async function save(submit = false) {
+		if (s.saving) return null;
+		s.saving = true;
+		s.error = "";
+		try {
+			const view = await api(M + "save", { key, data: payload(), name: s.name, submit: submit ? 1 : 0 });
+			show(view);
+			return view;
+		} catch (e) {
+			s.error = errorText(e);
+			return null;
+		} finally {
+			s.saving = false;
+		}
+	}
+
+	// "Open in desk": what's typed is saved as a draft first, so nothing is lost
+	async function toDesk() {
+		s.error = "";
+		try {
+			const sendable = !s.view || s.view.can_edit;
+			const r = await api(M + "to_desk", { key, name: s.name, data: sendable && (s.dirty || !s.name) ? payload() : null });
+			window.location.href = r.url;
+		} catch (e) {
+			s.error = `${errorText(e)} Fix it here, or open an empty form in the desk.`;
+			s.deskFallback = s.def?.desk_new_url;
+		}
+	}
+
+	return { s, editable, load, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk };
+}
