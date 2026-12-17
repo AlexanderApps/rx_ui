@@ -8,7 +8,7 @@
 			<input
 				ref="input"
 				v-model="txt"
-				class="border-0 p-0 shadow-none focus:ring-0 min-w-0 flex-1 bg-transparent text-ink-gray-9 placeholder:text-ink-gray-4 focus:outline-none"
+				class="border-0 p-0 text-sm shadow-none focus:ring-0 min-w-0 flex-1 bg-transparent text-ink-gray-9 placeholder:text-ink-gray-4 focus:outline-none"
 				:placeholder="placeholder || 'Search'"
 				:aria-label="label"
 				autocomplete="off"
