@@ -1,0 +1,105 @@
+<!-- Search by name, ID or phone; recently changed customers before anything is typed.
+     The search box is kept between visits (going back to the list finds the same people). -->
+<template>
+	<div :class="compact ? 'p-3' : 'px-4 py-4 sm:px-5'">
+		<label class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
+			<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+			<input
+				ref="box"
+				v-model="txt"
+				type="search"
+				class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm"
+				placeholder="Name or phone number"
+				aria-label="Find a customer"
+				autocomplete="off"
+				@input="later"
+				@keydown.enter="openFirst"
+			/>
+		</label>
+		<ErrorNote v-if="error" :text="error" class="mt-3" />
+		<div v-if="loading && !rows.length" class="mt-3 text-sm text-ink-gray-5">Loading…</div>
+		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
+			{{ txt ? `No customer matches “${txt}”.` : "No customers yet." }}
+		</div>
+		<div v-else class="mt-3">
+			<div class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ txt ? "Found" : "Recent" }}</div>
+			<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+				<li v-for="c in rows" :key="c.name">
+					<RouterLink
+						:to="`/customers/${encodeURIComponent(c.name)}`"
+						class="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1"
+						:class="active === c.name ? 'bg-surface-gray-2' : ''"
+						:aria-current="active === c.name ? 'page' : undefined"
+					>
+						<div class="size-8 shrink-0 grid place-items-center rounded-full bg-surface-gray-2 text-xs font-medium text-ink-gray-7">{{ initials(c.customer_name) }}</div>
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm text-ink-gray-9">{{ c.customer_name }}</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ c.walk_in ? "Pays at the till" : c.mobile_no || c.customer_group }}</div>
+						</div>
+						<span v-if="c.owing > 0" class="shrink-0 text-xs font-medium tabular-nums text-ink-amber-7">owes {{ money(c.owing) }}</span>
+						<span v-else-if="c.credit > 0" class="shrink-0 text-xs font-medium tabular-nums text-ink-green-7">{{ money(c.credit) }} credit</span>
+					</RouterLink>
+				</li>
+			</ul>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
+import ErrorNote from "@/components/ErrorNote.vue";
+import { api, errorText } from "@/api";
+import { money } from "@/format";
+import { isMobile } from "@/screen";
+
+defineProps({ active: String, compact: Boolean });
+const router = useRouter();
+
+// kept for the session: back from a card lands on the same results
+const kept = (window.__rxCustomers ||= { txt: "" });
+const txt = ref(kept.txt);
+const rows = ref([]);
+const loading = ref(false);
+const error = ref("");
+const box = ref(null);
+let timer = null;
+let seq = 0;
+
+const initials = (n) =>
+	(n || "?")
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((w) => w[0].toUpperCase())
+		.join("");
+
+async function load() {
+	const mine = ++seq;
+	kept.txt = txt.value;
+	loading.value = true;
+	error.value = "";
+	try {
+		const got = await api("rx_ui.api.customers.search", { txt: txt.value });
+		if (mine === seq) rows.value = got;
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		if (mine === seq) loading.value = false;
+	}
+}
+
+function later() {
+	clearTimeout(timer);
+	timer = setTimeout(load, 250);
+}
+
+function openFirst() {
+	if (rows.value.length) router.push(`/customers/${encodeURIComponent(rows.value[0].name)}`);
+}
+
+onMounted(() => {
+	load();
+	if (!isMobile.value) box.value?.focus();
+});
+</script>

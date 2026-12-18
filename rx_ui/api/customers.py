@@ -1,0 +1,192 @@
+"""Customers (/rx/customers): find a customer by name or phone; their card has what they
+owe or have in credit, their credit limit, recent sales and returns, and (with Rx Care) their
+medication and refills due. From a sale: a return to their account (rx_ui.api.returns).
+"""
+
+from __future__ import annotations
+
+import frappe
+from frappe import _
+from frappe.utils import cint, flt, getdate, nowdate
+
+from rx_ui import scope
+
+SI = "Sales Invoice"
+
+
+def _has(app: str) -> bool:
+	return app in frappe.get_installed_apps()
+
+
+def can_customers(user: str | None = None) -> bool:
+	user = user or frappe.session.user
+	return bool(frappe.has_permission("Customer", "read", user=user) and frappe.has_permission(SI, "read", user=user))
+
+
+def _need():
+	if not can_customers():
+		frappe.throw(_("You can't look up customers."), frappe.PermissionError)
+
+
+def walk_in() -> str | None:
+	if not frappe.db.exists("DocType", "Rx Setup Settings"):
+		return None
+	return frappe.get_cached_doc("Rx Setup Settings").get("walk_in_customer") or None
+
+
+def _balances(names: list[str]) -> dict[str, dict]:
+	"""{customer: {owing, credit}} from submitted invoices' outstanding amounts (a return or a
+	paid-up invoice credited past zero leaves a negative amount: credit on account)."""
+	out = {n: {"owing": 0.0, "credit": 0.0} for n in names}
+	if not names:
+		return out
+	for r in frappe.db.sql(
+		"""select customer,
+			sum(case when outstanding_amount > 0 then outstanding_amount else 0 end) owing,
+			sum(case when outstanding_amount < 0 then -outstanding_amount else 0 end) credit
+		from `tabSales Invoice` where docstatus = 1 and customer in %(c)s group by customer""",
+		{"c": names},
+		as_dict=True,
+	):
+		out[r.customer] = {"owing": flt(r.owing, 2), "credit": flt(r.credit, 2)}
+	return out
+
+
+@frappe.whitelist()
+def search(txt: str = "") -> list[dict]:
+	"""Customers by name, ID or phone (digits typed match the phone wherever they are)."""
+	_need()
+	txt = (txt or "").strip()
+	fields = ["name", "customer_name", "mobile_no", "customer_group"]
+	if not txt:
+		rows = frappe.get_list("Customer", {"disabled": 0}, fields, order_by="modified desc", limit_page_length=20)
+	else:
+		like = f"%{txt}%"
+		or_filters = [["customer_name", "like", like], ["name", "like", like], ["mobile_no", "like", like]]
+		digits = "".join(c for c in txt if c.isdigit())
+		if len(digits) >= 4 and digits != txt:
+			or_filters.append(["mobile_no", "like", f"%{digits}%"])
+		if len(digits) >= 4 and digits.startswith("0"):  # 024… typed, +233 24… stored
+			or_filters.append(["mobile_no", "like", f"%{digits[1:]}%"])
+		rows = frappe.get_list(
+			"Customer", filters={"disabled": 0}, or_filters=or_filters, fields=fields, order_by="customer_name asc", limit_page_length=20
+		)
+	bal = _balances([r.name for r in rows])
+	w = walk_in()
+	for r in rows:
+		r.update(bal.get(r.name) or {})
+		r.walk_in = r.name == w
+	return rows
+
+
+def _credit_limit(customer: str) -> float | None:
+	company = scope.default_company()
+	v = frappe.db.get_value("Customer Credit Limit", {"parent": customer, "parenttype": "Customer", "company": company}, "credit_limit")
+	return flt(v) if v else None
+
+
+def _insurer(customer: str) -> str | None:
+	if not frappe.db.exists("DocType", "Rx Insurer"):
+		return None
+	return frappe.db.get_value("Rx Insurer", {"customer": customer, "enabled": 1}, "name")
+
+
+def _approved(customer: str) -> bool | None:
+	if not _has("rx_setup"):
+		return None
+	from rx_setup.credit import is_approved
+
+	return bool(is_approved(customer))
+
+
+def sales(customer: str, limit: int = 15) -> list[dict]:
+	"""The customer's latest submitted invoices and returns, with how much of each sale has been
+	returned and whether this user can return it to the account here."""
+	from rx_ui.api import returns
+
+	rows = frappe.get_list(
+		SI,
+		{"customer": customer, "docstatus": 1},
+		["name", "posting_date", "grand_total", "rounded_total", "outstanding_amount", "is_return", "return_against", "status", "pos_profile", "set_warehouse", "is_pos"],
+		order_by="posting_date desc, creation desc",
+		limit_page_length=cint(limit) or 15,
+	)
+	names = [r.name for r in rows if not r.is_return]
+	lines = dict(
+		frappe.db.sql("select parent, count(*) from `tabSales Invoice Item` where parent in %(p)s group by parent", {"p": names or [""]})
+	)
+	returned = returns.returned_totals(names)
+	left = returns.qty_left(names)
+	# a return shows on its sale ("returned"), on its own only when its sale isn't listed
+	rows = [r for r in rows if not (r.is_return and r.return_against in names)]
+	for r in rows:
+		r.items = cint(lines.get(r.name))
+		r.returned = flt(returned.get(r.name), 2)
+		r.all_back = not r.is_return and left.get(r.name, 0) <= 1e-9
+		r.posting_date = str(r.posting_date)
+		r.total = flt(r.rounded_total or r.grand_total)
+	return rows
+
+
+def care(customer: str) -> dict | None:
+	"""With Rx Care, for those who may read it: active medication (refills due first) and the
+	latest health check."""
+	if not _has("rx_care") or not frappe.has_permission("Rx Chronic Medication", "read"):
+		return None
+	from rx_care import medication
+
+	meds = []
+	today = getdate(nowdate())
+	for m in medication.for_patient(customer):
+		meds.append(
+			{
+				"name": m.name,
+				"medicine": m.generic or m.item_name,
+				"condition": m.condition,
+				"dose": " ".join(x for x in (m.dose, m.frequency) if x) or None,
+				"next_due": str(m.next_due) if m.next_due else None,
+				"days": (getdate(m.next_due) - today).days if m.next_due else None,
+			}
+		)
+	meds.sort(key=lambda m: (m["days"] is None, m["days"] if m["days"] is not None else 0))
+	check = None
+	if frappe.has_permission("Rx Health Check", "read"):
+		from rx_care.api import recent_readings
+
+		last = recent_readings(customer, limit=1)
+		if last:
+			c = last[0]
+			check = {
+				"name": c.name,
+				"date": str(c.check_date),
+				"bp": f"{c.bp_systolic}/{c.bp_diastolic}" if c.bp_systolic else None,
+				"bp_flag": c.bp_flag,
+				"tests": [{"test": t.test, "result": t.result or (f"{t.value} {t.unit or ''}".strip() if t.value else None), "flag": t.flag} for t in c.tests][:4],
+			}
+	return {"medications": meds, "check": check}
+
+
+@frappe.whitelist()
+def card(customer: str) -> dict:
+	_need()
+	c = frappe.get_doc("Customer", customer)
+	c.check_permission("read")
+	bal = _balances([customer])[customer]
+	from rx_ui.api import returns
+
+	return {
+		"name": c.name,
+		"customer_name": c.customer_name,
+		"mobile_no": c.get("mobile_no"),
+		"email_id": c.get("email_id"),
+		"customer_group": c.customer_group,
+		"walk_in": c.name == walk_in(),
+		"insurer": _insurer(c.name),
+		"approved": _approved(c.name),
+		"credit_limit": _credit_limit(c.name),
+		**bal,
+		"sales": sales(c.name),
+		"care": care(c.name),
+		"can_return": returns.can_return(),
+		"statement": _has("rx_setup") and frappe.has_permission(SI, "report"),
+	}

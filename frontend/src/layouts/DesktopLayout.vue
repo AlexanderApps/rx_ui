@@ -17,5 +17,6 @@ import { isWide } from "@/screen";
 
 const route = useRoute();
 const split = computed(() => !!route.meta.split && isWide.value);
-const viewKey = computed(() => route.params.key || route.name);
+// one view for a list and its documents: choosing another keeps the list as it was
+const viewKey = computed(() => route.meta.view || route.params.key || route.name);
 </script>

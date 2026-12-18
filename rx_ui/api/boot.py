@@ -11,6 +11,14 @@ from frappe import _
 
 ACTIONS = [
 	{
+		"key": "customers",
+		"label": "Customers",
+		"description": "Find a customer: balance, recent sales, medication; returns to their account",
+		"icon": "users",
+		"section": "Sell",
+		"check": "rx_ui.api.customers.can_customers",
+	},
+	{
 		"key": "receive",
 		"label": "Receive a delivery",
 		"description": "Supplier goods into stock, with batches and expiry",

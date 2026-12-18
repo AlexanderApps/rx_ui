@@ -1,0 +1,130 @@
+<!-- A customer's card: contact, what they owe or have in credit, medication and the last
+     health check (Rx Care), and recent sales with a return to the account from each. -->
+<template>
+	<div class="max-w-3xl px-4 py-4 sm:px-5">
+		<ErrorNote v-if="error" :text="error" />
+		<div v-else-if="!c" class="text-sm text-ink-gray-5">Loading…</div>
+		<template v-else>
+			<section class="flex items-start gap-3">
+				<div class="min-w-0 flex-1">
+					<h2 v-if="!isMobile" class="text-lg font-semibold text-ink-gray-9">{{ c.customer_name }}</h2>
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-gray-6">
+						<a v-if="c.mobile_no" :href="`tel:${c.mobile_no}`" class="inline-flex items-center gap-1 hover:text-ink-gray-9"><span class="lucide-phone size-3.5" />{{ c.mobile_no }}</a>
+						<span>{{ c.customer_group }}</span>
+						<span v-if="c.name !== c.customer_name" class="text-ink-gray-5">{{ c.name }}</span>
+					</div>
+					<div class="mt-2 flex flex-wrap gap-1.5">
+						<Badge v-if="c.walk_in" theme="gray" label="Walk-in: pays at the till" />
+						<Badge v-if="c.insurer" theme="blue" :label="`Insurer: ${c.insurer}`" />
+						<Badge v-if="c.approved === false" theme="orange" label="Not approved for credit" />
+					</div>
+				</div>
+				<div class="flex shrink-0 gap-1">
+					<a v-if="c.statement" :href="statementUrl"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Statement</Button></a>
+					<a :href="`/app/customer/${encodeURIComponent(c.name)}`" title="Open in the desk"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
+				</div>
+			</section>
+
+			<section v-if="!c.walk_in" class="mt-4 grid grid-cols-3 gap-2">
+				<div class="rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5">
+					<div class="text-xs text-ink-gray-5">Owes</div>
+					<div class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base" :class="c.owing > 0 ? 'text-ink-amber-7' : 'text-ink-gray-9'">{{ money(c.owing) }}</div>
+				</div>
+				<div class="rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5">
+					<div class="text-xs text-ink-gray-5">In credit</div>
+					<div class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base" :class="c.credit > 0 ? 'text-ink-green-7' : 'text-ink-gray-9'">{{ money(c.credit) }}</div>
+				</div>
+				<div class="rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5">
+					<div class="text-xs text-ink-gray-5">Credit limit</div>
+					<div class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base text-ink-gray-9">{{ c.credit_limit ? money(c.credit_limit) : "None" }}</div>
+					<div v-if="c.credit_limit" class="text-xs text-ink-gray-5">{{ money(Math.max(c.credit_limit - c.owing, 0)) }} left</div>
+				</div>
+			</section>
+
+			<section v-if="c.care && (c.care.medications.length || c.care.check)" class="mt-5">
+				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
+				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+					<li v-for="m in c.care.medications" :key="m.name" class="flex items-center gap-3 px-4 py-2.5">
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm text-ink-gray-9">{{ m.medicine }}</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ [m.dose, m.condition].filter(Boolean).join(" · ") }}</div>
+						</div>
+						<Badge v-if="m.days != null" :theme="m.days < 0 ? 'red' : m.days <= 7 ? 'orange' : 'gray'" :label="due(m.days)" />
+					</li>
+				</ul>
+				<div v-if="c.care.check" class="mt-2 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-2.5 text-sm">
+					<div class="flex items-center justify-between gap-2">
+						<span class="text-ink-gray-9">Last health check</span>
+						<span class="text-xs text-ink-gray-5">{{ date(c.care.check.date) }}</span>
+					</div>
+					<div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-gray-6">
+						<span v-if="c.care.check.bp">BP {{ c.care.check.bp }}<span v-if="flagged(c.care.check.bp_flag)" class="text-ink-red-7"> · {{ c.care.check.bp_flag }}</span></span>
+						<span v-for="t in c.care.check.tests" :key="t.test">{{ t.test }} {{ t.result }}<span v-if="flagged(t.flag)" class="text-ink-red-7"> · {{ t.flag }}</span></span>
+					</div>
+				</div>
+			</section>
+
+			<section class="mt-5">
+				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Recent sales</h3>
+				<div v-if="c.walk_in && c.can_return" class="mb-2 text-xs text-ink-gray-5">Walk-in sales are refunded in cash at the till.</div>
+				<div v-if="!c.sales.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">No sales yet.</div>
+				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+					<li v-for="s in c.sales" :key="s.name" class="flex items-center gap-3 px-4 py-2.5">
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm" :class="s.is_return ? 'text-ink-gray-6' : 'text-ink-gray-9'">
+								{{ s.is_return ? `Return on ${s.return_against}` : `${s.items} ${s.items === 1 ? "item" : "items"}` }}
+							</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ date(s.posting_date) }} · {{ s.name }}</div>
+						</div>
+						<div class="shrink-0 text-right">
+							<div class="text-sm tabular-nums" :class="s.is_return ? 'text-ink-green-7' : 'text-ink-gray-9'">{{ money(s.total) }}</div>
+							<div v-if="!s.is_return && s.outstanding_amount > 0" class="text-xs tabular-nums text-ink-amber-7">owes {{ money(s.outstanding_amount) }}</div>
+							<div v-else-if="s.all_back" class="text-xs text-ink-gray-5">All returned</div>
+							<div v-else-if="s.returned > 0" class="text-xs tabular-nums text-ink-gray-5">{{ money(s.returned) }} returned</div>
+						</div>
+						<RouterLink v-if="canReturn(s)" :to="`/return/${encodeURIComponent(s.name)}`" :aria-label="`Return items from ${s.name}`">
+							<Button v-if="isMobile" variant="subtle" size="md" icon="lucide-undo-2" label="Return" />
+							<Button v-else variant="subtle" size="sm" icon-left="lucide-undo-2">Return</Button>
+						</RouterLink>
+						<a v-else :href="`/app/sales-invoice/${encodeURIComponent(s.name)}`" class="size-8 grid shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:text-ink-gray-9" :aria-label="`Open ${s.name} in the desk`">
+							<span class="lucide-external-link size-4" />
+						</a>
+					</li>
+				</ul>
+			</section>
+		</template>
+	</div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from "vue";
+import { Badge, Button } from "frappe-ui";
+import ErrorNote from "@/components/ErrorNote.vue";
+import { api, errorText } from "@/api";
+import { date, money } from "@/format";
+import { isMobile } from "@/screen";
+
+const props = defineProps({ name: String });
+const emit = defineEmits(["loaded"]);
+const c = ref(null);
+const error = ref("");
+
+onMounted(async () => {
+	try {
+		c.value = await api("rx_ui.api.customers.card", { customer: props.name });
+		emit("loaded", c.value);
+	} catch (e) {
+		error.value = errorText(e);
+	}
+});
+
+const statementUrl = computed(() => `/app/query-report/Customer Statement?customer=${encodeURIComponent(props.name)}`);
+const canReturn = (s) => c.value.can_return && !c.value.walk_in && !c.value.insurer && !s.is_return && !s.all_back;
+const flagged = (f) => f && !/^(normal|ok)$/i.test(f);
+
+function due(days) {
+	if (days < 0) return `Overdue ${-days} ${-days === 1 ? "day" : "days"}`;
+	if (days === 0) return "Due today";
+	return `Due in ${days} ${days === 1 ? "day" : "days"}`;
+}
+</script>

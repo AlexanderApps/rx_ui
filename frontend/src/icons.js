@@ -11,6 +11,7 @@ export const ICONS = {
 	"clipboard-check": "lucide-clipboard-check",
 	"archive-x": "lucide-archive-x",
 	scan: "lucide-scan-barcode",
+	users: "lucide-users",
 	drafts: "lucide-file-pen",
 	user: "lucide-circle-user",
 	default: "lucide-square",
