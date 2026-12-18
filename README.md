@@ -52,6 +52,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Refills due (Rx Care): patients whose medication is due this week or overdue, with Call, Sell at the till (the till opens with the customer chosen) and Vitals | `/rx/refills` | `rx_ui.api.care` |
 | Record vitals (an Rx Health Check): BP, pulse, SpO₂, temperature, weight / height with BMI, tests; confidential tests only for pharmacists, with consent. Also from the customer card | `/rx/vitals/<customer>` | `rx_ui.api.care` |
 | Item lookup / price check (the phones' Scan tab) | `/rx/lookup` | `rx_ui.api.stock` |
+| Stock health: a branch's running low (with open stock advice), expiring / expired batches and stock not sold for 90 days; each item opens its card | `/rx/stock-health` | `rx_ui.api.health` |
 | Stock count (the counter's sheet of an open count) | `/rx/count` | `rx_stock.api` |
 | Write off expired / damaged stock | `/rx/write-off` | `rx_ui.api.stock` (rx_stock's Expired / Damaged entries) |
 

@@ -93,7 +93,8 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
@@ -153,6 +154,14 @@ async function search(txt) {
 	it.value = null;
 	await scan(txt, false);
 }
+
+// /lookup?item=<code>: open that item's card (from Stock health and other pages)
+const route = useRoute();
+watch(
+	() => route.query.item,
+	(code) => code && open(String(code)),
+	{ immediate: true },
+);
 
 async function open(code) {
 	const r = await run(() => api("rx_ui.api.stock.card", { item_code: code }));

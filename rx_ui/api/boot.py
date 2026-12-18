@@ -112,6 +112,17 @@ ACTIONS = [
 		"tone": "blue",
 	},
 	{
+		"key": "stock-health",
+		"label": "Stock health",
+		"description": "Running low, expiring and not moving, at your branch",
+		"icon": "heart-pulse",
+		"section": "Stock",
+		"check": "rx_ui.api.health.can_use",
+		"badge": "rx_ui.api.health.badge",
+		"tone": "red",
+		"home": {"key": "stock_health", "section": "Stock", "label": "Stock health", "order": 41, "badge": "rx_ui.api.health.home_badge"},
+	},
+	{
 		"key": "write-off",
 		"label": "Write off",
 		"description": "Expired or damaged stock off the shelves",
