@@ -298,6 +298,8 @@ def boot() -> dict:
 		"currency": frappe.defaults.get_user_default("Currency")
 		or frappe.db.get_single_value("Global Defaults", "default_currency"),
 		"theme": theme(),
+		"date_format": (frappe.db.get_default("date_format") or "dd-mm-yyyy").upper(),  # dayjs's tokens
+		"week_start": (frappe.db.get_single_value("System Settings", "first_day_of_the_week") or "Sunday").lower(),
 		"actions": acts,
 		"forms": _hidden_forms(user),
 		"sections": ["Sell", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order

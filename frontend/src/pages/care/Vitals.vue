@@ -75,7 +75,7 @@
 					<div v-if="!ctx.date_of_birth || !ctx.sex" class="mt-4 grid grid-cols-2 gap-3">
 						<label v-if="!ctx.date_of_birth" class="block">
 							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Date of birth</span>
-							<input v-model="dob" type="date" :max="today" class="h-10 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-3 text-sm" />
+							<DateField v-model="dob" :max="today" height="10" />
 						</label>
 						<label v-if="!ctx.sex" class="block">
 							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Sex</span>
@@ -139,6 +139,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
+import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";

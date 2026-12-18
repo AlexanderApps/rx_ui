@@ -44,12 +44,7 @@
 			</label>
 			<label class="block">
 				<span class="mb-1 block text-xs text-ink-gray-6">Expiry<span v-if="!line.has_expiry_date" class="text-ink-gray-4"> (optional)</span></span>
-				<input
-					v-model="line.expiry_date"
-					type="date"
-					:min="tomorrow"
-					class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none"
-				/>
+				<DateField v-model="line.expiry_date" :min="tomorrow" />
 			</label>
 		</div>
 
@@ -77,6 +72,7 @@
 </template>
 
 <script setup>
+import DateField from "@/components/DateField.vue";
 import { computed } from "vue";
 import { bootNow } from "@/boot";
 import { money, qty } from "@/format";

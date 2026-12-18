@@ -23,6 +23,11 @@
 			:class="[box, 'h-auto py-2']"
 			@input="emit('update:modelValue', $event.target.value)"
 		/>
+		<DateField
+			v-else-if="field.type === 'date'"
+			:model-value="modelValue"
+			@update:model-value="(v) => emit('update:modelValue', v)"
+		/>
 		<div v-else-if="field.type === 'check'" class="pt-5">
 			<Checkbox size="md" :model-value="!!modelValue" :label="field.label" @update:model-value="(v) => emit('update:modelValue', v ? 1 : 0)" />
 		</div>
@@ -42,12 +47,13 @@
 <script setup>
 import { Checkbox } from "frappe-ui";
 import { computed } from "vue";
+import DateField from "@/components/DateField.vue";
 import LinkInput from "./LinkInput.vue";
 
 const props = defineProps({ field: Object, modelValue: null, display: String, search: Function });
 const emit = defineEmits(["update:modelValue"]);
 const numeric = computed(() => ["int", "float", "currency"].includes(props.field.type));
-const inputType = computed(() => (props.field.type === "date" ? "date" : numeric.value ? "number" : "text"));
+const inputType = computed(() => (numeric.value ? "number" : "text"));
 const box =
 	"h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9 focus:border-outline-gray-4 focus:outline-none";
 </script>

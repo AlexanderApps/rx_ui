@@ -8,7 +8,7 @@
 		<div class="mb-4 flex flex-wrap items-center gap-2">
 			<div class="flex items-center rounded-4 border border-outline-gray-2 bg-surface-base">
 				<Button variant="ghost" size="sm" icon="lucide-chevron-left" label="The day before" @click="shift(-1)" />
-				<input v-model="date" type="date" :max="data?.today" class="h-8 w-[9.5rem] border-0 bg-transparent px-1 text-center text-sm focus:ring-0" aria-label="Day" />
+				<DateField v-model="date" :max="data?.today" variant="ghost" height="8" class="w-[8.5rem]" />
 				<Button variant="ghost" size="sm" icon="lucide-chevron-right" label="The day after" :disabled="!data || date >= data.today" @click="shift(1)" />
 			</div>
 			<Button v-if="data && date !== data.today" variant="subtle" size="sm" @click="date = data.today">Today</Button>
@@ -145,6 +145,7 @@ import { computed, h, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
+import DateField from "@/components/DateField.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { api, errorText } from "@/api";
