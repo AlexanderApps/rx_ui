@@ -13,6 +13,11 @@ body,
 body {
 	@apply bg-surface-base text-ink-gray-8 antialiased; /* the page: white in light, darkest in dark (as the desk) */
 }
+/* the sidebar keeps its own surface: frappe-ui's sidebar colour is see-through in dark
+   (it showed the page behind), so give it the grey it always had in both themes */
+[data-slot="sidebar"] {
+	background-color: var(--surface-gray-1);
+}
 /* native controls (date pickers, selects, scrollbars) follow the theme too */
 [data-theme="dark"] {
 	color-scheme: dark;
