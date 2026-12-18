@@ -29,6 +29,32 @@ ACTIONS = [
 		"check": "rx_ui.api.transfers.can_use",
 		"badge": "rx_ui.api.boot.transfer_badge",
 	},
+	{
+		"key": "lookup",
+		"label": "Item lookup",
+		"description": "Scan or search: price, stock by batch, where it is",
+		"icon": "scan-search",
+		"section": "Stock",
+		"check": "rx_ui.api.stock.can_lookup",
+	},
+	{
+		"key": "count",
+		"label": "Stock count",
+		"description": "Count the shelves for an open count",
+		"icon": "clipboard-check",
+		"section": "Stock",
+		"check": "rx_ui.api.stock.can_count",
+		"badge": "rx_ui.api.boot.count_badge",
+	},
+	{
+		"key": "write-off",
+		"label": "Write off",
+		"description": "Expired or damaged stock off the shelves",
+		"icon": "archive-x",
+		"section": "Stock",
+		"check": "rx_ui.api.stock.can_write_off",
+		"badge": "rx_ui.api.boot.expired_badge",
+	},
 ]
 
 
@@ -110,6 +136,18 @@ def transfer_badge(user: str | None = None) -> int:
 
 	c = counts()
 	return int(c.get("to_send", 0)) + int(c.get("arriving", 0))
+
+
+def count_badge(user: str | None = None) -> int:
+	from rx_ui.api.stock import open_counts
+
+	return open_counts()
+
+
+def expired_badge(user: str | None = None) -> int:
+	from rx_ui.api.stock import expired_count
+
+	return expired_count()
 
 
 def badges(user: str | None = None) -> dict:

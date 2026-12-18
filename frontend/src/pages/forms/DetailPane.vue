@@ -96,7 +96,7 @@
 
 <script setup>
 import { computed, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Button, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -113,11 +113,21 @@ import { shown } from "./useForm";
 
 const props = defineProps({ formKey: String, name: String, mode: { type: String, default: "page" } });
 const router = useRouter();
+const route = useRoute();
 // one pane per document (the page keys it by name), so its state is picked up once;
 // a state kept from earlier (another frame, another pane) isn't loaded again
 const docName = props.name && props.name !== "new" ? decodeURIComponent(props.name) : null;
 const f = formState(props.formKey, docName);
-onMounted(() => f.ensure(docName));
+// /f/<form>/new?item=CODE (e.g. "Ask a branch for it" from Item lookup): that item added
+onMounted(async () => {
+	await f.ensure(docName);
+	const want = !docName && route.query.item;
+	if (want && f.s.def?.lines && !f.s.lines.some((l) => l.item_code === want)) {
+		const got = await f.searchItems(want);
+		const hit = got.find((i) => i.item_code === want);
+		if (hit) f.addItem(hit);
+	}
+});
 
 const view = computed(() => f.s.view);
 const fields = computed(() => f.s.def?.fields || []);

@@ -42,6 +42,12 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 |---|---|---|
 | Receive a delivery | `/rx/receive` | `rx_ui.api.receive` |
 | Transfers: send for a request, push, receive (damaged / missing), mark lost | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfers`) |
+| Item lookup / price check (the phones' Scan tab) | `/rx/lookup` | `rx_ui.api.stock` |
+| Stock count (the counter's sheet of an open count) | `/rx/count` | `rx_stock.api` |
+| Write off expired / damaged stock | `/rx/write-off` | `rx_ui.api.stock` (rx_stock's Expired / Damaged entries) |
+
+Scanning: a hardware scanner (types the code, then Enter), typing, or on phones whose
+browser reads barcodes (BarcodeDetector: Chrome on Android) the camera.
 
 ## Build
 

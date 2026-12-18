@@ -1,4 +1,5 @@
 // "Leave without saving?": Save draft (when the page can) / Leave / Stay.
+import { onBeforeUnmount, onMounted } from "vue";
 import { onBeforeRouteLeave } from "vue-router";
 import { dialog } from "frappe-ui";
 
@@ -22,9 +23,18 @@ export function askLeave(canSave = false) {
 	});
 }
 
-/** In a page: ask before leaving while dirty() is true (nothing to save as a draft). */
+/** In a page: ask before leaving while dirty() is true (nothing to save as a draft):
+ * our dialog inside the app, the browser's own when the tab is closed or reloaded. */
 export function useLeaveGuard(dirty) {
 	onBeforeRouteLeave(async () => (dirty() ? (await askLeave(false)) === "leave" : true));
+	const unload = (e) => {
+		if (dirty()) {
+			e.preventDefault();
+			e.returnValue = "";
+		}
+	};
+	onMounted(() => window.addEventListener("beforeunload", unload));
+	onBeforeUnmount(() => window.removeEventListener("beforeunload", unload));
 }
 
 /** A yes/no question: resolves true on yes. */
