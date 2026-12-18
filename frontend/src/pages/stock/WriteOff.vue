@@ -26,7 +26,7 @@
 		</section>
 
 		<template v-else-if="ctx">
-			<div v-if="!ctx.warehouses.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-sm text-ink-gray-6">You have no shelf warehouse to write off from.</div>
+			<div v-if="!ctx.warehouses.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-sm text-ink-gray-6">You have no shelf warehouse to write off from.</div>
 			<template v-else>
 				<!-- wide: where from, why and a note on the left; what comes off on the right -->
 				<div class="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:grid-rows-[auto_1fr]">
@@ -60,13 +60,13 @@
 					<div class="min-w-0 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
 						<template v-if="reason === 'Expired'">
 							<RxLoader v-if="loading" compact />
-							<div v-else-if="!expired.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No expired stock here.</div>
+							<div v-else-if="!expired.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No expired stock here.</div>
 							<template v-else>
 								<div class="flex items-center justify-between text-xs text-ink-gray-5">
 									<span>Expired batches still on the shelf: tick what you're taking off.</span>
 									<button class="font-medium text-ink-gray-7" @click="tickAll(!allTicked)">{{ allTicked ? "Untick all" : "Tick all" }}</button>
 								</div>
-								<ul class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+								<ul class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 									<li v-for="e in expired" :key="e.item_code + e.batch_no">
 										<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
 											<Checkbox v-model="e.ticked" size="md" :aria-label="`Write off ${e.batch_no}`" />
@@ -83,7 +83,7 @@
 
 						<template v-else>
 							<ScanBox ref="scanBox" placeholder="Scan the damaged item (or its batch), or type its name" @scan="scanDamaged" @search="searchDamaged" />
-							<ul v-if="found.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+							<ul v-if="found.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 								<li v-for="it in found" :key="it.item_code">
 									<button class="w-full px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="addDamaged(it)">
 										<div class="text-sm text-ink-gray-9">{{ it.item_name }}</div>
@@ -92,7 +92,7 @@
 								</li>
 							</ul>
 							<div v-if="!damaged.length" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan what's damaged.</div>
-							<article v-for="row in damaged" :key="row.key" class="mt-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+							<article v-for="row in damaged" :key="row.key" class="mt-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
 								<div class="flex items-start gap-3">
 									<div class="min-w-0 flex-1">
 										<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>

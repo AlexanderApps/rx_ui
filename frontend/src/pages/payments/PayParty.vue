@@ -80,8 +80,8 @@
 						<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Invoices, oldest due first</h3>
 						<button v-if="p.invoices.length > 1" class="text-xs font-medium text-ink-gray-7" @click="tickAll(!allTicked)">{{ allTicked ? "Untick all" : "Tick all" }}</button>
 					</div>
-					<div v-if="!p.invoices.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing open: the payment stays on the account.</div>
-					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+					<div v-if="!p.invoices.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing open: the payment stays on the account.</div>
+					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 						<li v-for="i in p.invoices" :key="i.name">
 							<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
 								<Checkbox v-model="i.ticked" size="md" :aria-label="`Pay ${i.name}`" />
@@ -108,7 +108,7 @@
 					</label>
 					<a :href="deskNew" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Deductions, another currency or writing off a balance: in the desk →</a>
 	
-					<div v-if="!isMobile" class="mt-5 flex items-center justify-end gap-3 border-t border-outline-gray-2 pt-4">
+					<div v-if="!isMobile" class="mt-5 flex items-center justify-end gap-3 border-t border-outline-gray-1 pt-4">
 						<div class="text-right text-sm">
 							<div class="font-medium tabular-nums text-ink-gray-9">{{ money(num, cur) }}</div>
 							<div class="text-xs" :class="hint.warn ? 'text-ink-amber-7' : 'text-ink-gray-5'">{{ hint.text }}</div>

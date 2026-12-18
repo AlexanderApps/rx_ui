@@ -28,11 +28,11 @@
 
 		<RxLoader v-if="loading && !o" />
 		<template v-else-if="o">
-			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
+			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 				{{ empty[tab] }}
 				<div v-if="tab === 'to_send'" class="mt-2"><RouterLink to="/f/material_request/new" class="font-medium text-ink-gray-7 underline">Ask another branch for stock</RouterLink></div>
 			</div>
-			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink :to="link(r)" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2">

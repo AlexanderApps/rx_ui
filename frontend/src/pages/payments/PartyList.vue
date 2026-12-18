@@ -15,13 +15,13 @@
 		</label>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
 		<RxLoader v-if="loading && !rows.length" compact />
-		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
+		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			{{ txt ? `Nobody called “${txt}” ${kind === "in" ? "owes anything" : "is owed anything"}.` : kind === "in" ? "No customer owes anything." : "No supplier is owed anything." }}
 		</div>
 		<div v-else class="relative mt-3">
 			<RxLoader cover :show="loading" compact />
 			<div class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ kind === "in" ? "Owing" : "Owed" }}</div>
-			<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+			<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.party">
 					<RouterLink
 						:to="`/${base}/${encodeURIComponent(r.party)}`"

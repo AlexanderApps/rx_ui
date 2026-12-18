@@ -2,7 +2,7 @@
 	<PageTop :title="greeting" :subtitle="b?.company" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div v-if="isMobile" class="mb-4 text-sm text-ink-gray-5">{{ b?.company }}</div>
-		<div v-if="b && !b.actions.length" class="rounded-6 border border-outline-gray-2 bg-surface-base p-5 text-sm text-ink-gray-6">
+		<div v-if="b && !b.actions.length" class="rounded-6 border border-outline-gray-1 bg-surface-base p-5 text-sm text-ink-gray-6">
 			Nothing here for you yet. Use the desk for now.
 		</div>
 		<section v-for="g in groups" :key="g.section" class="rx-home-section mb-6" :data-section="g.section.toLowerCase()">
@@ -13,7 +13,7 @@
 					v-for="a in g.actions"
 					:key="a.key"
 					v-bind="a.url ? { href: a.url, target: a.new_tab ? '_blank' : undefined, rel: a.new_tab ? 'noopener' : undefined } : { to: '/' + a.key }"
-					class="rx-home-tile flex items-center gap-4 rounded-6 border border-outline-gray-2 bg-surface-base p-4"
+					class="rx-home-tile flex items-center gap-4 rounded-6 border border-outline-gray-1 bg-surface-base p-4"
 				>
 					<div class="rx-home-icon size-11 shrink-0 grid place-items-center rounded-4">
 						<span :class="[icon(a.icon), 'size-5']" />

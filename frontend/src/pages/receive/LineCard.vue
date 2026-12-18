@@ -1,7 +1,7 @@
 <template>
 	<article
 		class="rounded-6 border bg-surface-base p-3 transition"
-		:class="off ? 'border-outline-gray-1 opacity-60' : issue ? 'border-outline-red-3' : 'border-outline-gray-2'"
+		:class="off ? 'border-outline-gray-1 opacity-60' : issue ? 'border-outline-red-3' : 'border-outline-gray-1'"
 	>
 		<div class="flex items-start gap-3">
 			<div class="min-w-0 flex-1">

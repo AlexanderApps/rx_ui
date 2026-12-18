@@ -4,7 +4,7 @@
 	<template v-if="split">
 		<PageTop title="Customers" subtitle="Balance, recent sales, medication; returns to their account" />
 		<div class="flex min-h-0 flex-1">
-			<div class="w-[360px] shrink-0 overflow-y-auto border-e border-outline-gray-2 bg-surface-base">
+			<div class="w-[360px] shrink-0 overflow-y-auto border-e border-outline-gray-1 bg-surface-base">
 				<CustomerList :active="name" compact />
 			</div>
 			<div class="min-w-0 flex-1 overflow-y-auto">

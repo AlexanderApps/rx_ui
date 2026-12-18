@@ -29,15 +29,15 @@
 			</section>
 
 			<section v-if="!c.walk_in" class="mt-4 grid grid-cols-3 gap-2">
-				<div class="rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5">
+				<div class="rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5">
 					<div class="text-xs text-ink-gray-5">Owes</div>
 					<div class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base" :class="c.owing > 0 ? 'text-ink-amber-7' : 'text-ink-gray-9'">{{ money(c.owing) }}</div>
 				</div>
-				<div class="rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5">
+				<div class="rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5">
 					<div class="text-xs text-ink-gray-5">In credit</div>
 					<div class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base" :class="c.credit > 0 ? 'text-ink-green-7' : 'text-ink-gray-9'">{{ money(c.credit) }}</div>
 				</div>
-				<div class="rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5">
+				<div class="rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5">
 					<div class="text-xs text-ink-gray-5">Credit limit</div>
 					<div class="mt-0.5 text-sm font-semibold tabular-nums sm:text-base text-ink-gray-9">{{ c.credit_limit ? money(c.credit_limit) : "None" }}</div>
 					<div v-if="c.credit_limit" class="text-xs text-ink-gray-5">{{ money(Math.max(c.credit_limit - c.owing, 0)) }} left</div>
@@ -47,7 +47,7 @@
 			<div class="mt-5 grid items-start gap-5" :class="hasCare ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''">
 			<section v-if="hasCare">
 				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
-				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 					<li v-for="m in c.care.medications" :key="m.name" class="flex items-center gap-3 px-4 py-2.5">
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm text-ink-gray-9">{{ m.medicine }}</div>
@@ -56,7 +56,7 @@
 						<Badge v-if="m.days != null" :theme="m.days < 0 ? 'red' : m.days <= 7 ? 'orange' : 'gray'" :label="due(m.days)" />
 					</li>
 				</ul>
-				<div v-if="c.care.check" class="mt-2 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-2.5 text-sm">
+				<div v-if="c.care.check" class="mt-2 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-2.5 text-sm">
 					<div class="flex items-center justify-between gap-2">
 						<span class="text-ink-gray-9">Last health check</span>
 						<span class="text-xs text-ink-gray-5">{{ date(c.care.check.date) }}</span>
@@ -71,8 +71,8 @@
 			<section>
 				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Recent sales</h3>
 				<div v-if="c.walk_in && c.can_return" class="mb-2 text-xs text-ink-gray-5">Walk-in sales are refunded in cash at the till.</div>
-				<div v-if="!c.sales.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">No sales yet.</div>
-				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+				<div v-if="!c.sales.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">No sales yet.</div>
+				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 					<li v-for="s in c.sales" :key="s.name" class="flex items-center gap-3 px-4 py-2.5">
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm" :class="s.is_return ? 'text-ink-gray-6' : 'text-ink-gray-9'">

@@ -14,7 +14,7 @@
 				Sending stock without a request is for a branch manager of both branches. Ask the other branch to request it instead.
 			</div>
 			<template v-else>
-				<section class="grid gap-3 rounded-6 border border-outline-gray-2 bg-surface-base p-4 sm:grid-cols-2">
+				<section class="grid gap-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4 sm:grid-cols-2">
 					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">From</span>
 						<select v-model="from" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="lines = []">
@@ -56,7 +56,7 @@
 
 				<div v-if="!lines.length" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan or search what you're sending.</div>
 				<div class="mt-2 grid items-start gap-2 @3xl:grid-cols-2">
-					<article v-for="row in lines" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+					<article v-for="row in lines" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
 						<div class="flex items-start gap-3">
 							<div class="min-w-0 flex-1">
 								<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>

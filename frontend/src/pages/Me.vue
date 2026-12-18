@@ -27,7 +27,7 @@
 			</div>
 			<div class="mt-1.5 text-xs text-ink-gray-5">The same as the desk's theme: changing it here changes it there.</div>
 		</div>
-		<div class="mt-6 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+		<div class="mt-6 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<a :href="b?.home || '/app'" class="flex items-center gap-3 px-4 py-3 text-sm text-ink-gray-8">
 				<span class="lucide-layout-grid size-4 text-ink-gray-6" />Rx Home
 			</a>

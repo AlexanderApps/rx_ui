@@ -5,11 +5,11 @@
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="loading" />
-		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
+		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			No count is open. A manager starts one in the desk.
 			<div class="mt-2"><a href="/app/rx-stock-count-session/new" class="font-medium text-ink-gray-7 underline">Start a count in the desk</a></div>
 		</div>
-		<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+		<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<li v-for="r in rows" :key="r.name">
 				<RouterLink :to="`/count/${encodeURIComponent(r.name)}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
 					<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2"><span class="lucide-clipboard-check size-4 text-ink-gray-7" /></div>

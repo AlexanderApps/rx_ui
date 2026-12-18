@@ -27,7 +27,7 @@
 			{{ spec.empty_text }}
 		</div>
 
-		<div v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+		<div v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<div v-for="l in lines" :key="l.key" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
 				<div class="min-w-0 flex-1 basis-40">
 					<div class="truncate text-sm font-medium text-ink-gray-9">{{ l.item_name || l.item_code }}</div>

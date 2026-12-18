@@ -34,16 +34,16 @@
 			<div v-if="!a.can_receive && a.lines.length" class="mb-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
 				{{ a.to_label }}'s staff receive this transfer. You can see what's on its way.
 			</div>
-			<div v-if="a.received_before.length" class="mb-3 rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5 text-sm">
+			<div v-if="a.received_before.length" class="mb-3 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5 text-sm">
 				<div class="mb-1 text-xs font-medium text-ink-gray-5">Received before</div>
 				<div v-for="n in a.received_before" :key="n.name" class="text-ink-gray-7">
 					{{ date(n.on) }} · {{ n.name }}<span v-if="n.note" class="whitespace-pre-line text-ink-gray-5"> · {{ n.note }}</span>
 				</div>
 			</div>
-			<div v-if="!a.lines.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing of it is still on its way.</div>
+			<div v-if="!a.lines.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing of it is still on its way.</div>
 
 			<div class="grid items-start gap-2 @3xl:grid-cols-2">
-				<article v-for="row in rows" :key="row.ste_detail" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+				<article v-for="row in rows" :key="row.ste_detail" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
 					<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
 					<div class="text-xs text-ink-gray-5">{{ row.item_code }}<span v-if="row.batch_no"> · batch {{ row.batch_no }}</span> · {{ qty(row.remaining) }} {{ row.uom }} on its way</div>
 					<div v-if="a.can_receive" class="mt-2 grid grid-cols-2 gap-3">
@@ -61,7 +61,7 @@
 				</article>
 			</div>
 
-			<div v-if="a.can_write_off && a.lines.length" class="mt-4 rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
+			<div v-if="a.can_write_off && a.lines.length" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
 				Never coming? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="writeOff">Mark what's still on its way lost</button>
 				<span class="text-ink-gray-5"> (to {{ a.to_label }}'s Expired-Damaged, for writing off)</span>
 			</div>

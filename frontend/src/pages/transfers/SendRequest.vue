@@ -21,7 +21,7 @@
 			</p>
 
 			<div class="grid items-start gap-2 @3xl:grid-cols-2">
-				<article v-for="row in rows" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+				<article v-for="row in rows" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
 					<div class="flex items-start gap-3">
 						<div class="min-w-0 flex-1">
 							<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>

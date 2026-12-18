@@ -41,7 +41,7 @@
 			</div>
 
 			<template v-else>
-				<div v-if="inv.is_pos" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-gray-1 px-4 py-2.5 text-sm text-ink-gray-7">
+				<div v-if="inv.is_pos" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-gray-1 px-4 py-2.5 text-sm text-ink-gray-7">
 					Paid at the till. To give cash back, return it at the till; here it becomes credit on {{ inv.customer_name }}'s account.
 				</div>
 				<div v-else-if="inv.outstanding_amount > 0" class="mt-3 text-xs text-ink-gray-5">The credit comes off what they owe on this sale first.</div>
@@ -49,13 +49,13 @@
 				<!-- wide: the lines on the left, why on the right -->
 				<div class="mt-3 grid items-start gap-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 					<div class="grid min-w-0 gap-2">
-						<div v-if="!lines.some((l) => l.left > 0)" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this sale has been returned.</div>
+						<div v-if="!lines.some((l) => l.left > 0)" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this sale has been returned.</div>
 						<article
 							v-for="l in lines"
 							v-else
 							:key="l.row"
 							class="rounded-6 border bg-surface-base p-3"
-							:class="[l.qty > 0 ? 'border-outline-gray-3' : 'border-outline-gray-2', l.left > 0 ? '' : 'opacity-60']"
+							:class="[l.qty > 0 ? 'border-outline-gray-3' : 'border-outline-gray-1', l.left > 0 ? '' : 'opacity-60']"
 						>
 							<div class="flex items-start gap-3">
 								<div class="min-w-0 flex-1">

@@ -13,7 +13,7 @@
 		>
 			<template #prefix><span class="lucide-search size-4 text-ink-gray-5" /></template>
 		</TextInput>
-		<ul class="mt-3 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+		<ul class="mt-3 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<li v-if="busy && !list.length" class="px-4 py-3 text-sm text-ink-gray-5">Searching…</li>
 			<li v-else-if="!list.length" class="px-4 py-3 text-sm text-ink-gray-5">No supplier found</li>
 			<li v-for="sup in list" :key="sup.name">

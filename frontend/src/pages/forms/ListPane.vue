@@ -20,8 +20,8 @@
 		<ErrorNote v-if="error" :text="error" class="mx-4 mb-2" />
 		<div class="flex-1 px-4 pb-4" :class="{ 'sm:px-5': !compact }">
 			<RxLoader v-if="loading && !rows.length" compact />
-			<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing yet.</div>
-			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+			<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing yet.</div>
+			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink
 						:to="`/f/${formKey}/${encodeURIComponent(r.name)}`"

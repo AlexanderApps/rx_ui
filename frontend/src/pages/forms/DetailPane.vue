@@ -30,7 +30,7 @@
 		</div>
 
 		<template v-if="f.s.def">
-			<section class="rounded-6 border border-outline-gray-2 bg-surface-base p-4">
+			<section class="rounded-6 border border-outline-gray-1 bg-surface-base p-4">
 				<div v-if="f.editable.value" class="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
 					<template v-for="fld in fields" :key="fld.fieldname">
 						<FieldInput
@@ -62,13 +62,13 @@
 				@remove="f.removeLine"
 			/>
 
-			<div v-if="f.editable.value && !(isMobile && mode === 'page') && (f.s.def.lines?.rate || f.missing.value.length)" class="mt-3 flex items-center justify-between rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-3 text-sm">
+			<div v-if="f.editable.value && !(isMobile && mode === 'page') && (f.s.def.lines?.rate || f.missing.value.length)" class="mt-3 flex items-center justify-between rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<span v-if="f.missing.value.length" class="text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</span>
 				<span v-else class="text-ink-gray-5">{{ view && !f.s.dirty ? "Saved as draft" : "Not saved yet" }}</span>
 				<span v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></span>
 			</div>
 
-			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-3 text-sm">
+			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<div class="flex justify-between text-ink-gray-6"><span>Before tax</span><span class="tabular-nums">{{ money(view.totals.net_total, currency) }}</span></div>
 				<div v-if="view.totals.taxes" class="flex justify-between text-ink-gray-6"><span>Taxes</span><span class="tabular-nums">{{ money(view.totals.taxes, currency) }}</span></div>
 				<div class="mt-1 flex justify-between font-medium text-ink-gray-9"><span>Total</span><span class="tabular-nums">{{ money(view.totals.grand_total, currency) }}</span></div>

@@ -7,7 +7,7 @@
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
 		<div v-if="busy" class="mt-3 text-sm text-ink-gray-5">Looking…</div>
 
-		<ul v-if="matches.length && !it" class="mt-3 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+		<ul v-if="matches.length && !it" class="mt-3 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<li v-for="m in matches" :key="m.item_code">
 				<button class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-gray-1" @click="open(m.item_code)">
 					<div class="min-w-0 flex-1">
@@ -18,14 +18,14 @@
 				</button>
 			</li>
 		</ul>
-		<div v-else-if="searched && !it && !busy && !error" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing found.</div>
+		<div v-else-if="searched && !it && !busy && !error" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing found.</div>
 
 		<template v-if="it">
 			<!-- wide: the item, other branches and the desk link on the left; stock here on the right.
 			     Phones keep the reading order: item, here, other branches. -->
 			<div class="mt-4 grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:grid-rows-[auto_auto_1fr]">
 				<div class="min-w-0 @3xl:col-start-1 @3xl:row-start-1">
-					<section class="rounded-6 border border-outline-gray-2 bg-surface-base p-4">
+					<section class="rounded-6 border border-outline-gray-1 bg-surface-base p-4">
 						<div class="flex gap-3">
 							<img v-if="it.image" :src="it.image" alt="" class="size-16 shrink-0 rounded-4 object-cover" />
 							<div class="min-w-0 flex-1">
@@ -46,8 +46,8 @@
 				<div class="min-w-0 @3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1">
 					<section>
 						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Here</h2>
-						<div v-if="!it.warehouses.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-4 text-sm text-ink-gray-6">None in your branch.</div>
-						<div v-for="w in it.warehouses" :key="w.warehouse" class="mb-2 rounded-6 border border-outline-gray-2 bg-surface-base">
+						<div v-if="!it.warehouses.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-4 text-sm text-ink-gray-6">None in your branch.</div>
+						<div v-for="w in it.warehouses" :key="w.warehouse" class="mb-2 rounded-6 border border-outline-gray-1 bg-surface-base">
 							<div class="flex items-center justify-between px-4 py-3">
 								<div>
 									<div class="text-sm font-medium text-ink-gray-9">{{ w.label }}</div>
@@ -73,7 +73,7 @@
 				<div class="min-w-0 @3xl:col-start-1 @3xl:row-start-2">
 					<section v-if="it.other_branches.length">
 						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Other branches</h2>
-						<div class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+						<div class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 							<div v-for="o in it.other_branches" :key="o.branch" class="flex items-center justify-between px-4 py-2.5 text-sm">
 								<span class="text-ink-gray-8">{{ o.label }}</span>
 								<span class="tabular-nums text-ink-gray-9">{{ qty(o.qty) }} {{ it.stock_uom }}</span>

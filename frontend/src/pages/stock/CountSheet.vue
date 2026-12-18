@@ -15,7 +15,7 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!s && !error" />
 		<template v-if="s">
-			<div v-if="finished" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center">
+			<div v-if="finished" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center">
 				<div class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
 				<div class="font-semibold text-ink-gray-9">Your count is in</div>
 				<div class="mt-1 text-sm text-ink-gray-6">{{ rows.length }} {{ rows.length === 1 ? "row" : "rows" }} counted. The manager reviews and posts the count.</div>
@@ -36,7 +36,7 @@
 					</label>
 						<div :class="showLeft ? 'hidden @3xl:block' : ''">
 						<ScanBox ref="scanBox" autofocus placeholder="Scan the item (or its batch), or type its name" @scan="scan" @search="search" />
-						<ul v-if="matches.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+						<ul v-if="matches.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 							<li v-for="m in matches" :key="m.item_code">
 								<button class="w-full px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="pick(m.item_code)">
 									<div class="text-sm text-ink-gray-9">{{ m.item_name }}</div>
@@ -93,7 +93,7 @@
 						<template v-if="!showLeft">
 						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">My count · {{ rows.length }}</h2>
 						<div v-if="!rows.length" class="rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Nothing counted yet. Scan the first item.</div>
-						<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+						<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 							<li v-for="r in rows" :key="r.name" class="flex items-center gap-3 px-4 py-2.5">
 								<div class="min-w-0 flex-1">
 									<div class="truncate text-sm text-ink-gray-9">{{ r.item_name || r.item_code }}</div>
@@ -111,8 +111,8 @@
 						</template>
 						<template v-else>
 						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Not counted yet · {{ left.length }}</h2>
-						<div v-if="!left.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this count has been counted.</div>
-						<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+						<div v-if="!left.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this count has been counted.</div>
+						<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 							<li v-for="l in left" :key="l.item_code + (l.batch_no || '') + (l.area || '')">
 								<button class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="countThis(l)">
 									<div class="min-w-0 flex-1">

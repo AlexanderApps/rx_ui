@@ -5,7 +5,7 @@
 	<template v-if="isMobile">
 		<div class="h-24" aria-hidden="true" />
 		<Teleport to="body">
-			<div class="fixed inset-x-0 bottom-0 z-20 border-t border-outline-gray-2 bg-surface-base px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+			<div class="fixed inset-x-0 bottom-0 z-20 border-t border-outline-gray-1 bg-surface-base px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
 				<slot />
 			</div>
 		</Teleport>
