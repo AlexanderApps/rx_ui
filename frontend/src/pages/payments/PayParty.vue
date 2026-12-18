@@ -2,7 +2,7 @@
      invoices it settles (all of them, oldest due first, unless some are unticked). What
      doesn't fit stays on the account. -->
 <template>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<template v-if="!ctx || !p"><RxLoader v-if="!error" /></template>
 
@@ -32,82 +32,90 @@
 				<RouterLink v-if="kind === 'in'" :to="`/customers/${encodeURIComponent(party)}`" class="shrink-0 text-sm text-ink-gray-6 hover:text-ink-gray-9">Customer card</RouterLink>
 			</div>
 
-			<div class="mt-4 grid gap-3 sm:grid-cols-2">
-				<label class="block">
-					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Amount</span>
-					<div class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
-						<span class="text-sm text-ink-gray-5">{{ cur }}</span>
-						<input ref="amountBox" v-model="amount" type="number" inputmode="decimal" min="0" step="0.01" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base tabular-nums shadow-none focus:ring-0" aria-label="Amount" />
+			<!-- wide: how it's paid on the left, the invoices it settles on the right -->
+			<div class="mt-4 grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:grid-rows-[auto_1fr]">
+				<div class="min-w-0 @3xl:col-start-1 @3xl:row-start-1">
+					<div class="grid gap-3 sm:grid-cols-2">
+						<label class="block">
+							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Amount</span>
+							<div class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
+								<span class="text-sm text-ink-gray-5">{{ cur }}</span>
+								<input ref="amountBox" v-model="amount" type="number" inputmode="decimal" min="0" step="0.01" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base tabular-nums shadow-none focus:ring-0" aria-label="Amount" />
+							</div>
+							<button v-if="ticked.length" class="mt-1 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="amount = round(tickedTotal)">
+								{{ ticked.length === p.invoices.length ? "All of it" : "The ticked ones" }}: {{ money(tickedTotal, cur) }}
+							</button>
+						</label>
+						<label v-if="ctx.branches.length > 1" class="block">
+							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Branch</span>
+							<select v-model="branch" class="h-10 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="changeBranch">
+								<option v-for="b in ctx.branches" :key="b.name" :value="b.name">{{ b.name }}</option>
+							</select>
+						</label>
 					</div>
-					<button v-if="ticked.length" class="mt-1 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="amount = round(tickedTotal)">
-						{{ ticked.length === p.invoices.length ? "All of it" : "The ticked ones" }}: {{ money(tickedTotal, cur) }}
-					</button>
-				</label>
-				<label v-if="ctx.branches.length > 1" class="block">
-					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Branch</span>
-					<select v-model="branch" class="h-10 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="changeBranch">
-						<option v-for="b in ctx.branches" :key="b.name" :value="b.name">{{ b.name }}</option>
-					</select>
-				</label>
-			</div>
-
-			<div class="mt-3">
-				<span class="mb-1 block text-xs font-medium text-ink-gray-6">{{ kind === "in" ? "Paid with" : "Paid from" }}</span>
-				<div v-if="!ways.length" class="rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">This branch has no way to pay with an account set up.</div>
-				<div v-else class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="kind === 'in' ? 'Paid with' : 'Paid from'">
-					<button
-						v-for="m in ways"
-						:key="m.mode"
-						role="radio"
-						:aria-checked="mode === m.mode"
-						class="rounded-4 border px-3 py-1.5 text-sm"
-						:class="mode === m.mode ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-6 hover:text-ink-gray-9'"
-						@click="mode = m.mode"
-					>{{ m.mode }}</button>
-				</div>
-			</div>
-			<label v-if="way?.needs_ref" class="mt-3 block">
-				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Transaction reference</span>
-				<input v-model="ref_no" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="ref_no.trim() ? 'border-outline-gray-2' : 'border-outline-red-3'" :placeholder="`${mode} reference or cheque number`" />
-			</label>
-
-			<div class="mt-5 mb-1.5 flex items-center justify-between">
-				<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Invoices, oldest due first</h3>
-				<button v-if="p.invoices.length > 1" class="text-xs font-medium text-ink-gray-7" @click="tickAll(!allTicked)">{{ allTicked ? "Untick all" : "Tick all" }}</button>
-			</div>
-			<div v-if="!p.invoices.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing open: the payment stays on the account.</div>
-			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
-				<li v-for="i in p.invoices" :key="i.name">
-					<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
-						<Checkbox v-model="i.ticked" size="md" :aria-label="`Pay ${i.name}`" />
-						<div class="min-w-0 flex-1">
-							<div class="truncate text-sm text-ink-gray-9">{{ i.bill_no ? `${i.bill_no} · ` : "" }}{{ i.name }}</div>
-							<div class="truncate text-xs" :class="i.days_overdue ? 'text-ink-red-7' : 'text-ink-gray-5'">
-								{{ date(i.posting_date) }}{{ i.days_overdue ? ` · ${i.days_overdue} ${i.days_overdue === 1 ? "day" : "days"} overdue` : i.due_date ? ` · due ${date(i.due_date)}` : "" }}
-							</div>
+	
+					<div class="mt-3">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">{{ kind === "in" ? "Paid with" : "Paid from" }}</span>
+						<div v-if="!ways.length" class="rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">This branch has no way to pay with an account set up.</div>
+						<div v-else class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="kind === 'in' ? 'Paid with' : 'Paid from'">
+							<button
+								v-for="m in ways"
+								:key="m.mode"
+								role="radio"
+								:aria-checked="mode === m.mode"
+								class="rounded-4 border px-3 py-1.5 text-sm"
+								:class="mode === m.mode ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-6 hover:text-ink-gray-9'"
+								@click="mode = m.mode"
+							>{{ m.mode }}</button>
 						</div>
-						<div class="shrink-0 text-right">
-							<div class="text-sm tabular-nums text-ink-gray-9">{{ money(i.outstanding_amount, cur) }}</div>
-							<div v-if="share[i.name]" class="text-xs tabular-nums" :class="share[i.name] >= i.outstanding_amount - 0.005 ? 'text-ink-green-7' : 'text-ink-amber-7'">
-								{{ share[i.name] >= i.outstanding_amount - 0.005 ? "paid" : `${money(share[i.name], cur)} of it` }}
-							</div>
-						</div>
+					</div>
+					<label v-if="way?.needs_ref" class="mt-3 block">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Transaction reference</span>
+						<input v-model="ref_no" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="ref_no.trim() ? 'border-outline-gray-2' : 'border-outline-red-3'" :placeholder="`${mode} reference or cheque number`" />
 					</label>
-				</li>
-			</ul>
 
-			<label class="mt-4 block">
-				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
-				<input v-model="note" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Optional" />
-			</label>
-			<a :href="deskNew" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Deductions, another currency or writing off a balance: in the desk →</a>
-
-			<div v-if="!isMobile" class="mt-5 flex items-center justify-end gap-3 border-t border-outline-gray-2 pt-4">
-				<div class="text-right text-sm">
-					<div class="font-medium tabular-nums text-ink-gray-9">{{ money(num, cur) }}</div>
-					<div class="text-xs" :class="hint.warn ? 'text-ink-amber-7' : 'text-ink-gray-5'">{{ hint.text }}</div>
 				</div>
-				<Button variant="solid" size="md" :icon-left="kind === 'in' ? 'lucide-hand-coins' : 'lucide-banknote'" :loading="busy" :disabled="!ok" @click="go">{{ kind === "in" ? "Receive" : "Pay" }}</Button>
+				<div class="min-w-0 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
+					<div class="mb-1.5 flex items-center justify-between">
+						<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Invoices, oldest due first</h3>
+						<button v-if="p.invoices.length > 1" class="text-xs font-medium text-ink-gray-7" @click="tickAll(!allTicked)">{{ allTicked ? "Untick all" : "Tick all" }}</button>
+					</div>
+					<div v-if="!p.invoices.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing open: the payment stays on the account.</div>
+					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+						<li v-for="i in p.invoices" :key="i.name">
+							<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
+								<Checkbox v-model="i.ticked" size="md" :aria-label="`Pay ${i.name}`" />
+								<div class="min-w-0 flex-1">
+									<div class="truncate text-sm text-ink-gray-9">{{ i.bill_no ? `${i.bill_no} · ` : "" }}{{ i.name }}</div>
+									<div class="truncate text-xs" :class="i.days_overdue ? 'text-ink-red-7' : 'text-ink-gray-5'">
+										{{ date(i.posting_date) }}{{ i.days_overdue ? ` · ${i.days_overdue} ${i.days_overdue === 1 ? "day" : "days"} overdue` : i.due_date ? ` · due ${date(i.due_date)}` : "" }}
+									</div>
+								</div>
+								<div class="shrink-0 text-right">
+									<div class="text-sm tabular-nums text-ink-gray-9">{{ money(i.outstanding_amount, cur) }}</div>
+									<div v-if="share[i.name]" class="text-xs tabular-nums" :class="share[i.name] >= i.outstanding_amount - 0.005 ? 'text-ink-green-7' : 'text-ink-amber-7'">
+										{{ share[i.name] >= i.outstanding_amount - 0.005 ? "paid" : `${money(share[i.name], cur)} of it` }}
+									</div>
+								</div>
+							</label>
+						</li>
+					</ul>
+				</div>
+				<div class="min-w-0 @3xl:col-start-1 @3xl:row-start-2">
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
+						<input v-model="note" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Optional" />
+					</label>
+					<a :href="deskNew" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Deductions, another currency or writing off a balance: in the desk →</a>
+	
+					<div v-if="!isMobile" class="mt-5 flex items-center justify-end gap-3 border-t border-outline-gray-2 pt-4">
+						<div class="text-right text-sm">
+							<div class="font-medium tabular-nums text-ink-gray-9">{{ money(num, cur) }}</div>
+							<div class="text-xs" :class="hint.warn ? 'text-ink-amber-7' : 'text-ink-gray-5'">{{ hint.text }}</div>
+						</div>
+						<Button variant="solid" size="md" :icon-left="kind === 'in' ? 'lucide-hand-coins' : 'lucide-banknote'" :loading="busy" :disabled="!ok" @click="go">{{ kind === "in" ? "Receive" : "Pay" }}</Button>
+					</div>
+				</div>
 			</div>
 		</template>
 	</div>

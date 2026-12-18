@@ -5,7 +5,7 @@
 	<PageTop :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" back="/transfers?tab=sent">
 		<template v-if="r && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!r && !error" />
 
@@ -20,23 +20,25 @@
 				<span v-if="r.through_transit">It goes into {{ r.to_label }}'s transit until they receive it.</span>
 			</p>
 
-			<article v-for="row in rows" :key="row.key" class="mb-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
-				<div class="flex items-start gap-3">
-					<div class="min-w-0 flex-1">
-						<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
-						<div class="text-xs text-ink-gray-5">
-							{{ row.item_code }} · {{ qty(row.left) }} {{ row.uom }} to send of {{ qty(row.asked) }} · {{ qty(row.in_stock) }} in stock
+			<div class="grid items-start gap-2 @3xl:grid-cols-2">
+				<article v-for="row in rows" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+					<div class="flex items-start gap-3">
+						<div class="min-w-0 flex-1">
+							<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
+							<div class="text-xs text-ink-gray-5">
+								{{ row.item_code }} · {{ qty(row.left) }} {{ row.uom }} to send of {{ qty(row.asked) }} · {{ qty(row.in_stock) }} in stock
+							</div>
 						</div>
+						<QtyStepper v-model="row.qty" :label="`Quantity of ${row.item_name}`" />
 					</div>
-					<QtyStepper v-model="row.qty" :label="`Quantity of ${row.item_name}`" />
-				</div>
-				<div v-if="row.has_batch_no && row.qty > 0" class="mt-2 flex items-center gap-2">
-					<BatchSelect v-model="row.batch_no" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" class="flex-1" />
-					<button v-if="row.first" class="shrink-0 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="split(row)">+ Batch</button>
-					<button v-else class="shrink-0 text-xs font-medium text-ink-gray-6 hover:text-ink-red-7" @click="remove(row)">Remove</button>
-				</div>
-				<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
-			</article>
+					<div v-if="row.has_batch_no && row.qty > 0" class="mt-2 flex items-center gap-2">
+						<BatchSelect v-model="row.batch_no" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" class="flex-1" />
+						<button v-if="row.first" class="shrink-0 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="split(row)">+ Batch</button>
+						<button v-else class="shrink-0 text-xs font-medium text-ink-gray-6 hover:text-ink-red-7" @click="remove(row)">Remove</button>
+					</div>
+					<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
+				</article>
+			</div>
 
 			<Checkbox v-if="r.rider && r.through_transit" v-model="rider" size="md" class="mt-3" label="A rider takes it (makes a delivery)" />
 			<a :href="`/app/material-request/${encodeURIComponent(r.name)}`" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ r.name }} in the desk →</a>

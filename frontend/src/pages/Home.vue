@@ -1,13 +1,13 @@
 <template>
 	<PageTop :title="greeting" :subtitle="b?.company" />
-	<div class="max-w-5xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<div v-if="isMobile" class="mb-4 text-sm text-ink-gray-5">{{ b?.company }}</div>
 		<div v-if="b && !b.actions.length" class="rounded-6 border border-outline-gray-2 bg-surface-base p-5 text-sm text-ink-gray-6">
 			Nothing here for you yet. Use the desk for now.
 		</div>
 		<section v-for="g in groups" :key="g.section" class="mb-6">
 			<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ g.section }}</h2>
-			<div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+			<div class="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-4">
 				<RouterLink
 					v-for="a in g.actions"
 					:key="a.key"

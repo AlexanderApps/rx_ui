@@ -4,7 +4,7 @@
 	<PageTop title="Send stock" subtitle="To another branch, without a request" back="/transfers?tab=sent">
 		<template v-if="ctx && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!ctx && !error" />
 		<SentDone v-if="done" :done="done" :to="toLabel" />
@@ -55,20 +55,22 @@
 				</div>
 
 				<div v-if="!lines.length" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan or search what you're sending.</div>
-				<article v-for="row in lines" :key="row.key" class="mt-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
-					<div class="flex items-start gap-3">
-						<div class="min-w-0 flex-1">
-							<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
-							<div class="text-xs text-ink-gray-5">{{ row.item_code }} · {{ qty(row.in_stock) }} {{ row.uom }} in stock</div>
+				<div class="mt-2 grid items-start gap-2 @3xl:grid-cols-2">
+					<article v-for="row in lines" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+						<div class="flex items-start gap-3">
+							<div class="min-w-0 flex-1">
+								<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
+								<div class="text-xs text-ink-gray-5">{{ row.item_code }} · {{ qty(row.in_stock) }} {{ row.uom }} in stock</div>
+							</div>
+							<QtyStepper v-model="row.qty" :label="`Quantity of ${row.item_name}`" />
+							<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="lines.splice(lines.indexOf(row), 1)">
+								<span class="lucide-trash-2 size-4" />
+							</button>
 						</div>
-						<QtyStepper v-model="row.qty" :label="`Quantity of ${row.item_name}`" />
-						<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="lines.splice(lines.indexOf(row), 1)">
-							<span class="lucide-trash-2 size-4" />
-						</button>
-					</div>
-					<BatchSelect v-if="row.has_batch_no" v-model="row.batch_no" class="mt-2" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" />
-					<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
-				</article>
+						<BatchSelect v-if="row.has_batch_no" v-model="row.batch_no" class="mt-2" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" />
+						<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
+					</article>
+				</div>
 			</template>
 		</template>
 	</div>

@@ -11,7 +11,7 @@
 			<Button variant="solid" size="sm" icon-left="lucide-undo-2" :loading="busy" :disabled="!ok" @click="go">Return</Button>
 		</template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!inv && !error" />
 
@@ -46,45 +46,49 @@
 				</div>
 				<div v-else-if="inv.outstanding_amount > 0" class="mt-3 text-xs text-ink-gray-5">The credit comes off what they owe on this sale first.</div>
 
-				<div v-if="!lines.some((l) => l.left > 0)" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this sale has been returned.</div>
-				<article
-					v-for="l in lines"
-					v-else
-					:key="l.row"
-					class="mt-2 rounded-6 border bg-surface-base p-3"
-					:class="[l.qty > 0 ? 'border-outline-gray-3' : 'border-outline-gray-2', l.left > 0 ? '' : 'opacity-60']"
-				>
-					<div class="flex items-start gap-3">
-						<div class="min-w-0 flex-1">
-							<div class="text-sm font-medium text-ink-gray-9">{{ l.item_name }}</div>
-							<div class="text-xs text-ink-gray-5">
-								{{ [l.batch_no, `sold ${qty(l.sold)} ${l.uom}`, l.returned ? `${qty(l.returned)} back already` : null].filter(Boolean).join(" · ") }}
+				<!-- wide: the lines on the left, why on the right -->
+				<div class="mt-3 grid items-start gap-6 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+					<div class="grid min-w-0 gap-2">
+						<div v-if="!lines.some((l) => l.left > 0)" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this sale has been returned.</div>
+						<article
+							v-for="l in lines"
+							v-else
+							:key="l.row"
+							class="rounded-6 border bg-surface-base p-3"
+							:class="[l.qty > 0 ? 'border-outline-gray-3' : 'border-outline-gray-2', l.left > 0 ? '' : 'opacity-60']"
+						>
+							<div class="flex items-start gap-3">
+								<div class="min-w-0 flex-1">
+									<div class="text-sm font-medium text-ink-gray-9">{{ l.item_name }}</div>
+									<div class="text-xs text-ink-gray-5">
+										{{ [l.batch_no, `sold ${qty(l.sold)} ${l.uom}`, l.returned ? `${qty(l.returned)} back already` : null].filter(Boolean).join(" · ") }}
+									</div>
+									<div class="text-xs tabular-nums text-ink-gray-5">{{ money(l.rate, inv.currency) }} each</div>
+								</div>
+								<QtyStepper v-if="l.left > 0 && l.mine" v-model="l.qty" :max="l.left" :label="`Returning ${l.item_name}`" />
+								<span v-else class="text-xs text-ink-gray-5">{{ l.left > 0 ? "Another branch" : "All returned" }}</span>
 							</div>
-							<div class="text-xs tabular-nums text-ink-gray-5">{{ money(l.rate, inv.currency) }} each</div>
+							<Checkbox v-if="l.qty > 0" v-model="l.unfit" size="md" class="mt-2" :disabled="!l.unfit_warehouse">
+								<template #label>
+									<span class="text-sm text-ink-gray-7">Not fit to sell</span>
+									<span class="ms-2 text-xs text-ink-gray-5">{{ l.unfit ? `to ${short(l.unfit_warehouse)}` : `back to ${short(l.warehouse)}` }}</span>
+								</template>
+							</Checkbox>
+						</article>
+					</div>
+					<div>
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Why is it coming back?</span>
+						<div class="mb-2 flex flex-wrap gap-1.5">
+							<button
+								v-for="r in REASONS"
+								:key="r"
+								class="rounded-full border px-2.5 py-1 text-xs"
+								:class="reason === r ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-6 hover:text-ink-gray-9'"
+								@click="reason = r"
+							>{{ r }}</button>
 						</div>
-						<QtyStepper v-if="l.left > 0 && l.mine" v-model="l.qty" :max="l.left" :label="`Returning ${l.item_name}`" />
-						<span v-else class="text-xs text-ink-gray-5">{{ l.left > 0 ? "Another branch" : "All returned" }}</span>
+						<input v-model="reason" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Or say in a few words" aria-label="Reason" />
 					</div>
-					<Checkbox v-if="l.qty > 0" v-model="l.unfit" size="md" class="mt-2" :disabled="!l.unfit_warehouse">
-						<template #label>
-							<span class="text-sm text-ink-gray-7">Not fit to sell</span>
-							<span class="ms-2 text-xs text-ink-gray-5">{{ l.unfit ? `to ${short(l.unfit_warehouse)}` : `back to ${short(l.warehouse)}` }}</span>
-						</template>
-					</Checkbox>
-				</article>
-
-				<div class="mt-4">
-					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Why is it coming back?</span>
-					<div class="mb-2 flex flex-wrap gap-1.5">
-						<button
-							v-for="r in REASONS"
-							:key="r"
-							class="rounded-full border px-2.5 py-1 text-xs"
-							:class="reason === r ? 'border-outline-gray-5 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-2 text-ink-gray-6 hover:text-ink-gray-9'"
-							@click="reason = r"
-						>{{ r }}</button>
-					</div>
-					<input v-model="reason" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Or say in a few words" aria-label="Reason" />
 				</div>
 			</template>
 		</template>

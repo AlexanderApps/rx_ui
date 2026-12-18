@@ -44,7 +44,9 @@
 			<button class="font-medium text-ink-gray-7 hover:text-ink-gray-9" @click="zeroAll">Set all to 0</button>
 		</div>
 
-		<LineCard v-for="line in r.s.lines" :key="line.key" :line="line" :r="r" />
+		<div class="grid items-start gap-3 @3xl:grid-cols-2">
+			<LineCard v-for="line in r.s.lines" :key="line.key" :line="line" :r="r" />
+		</div>
 	</section>
 </template>
 

@@ -9,7 +9,7 @@
 			<RouterLink to="/transfers/push"><Button variant="ghost" size="md" icon="lucide-send" label="Send stock" /></RouterLink>
 		</template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<div class="mb-3 flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist">
 			<button

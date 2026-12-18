@@ -11,7 +11,7 @@
 			<Button variant="ghost" size="md" icon="lucide-list-todo" :label="showLeft ? 'My count' : 'Not counted yet'" @click="showLeft = !showLeft" />
 		</template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!s && !error" />
 		<template v-if="s">
@@ -22,104 +22,111 @@
 				<RouterLink to="/count"><Button variant="solid" size="md" class="mt-4" icon-left="lucide-arrow-left">Back to counts</Button></RouterLink>
 			</div>
 			<template v-else>
-				<label v-if="s.by_area" class="mb-3 block">
-					<span class="mb-1 block text-xs font-medium text-ink-gray-6">The area you're in</span>
-					<select v-if="!s.area" v-model="area" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="area ? 'border-outline-gray-2' : 'border-outline-red-3'" @change="saveArea">
-						<option :value="null" disabled>Pick the area you're in</option>
-						<option v-for="a in areas" :key="a.name" :value="a.name">{{ a.area_name }}{{ a.area_type && a.area_type !== "General" ? ` (${a.area_type})` : "" }}</option>
-					</select>
-					<div v-else class="text-sm text-ink-gray-9">{{ areaName(area) }}</div>
-				</label>
+				<!-- wide: the area and scanning on the left, the list (mine / not counted yet) on the right;
+				     phones show one or the other, as the header button says -->
+				<div class="grid items-start gap-x-6 gap-y-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+					<div class="min-w-0">
+					<label v-if="s.by_area" class="mb-3 block">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">The area you're in</span>
+						<select v-if="!s.area" v-model="area" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="area ? 'border-outline-gray-2' : 'border-outline-red-3'" @change="saveArea">
+							<option :value="null" disabled>Pick the area you're in</option>
+							<option v-for="a in areas" :key="a.name" :value="a.name">{{ a.area_name }}{{ a.area_type && a.area_type !== "General" ? ` (${a.area_type})` : "" }}</option>
+						</select>
+						<div v-else class="text-sm text-ink-gray-9">{{ areaName(area) }}</div>
+					</label>
+						<div :class="showLeft ? 'hidden @3xl:block' : ''">
+						<ScanBox ref="scanBox" autofocus placeholder="Scan the item (or its batch), or type its name" @scan="scan" @search="search" />
+						<ul v-if="matches.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+							<li v-for="m in matches" :key="m.item_code">
+								<button class="w-full px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="pick(m.item_code)">
+									<div class="text-sm text-ink-gray-9">{{ m.item_name }}</div>
+									<div class="text-xs text-ink-gray-5">{{ m.item_code }}</div>
+								</button>
+							</li>
+						</ul>
 
-				<template v-if="!showLeft">
-					<ScanBox ref="scanBox" autofocus placeholder="Scan the item (or its batch), or type its name" @scan="scan" @search="search" />
-					<ul v-if="matches.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
-						<li v-for="m in matches" :key="m.item_code">
-							<button class="w-full px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="pick(m.item_code)">
-								<div class="text-sm text-ink-gray-9">{{ m.item_name }}</div>
-								<div class="text-xs text-ink-gray-5">{{ m.item_code }}</div>
-							</button>
-						</li>
-					</ul>
-
-					<section v-if="card" class="mt-3 rounded-6 border border-outline-gray-3 bg-surface-base p-4">
-						<div class="text-base font-semibold text-ink-gray-9">{{ card.item_name }}</div>
-						<div class="text-xs text-ink-gray-5">
-							{{ card.item_code }}<span v-if="card.location"> · shelf {{ card.location }}</span>
-							<span v-if="card.stock_qty != null"> · {{ qty(card.stock_qty) }} {{ card.stock_uom }} in the books</span>
-						</div>
-						<div v-if="card.areas" class="mt-1 text-xs text-ink-gray-5">
-							{{ card.areas.length ? `Booked in: ${card.areas.map((a) => a.area_name + (a.qty != null ? ` (${qty(a.qty)})` : "")).join(" · ")}` : "Not booked in any area" }}
-						</div>
-						<label v-if="card.has_batch_no" class="mt-3 block">
-							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Batch</span>
-							<select v-model="card.batch_no" class="h-10 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="card.batch_no ? 'border-outline-gray-2' : 'border-outline-red-3'">
-								<option :value="null" disabled>Pick the batch on the pack</option>
-								<option v-for="b in card.batches" :key="b.batch_no" :value="b.batch_no">
-									{{ b.batch_no }}{{ b.expiry_date ? ` · exp ${date(b.expiry_date)}` : "" }}{{ b.stock_qty != null ? ` · ${qty(b.stock_qty)} in books` : "" }}
-								</option>
-							</select>
-						</label>
-						<div class="mt-3 flex flex-wrap items-end gap-3">
-							<label class="block">
-								<span class="mb-1 block text-xs font-medium text-ink-gray-6">Counted ({{ card.uom }})</span>
-								<input
-									ref="qtyBox"
-									v-model.number="count"
-									type="number"
-									inputmode="decimal"
-									min="0"
-									class="h-11 w-28 rounded-4 border border-outline-gray-2 bg-surface-base px-3 text-lg tabular-nums focus:border-outline-gray-4 focus:outline-none"
-									@keydown.enter.prevent="add"
-								/>
-							</label>
-							<div v-if="card.factor > 1" class="pb-3 text-sm text-ink-gray-6">= {{ qty((Number(count) || 0) * card.factor) }} {{ card.stock_uom }}</div>
-							<label class="block min-w-0 flex-1 basis-40">
-								<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
-								<input v-model="note" class="h-11 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-3 text-sm" placeholder="Optional: where, condition…" />
-							</label>
-						</div>
-						<div class="mt-3 flex gap-2">
-							<Button variant="solid" size="md" icon-left="lucide-plus" :loading="adding" :disabled="!canAdd" @click="add">Add to my count</Button>
-							<Button variant="ghost" size="md" icon-left="lucide-x" @click="card = null">Cancel</Button>
-						</div>
-					</section>
-
-					<h2 class="mb-2 mt-5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">My count · {{ rows.length }}</h2>
-					<div v-if="!rows.length" class="rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Nothing counted yet. Scan the first item.</div>
-					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
-						<li v-for="r in rows" :key="r.name" class="flex items-center gap-3 px-4 py-2.5">
-							<div class="min-w-0 flex-1">
-								<div class="truncate text-sm text-ink-gray-9">{{ r.item_name || r.item_code }}</div>
-								<div class="truncate text-xs text-ink-gray-5">{{ [r.area ? areaName(r.area) : "", r.batch_no, r.note].filter(Boolean).join(" · ") }}</div>
+						<section v-if="card" class="mt-3 rounded-6 border border-outline-gray-3 bg-surface-base p-4">
+							<div class="text-base font-semibold text-ink-gray-9">{{ card.item_name }}</div>
+							<div class="text-xs text-ink-gray-5">
+								{{ card.item_code }}<span v-if="card.location"> · shelf {{ card.location }}</span>
+								<span v-if="card.stock_qty != null"> · {{ qty(card.stock_qty) }} {{ card.stock_uom }} in the books</span>
 							</div>
-							<div class="text-right">
-								<div class="text-sm font-medium tabular-nums text-ink-gray-9">{{ qty(r.qty) }} <span class="text-xs font-normal text-ink-gray-5">{{ r.stock_uom }}</span></div>
-								<div v-if="r.stock_qty != null" class="text-xs text-ink-gray-5">{{ qty(r.stock_qty) }} in books</div>
+							<div v-if="card.areas" class="mt-1 text-xs text-ink-gray-5">
+								{{ card.areas.length ? `Booked in: ${card.areas.map((a) => a.area_name + (a.qty != null ? ` (${qty(a.qty)})` : "")).join(" · ")}` : "Not booked in any area" }}
 							</div>
-							<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="remove(r)">
-								<span class="lucide-trash-2 size-4" />
-							</button>
-						</li>
-					</ul>
-				</template>
-
-				<template v-else>
-					<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Not counted yet · {{ left.length }}</h2>
-					<div v-if="!left.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this count has been counted.</div>
-					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
-						<li v-for="l in left" :key="l.item_code + (l.batch_no || '') + (l.area || '')">
-							<button class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="countThis(l)">
+							<label v-if="card.has_batch_no" class="mt-3 block">
+								<span class="mb-1 block text-xs font-medium text-ink-gray-6">Batch</span>
+								<select v-model="card.batch_no" class="h-10 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="card.batch_no ? 'border-outline-gray-2' : 'border-outline-red-3'">
+									<option :value="null" disabled>Pick the batch on the pack</option>
+									<option v-for="b in card.batches" :key="b.batch_no" :value="b.batch_no">
+										{{ b.batch_no }}{{ b.expiry_date ? ` · exp ${date(b.expiry_date)}` : "" }}{{ b.stock_qty != null ? ` · ${qty(b.stock_qty)} in books` : "" }}
+									</option>
+								</select>
+							</label>
+							<div class="mt-3 flex flex-wrap items-end gap-3">
+								<label class="block">
+									<span class="mb-1 block text-xs font-medium text-ink-gray-6">Counted ({{ card.uom }})</span>
+									<input
+										ref="qtyBox"
+										v-model.number="count"
+										type="number"
+										inputmode="decimal"
+										min="0"
+										class="h-11 w-28 rounded-4 border border-outline-gray-2 bg-surface-base px-3 text-lg tabular-nums focus:border-outline-gray-4 focus:outline-none"
+										@keydown.enter.prevent="add"
+									/>
+								</label>
+								<div v-if="card.factor > 1" class="pb-3 text-sm text-ink-gray-6">= {{ qty((Number(count) || 0) * card.factor) }} {{ card.stock_uom }}</div>
+								<label class="block min-w-0 flex-1 basis-40">
+									<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
+									<input v-model="note" class="h-11 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-3 text-sm" placeholder="Optional: where, condition…" />
+								</label>
+							</div>
+							<div class="mt-3 flex gap-2">
+								<Button variant="solid" size="md" icon-left="lucide-plus" :loading="adding" :disabled="!canAdd" @click="add">Add to my count</Button>
+								<Button variant="ghost" size="md" icon-left="lucide-x" @click="card = null">Cancel</Button>
+							</div>
+						</section>
+						</div>
+					</div>
+					<div class="min-w-0">
+						<template v-if="!showLeft">
+						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">My count · {{ rows.length }}</h2>
+						<div v-if="!rows.length" class="rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Nothing counted yet. Scan the first item.</div>
+						<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+							<li v-for="r in rows" :key="r.name" class="flex items-center gap-3 px-4 py-2.5">
 								<div class="min-w-0 flex-1">
-									<div class="truncate text-sm text-ink-gray-9">{{ l.item_name || l.item_code }}</div>
-									<div class="truncate text-xs text-ink-gray-5">{{ [l.location ? `shelf ${l.location}` : "", l.area_name, l.batch_no].filter(Boolean).join(" · ") }}</div>
+									<div class="truncate text-sm text-ink-gray-9">{{ r.item_name || r.item_code }}</div>
+									<div class="truncate text-xs text-ink-gray-5">{{ [r.area ? areaName(r.area) : "", r.batch_no, r.note].filter(Boolean).join(" · ") }}</div>
 								</div>
-								<span v-if="l.stock_qty != null" class="text-xs tabular-nums text-ink-gray-5">{{ qty(l.stock_qty) }} in books</span>
-								<span class="lucide-chevron-right size-4 text-ink-gray-4" />
-							</button>
-						</li>
-					</ul>
-				</template>
+								<div class="text-right">
+									<div class="text-sm font-medium tabular-nums text-ink-gray-9">{{ qty(r.qty) }} <span class="text-xs font-normal text-ink-gray-5">{{ r.stock_uom }}</span></div>
+									<div v-if="r.stock_qty != null" class="text-xs text-ink-gray-5">{{ qty(r.stock_qty) }} in books</div>
+								</div>
+								<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="remove(r)">
+									<span class="lucide-trash-2 size-4" />
+								</button>
+							</li>
+						</ul>
+						</template>
+						<template v-else>
+						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Not counted yet · {{ left.length }}</h2>
+						<div v-if="!left.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Everything on this count has been counted.</div>
+						<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+							<li v-for="l in left" :key="l.item_code + (l.batch_no || '') + (l.area || '')">
+								<button class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="countThis(l)">
+									<div class="min-w-0 flex-1">
+										<div class="truncate text-sm text-ink-gray-9">{{ l.item_name || l.item_code }}</div>
+										<div class="truncate text-xs text-ink-gray-5">{{ [l.location ? `shelf ${l.location}` : "", l.area_name, l.batch_no].filter(Boolean).join(" · ") }}</div>
+									</div>
+									<span v-if="l.stock_qty != null" class="text-xs tabular-nums text-ink-gray-5">{{ qty(l.stock_qty) }} in books</span>
+									<span class="lucide-chevron-right size-4 text-ink-gray-4" />
+								</button>
+							</li>
+						</ul>
+						</template>
+					</div>
+				</div>
 			</template>
 		</template>
 	</div>

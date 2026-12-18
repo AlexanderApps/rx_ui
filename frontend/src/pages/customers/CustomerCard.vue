@@ -1,7 +1,7 @@
 <!-- A customer's card: contact, what they owe or have in credit, medication and the last
      health check (Rx Care), and recent sales with a return to the account from each. -->
 <template>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" />
 		<RxLoader v-else-if="!c" />
 		<template v-else>
@@ -44,7 +44,8 @@
 				</div>
 			</section>
 
-			<section v-if="c.care && (c.care.medications.length || c.care.check)" class="mt-5">
+			<div class="mt-5 grid items-start gap-5" :class="hasCare ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''">
+			<section v-if="hasCare">
 				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
 				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
 					<li v-for="m in c.care.medications" :key="m.name" class="flex items-center gap-3 px-4 py-2.5">
@@ -67,7 +68,7 @@
 				</div>
 			</section>
 
-			<section class="mt-5">
+			<section>
 				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Recent sales</h3>
 				<div v-if="c.walk_in && c.can_return" class="mb-2 text-xs text-ink-gray-5">Walk-in sales are refunded in cash at the till.</div>
 				<div v-if="!c.sales.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">No sales yet.</div>
@@ -95,6 +96,7 @@
 					</li>
 				</ul>
 			</section>
+			</div>
 		</template>
 	</div>
 </template>
@@ -124,6 +126,7 @@ onMounted(async () => {
 
 const statementUrl = computed(() => `/app/query-report/Customer Statement?customer=${encodeURIComponent(props.name)}`);
 const canReturn = (s) => c.value.can_return && !c.value.walk_in && !c.value.insurer && !s.is_return && !s.all_back;
+const hasCare = computed(() => !!(c.value?.care && (c.value.care.medications.length || c.value.care.check)));
 const flagged = (f) => f && !/^(normal|ok)$/i.test(f);
 
 function due(days) {

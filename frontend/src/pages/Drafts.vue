@@ -2,7 +2,7 @@
      here; a delivery saved by Receive opens in the desk. -->
 <template>
 	<PageTop title="Drafts" subtitle="Saved, not yet submitted" />
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="loading && !rows.length" />
 		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">

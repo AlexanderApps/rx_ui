@@ -11,7 +11,7 @@
 			<Button variant="solid" size="sm" icon-left="lucide-archive-x" :loading="busy" :disabled="!ok" @click="go">Write off</Button>
 		</template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!ctx && !error" />
 
@@ -28,87 +28,94 @@
 		<template v-else-if="ctx">
 			<div v-if="!ctx.warehouses.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-6 text-sm text-ink-gray-6">You have no shelf warehouse to write off from.</div>
 			<template v-else>
-				<div class="grid gap-3 sm:grid-cols-2">
-					<label class="block">
-						<span class="mb-1 block text-xs font-medium text-ink-gray-6">From</span>
-						<select v-model="warehouse" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="changeWarehouse">
-							<option v-for="w in ctx.warehouses" :key="w.name" :value="w.name">{{ w.label }}</option>
-						</select>
-					</label>
-					<div>
-						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Why</span>
-						<div class="flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist">
-							<button
-								v-for="r in ['Expired', 'Damaged']"
-								:key="r"
-								role="tab"
-								:aria-selected="reason === r"
-								class="flex-1 rounded-3 px-2 py-1.5"
-								:class="reason === r ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'"
-								@click="setReason(r)"
-							>{{ r }}</button>
+				<!-- wide: where from, why and a note on the left; what comes off on the right -->
+				<div class="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @3xl:grid-rows-[auto_1fr]">
+					<div class="min-w-0 @3xl:col-start-1 @3xl:row-start-1">
+						<div class="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-1">
+							<label class="block">
+								<span class="mb-1 block text-xs font-medium text-ink-gray-6">From</span>
+								<select v-model="warehouse" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="changeWarehouse">
+									<option v-for="w in ctx.warehouses" :key="w.name" :value="w.name">{{ w.label }}</option>
+								</select>
+							</label>
+							<div>
+								<span class="mb-1 block text-xs font-medium text-ink-gray-6">Why</span>
+								<div class="flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist">
+									<button
+										v-for="r in ['Expired', 'Damaged']"
+										:key="r"
+										role="tab"
+										:aria-selected="reason === r"
+										class="flex-1 rounded-3 px-2 py-1.5"
+										:class="reason === r ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'"
+										@click="setReason(r)"
+									>{{ r }}</button>
+								</div>
+							</div>
+						</div>
+						<div v-if="!target" class="mt-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
+							This warehouse's branch has no Expired-Damaged warehouse to write off into.
 						</div>
 					</div>
-				</div>
-				<div v-if="!target" class="mt-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
-					This warehouse's branch has no Expired-Damaged warehouse to write off into.
-				</div>
+					<div class="min-w-0 @3xl:col-start-2 @3xl:row-span-2 @3xl:row-start-1">
+						<template v-if="reason === 'Expired'">
+							<RxLoader v-if="loading" compact />
+							<div v-else-if="!expired.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No expired stock here.</div>
+							<template v-else>
+								<div class="flex items-center justify-between text-xs text-ink-gray-5">
+									<span>Expired batches still on the shelf: tick what you're taking off.</span>
+									<button class="font-medium text-ink-gray-7" @click="tickAll(!allTicked)">{{ allTicked ? "Untick all" : "Tick all" }}</button>
+								</div>
+								<ul class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+									<li v-for="e in expired" :key="e.item_code + e.batch_no">
+										<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
+											<Checkbox v-model="e.ticked" size="md" :aria-label="`Write off ${e.batch_no}`" />
+											<div class="min-w-0 flex-1">
+												<div class="truncate text-sm text-ink-gray-9">{{ e.item_name || e.item_code }}</div>
+												<div class="truncate text-xs text-ink-gray-5">{{ e.batch_no }} · expired {{ date(e.expiry_date) }}</div>
+											</div>
+											<span class="text-sm tabular-nums text-ink-gray-9">{{ qty(e.qty) }} <span class="text-xs text-ink-gray-5">{{ e.uom }}</span></span>
+										</label>
+									</li>
+								</ul>
+							</template>
+						</template>
 
-				<template v-if="reason === 'Expired'">
-					<RxLoader v-if="loading" compact />
-					<div v-else-if="!expired.length" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No expired stock here.</div>
-					<template v-else>
-						<div class="mt-3 flex items-center justify-between text-xs text-ink-gray-5">
-							<span>Expired batches still on the shelf: tick what you're taking off.</span>
-							<button class="font-medium text-ink-gray-7" @click="tickAll(!allTicked)">{{ allTicked ? "Untick all" : "Tick all" }}</button>
-						</div>
-						<ul class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
-							<li v-for="e in expired" :key="e.item_code + e.batch_no">
-								<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
-									<Checkbox v-model="e.ticked" size="md" :aria-label="`Write off ${e.batch_no}`" />
+						<template v-else>
+							<ScanBox ref="scanBox" placeholder="Scan the damaged item (or its batch), or type its name" @scan="scanDamaged" @search="searchDamaged" />
+							<ul v-if="found.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
+								<li v-for="it in found" :key="it.item_code">
+									<button class="w-full px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="addDamaged(it)">
+										<div class="text-sm text-ink-gray-9">{{ it.item_name }}</div>
+										<div class="text-xs text-ink-gray-5">{{ it.item_code }} · {{ qty(it.in_stock) }} {{ it.uom }} here</div>
+									</button>
+								</li>
+							</ul>
+							<div v-if="!damaged.length" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan what's damaged.</div>
+							<article v-for="row in damaged" :key="row.key" class="mt-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+								<div class="flex items-start gap-3">
 									<div class="min-w-0 flex-1">
-										<div class="truncate text-sm text-ink-gray-9">{{ e.item_name || e.item_code }}</div>
-										<div class="truncate text-xs text-ink-gray-5">{{ e.batch_no }} · expired {{ date(e.expiry_date) }}</div>
+										<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
+										<div class="text-xs text-ink-gray-5">{{ row.item_code }} · {{ qty(row.in_stock) }} {{ row.uom }} here</div>
 									</div>
-									<span class="text-sm tabular-nums text-ink-gray-9">{{ qty(e.qty) }} <span class="text-xs text-ink-gray-5">{{ e.uom }}</span></span>
-								</label>
-							</li>
-						</ul>
-					</template>
-				</template>
-
-				<template v-else>
-					<ScanBox ref="scanBox" class="mt-3" placeholder="Scan the damaged item (or its batch), or type its name" @scan="scanDamaged" @search="searchDamaged" />
-					<ul v-if="found.length" class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
-						<li v-for="it in found" :key="it.item_code">
-							<button class="w-full px-4 py-2.5 text-left hover:bg-surface-gray-1" @click="addDamaged(it)">
-								<div class="text-sm text-ink-gray-9">{{ it.item_name }}</div>
-								<div class="text-xs text-ink-gray-5">{{ it.item_code }} · {{ qty(it.in_stock) }} {{ it.uom }} here</div>
-							</button>
-						</li>
-					</ul>
-					<div v-if="!damaged.length" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan what's damaged.</div>
-					<article v-for="row in damaged" :key="row.key" class="mt-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
-						<div class="flex items-start gap-3">
-							<div class="min-w-0 flex-1">
-								<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
-								<div class="text-xs text-ink-gray-5">{{ row.item_code }} · {{ qty(row.in_stock) }} {{ row.uom }} here</div>
-							</div>
-							<QtyStepper v-model="row.qty" :label="`Damaged ${row.item_name}`" />
-							<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="damaged.splice(damaged.indexOf(row), 1)">
-								<span class="lucide-trash-2 size-4" />
-							</button>
-						</div>
-						<BatchSelect v-if="row.has_batch_no" v-model="row.batch_no" class="mt-2" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" />
-						<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
-					</article>
-				</template>
-
-				<label class="mt-4 block">
-					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
-					<input v-model="note" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Optional: what happened" />
-				</label>
-				<a href="/app/stock-entry/new?stock_entry_type=Destroyed" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Destroying written-off stock (with the authority's reference): in the desk →</a>
+									<QtyStepper v-model="row.qty" :label="`Damaged ${row.item_name}`" />
+									<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="damaged.splice(damaged.indexOf(row), 1)">
+										<span class="lucide-trash-2 size-4" />
+									</button>
+								</div>
+								<BatchSelect v-if="row.has_batch_no" v-model="row.batch_no" class="mt-2" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" />
+								<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
+							</article>
+						</template>
+					</div>
+					<div class="min-w-0 @3xl:col-start-1 @3xl:row-start-2">
+						<label class="block">
+							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
+							<input v-model="note" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Optional: what happened" />
+						</label>
+						<a href="/app/stock-entry/new?stock_entry_type=Destroyed" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Destroying written-off stock (with the authority's reference): in the desk →</a>
+					</div>
+				</div>
 			</template>
 		</template>
 	</div>

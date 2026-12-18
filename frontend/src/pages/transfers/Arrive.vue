@@ -10,7 +10,7 @@
 			<Button variant="solid" size="sm" icon-left="lucide-package-check" :loading="busy" :disabled="!ok" @click="receive">Receive</Button>
 		</template>
 	</PageTop>
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!a && !error" />
 
@@ -42,22 +42,24 @@
 			</div>
 			<div v-if="!a.lines.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing of it is still on its way.</div>
 
-			<article v-for="row in rows" :key="row.ste_detail" class="mb-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
-				<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
-				<div class="text-xs text-ink-gray-5">{{ row.item_code }}<span v-if="row.batch_no"> · batch {{ row.batch_no }}</span> · {{ qty(row.remaining) }} {{ row.uom }} on its way</div>
-				<div v-if="a.can_receive" class="mt-2 grid grid-cols-2 gap-3">
-					<div>
-						<div class="mb-1 text-xs text-ink-gray-6">Arrived fine</div>
-						<QtyStepper v-model="row.received" :max="row.remaining" :label="`Arrived fine: ${row.item_name}`" />
+			<div class="grid items-start gap-2 @3xl:grid-cols-2">
+				<article v-for="row in rows" :key="row.ste_detail" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+					<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
+					<div class="text-xs text-ink-gray-5">{{ row.item_code }}<span v-if="row.batch_no"> · batch {{ row.batch_no }}</span> · {{ qty(row.remaining) }} {{ row.uom }} on its way</div>
+					<div v-if="a.can_receive" class="mt-2 grid grid-cols-2 gap-3">
+						<div>
+							<div class="mb-1 text-xs text-ink-gray-6">Arrived fine</div>
+							<QtyStepper v-model="row.received" :max="row.remaining" :label="`Arrived fine: ${row.item_name}`" />
+						</div>
+						<div>
+							<div class="mb-1 text-xs text-ink-gray-6">Damaged</div>
+							<QtyStepper v-model="row.damaged" :max="row.remaining" :label="`Damaged: ${row.item_name}`" />
+						</div>
 					</div>
-					<div>
-						<div class="mb-1 text-xs text-ink-gray-6">Damaged</div>
-						<QtyStepper v-model="row.damaged" :max="row.remaining" :label="`Damaged: ${row.item_name}`" />
-					</div>
-				</div>
-				<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
-				<div v-else-if="a.can_receive && missing(row) > 0" class="mt-1.5 text-xs text-ink-amber-7">{{ qty(missing(row)) }} missing: stays on its way</div>
-			</article>
+					<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
+					<div v-else-if="a.can_receive && missing(row) > 0" class="mt-1.5 text-xs text-ink-amber-7">{{ qty(missing(row)) }} missing: stays on its way</div>
+				</article>
+			</div>
 
 			<div v-if="a.can_write_off && a.lines.length" class="mt-4 rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
 				Never coming? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="writeOff">Mark what's still on its way lost</button>

@@ -9,7 +9,7 @@
 		</template>
 	</PageTop>
 
-	<div class="max-w-3xl px-4 py-4 sm:px-5">
+	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
 		<div v-if="mode === 'pane'" class="mb-3 flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				<div class="truncate text-base font-semibold text-ink-gray-9">{{ heading }}</div>
@@ -31,7 +31,7 @@
 
 		<template v-if="f.s.def">
 			<section class="rounded-6 border border-outline-gray-2 bg-surface-base p-4">
-				<div v-if="f.editable.value" class="grid gap-3 sm:grid-cols-2">
+				<div v-if="f.editable.value" class="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
 					<template v-for="fld in fields" :key="fld.fieldname">
 						<FieldInput
 							v-if="shown(fld, f.s.values)"
@@ -43,7 +43,7 @@
 						/>
 					</template>
 				</div>
-				<div v-else class="grid gap-3 sm:grid-cols-2">
+				<div v-else class="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
 					<template v-for="fld in fields" :key="fld.fieldname">
 						<FieldView :field="fld" :value="f.s.values[fld.fieldname]" :display="f.s.labels[fld.fieldname]" :currency="currency" />
 					</template>
