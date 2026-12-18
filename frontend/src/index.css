@@ -11,7 +11,7 @@ body,
 	@apply h-full;
 }
 body {
-	@apply bg-surface-gray-1 text-ink-gray-8 antialiased;
+	@apply bg-surface-base text-ink-gray-8 antialiased; /* the page: white in light, darkest in dark (as the desk) */
 }
 /* native controls (date pickers, selects, scrollbars) follow the theme too */
 [data-theme="dark"] {
