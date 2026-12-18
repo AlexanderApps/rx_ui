@@ -51,9 +51,15 @@ def all_stock_warehouses(company: str | None = None) -> list[dict]:
 
 
 def my_branch() -> str | None:
-	"""The person's first branch on their staff record (rx_setup)."""
+	"""The branch the person is working at: the one they chose in /rx (rx_ui.api.nav), else
+	the first branch on their staff record (rx_setup)."""
 	if not has_rx() or not frappe.db.exists("DocType", "Rx Staff Branch"):
 		return None
+	from rx_ui.api.nav import chosen_branch
+
+	chosen = chosen_branch()
+	if chosen:
+		return chosen
 	return frappe.db.get_value(
 		"Rx Staff Branch", {"parent": frappe.session.user, "parenttype": "Rx Staff"}, "branch", order_by="idx"
 	)

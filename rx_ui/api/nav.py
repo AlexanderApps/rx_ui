@@ -1,0 +1,179 @@
+"""What the sidebar and the phone's tabs hold, besides Home and the full list of actions:
+
+- the working branch: staff who cover several branches choose the one they are working
+  at; rx_ui's defaults follow it (warehouse, cost center, company). It never widens or
+  narrows what they may see: that stays rx_setup's.
+- pins: a person's daily actions, a few. Until they choose, a default by what they do
+  (accounts staff: the money screens; everyone else: the counter and stock ones).
+- To do: one list of work waiting, gathered from rx_ui's screens (drafts, transfers, stock
+  counts, expired stock) and Rx Home's badges (refills due, orders to approve, deliveries,
+  stock advice...), each opening where it's cleared.
+"""
+
+from __future__ import annotations
+
+import json
+
+import frappe
+from frappe import _
+
+from rx_ui import scope
+
+BRANCH_KEY = "rx_ui_branch"
+PINS_KEY = "rx_ui_pins"
+MAX_PINS = 8
+ACCOUNTS_ROLES = {"Accounts User", "Accounts Manager"}
+# first match wins; actions the person can't use are skipped, the rest fill in
+DEFAULT_PINS = [
+	(ACCOUNTS_ROLES, ["pay-in", "pay-out", "f/expense", "f/supplier_invoice", "customers"]),
+	(None, ["customers", "lookup", "transfers", "receive", "count"]),
+]
+DEFAULT_PIN_COUNT = 5
+
+
+# ---- working branch ----------------------------------------------------------------------------
+def branch_choices() -> list[str]:
+	"""The branches this person may work at (theirs, or every branch when not limited)."""
+	if not frappe.db.exists("DocType", "Rx Branch"):
+		return []
+	mine = scope.my_branches()
+	f = {"name": ("in", mine)} if mine is not None else {}
+	return frappe.get_all("Rx Branch", f, pluck="name", order_by="name")
+
+
+def chosen_branch() -> str | None:
+	"""The branch chosen in /rx, if it's still one of theirs."""
+	b = frappe.defaults.get_user_default(BRANCH_KEY)
+	return b if b and b in branch_choices() else None
+
+
+@frappe.whitelist(methods=["POST"])
+def set_branch(branch: str) -> dict:
+	if branch not in branch_choices():
+		frappe.throw(_("{0} isn't one of your branches.").format(branch), frappe.PermissionError)
+	frappe.defaults.set_user_default(BRANCH_KEY, branch)
+	from rx_ui.api.boot import boot
+
+	return boot()  # defaults, badges and To do all follow the branch
+
+
+# ---- pins ---------------------------------------------------------------------------------------
+def default_pins(allowed: list[str], user: str | None = None) -> list[str]:
+	roles = set(frappe.get_roles(user or frappe.session.user))
+	for need, keys in DEFAULT_PINS:
+		if need is None or roles & need:
+			wanted = [k for k in keys if k in allowed]
+			# fewer than wanted: fill with the next things they can do
+			wanted += [k for k in allowed if k not in wanted and not k.startswith("link/")]
+			return wanted[:DEFAULT_PIN_COUNT]
+	return []
+
+
+def pins(allowed: list[str], user: str | None = None) -> list[str]:
+	saved = frappe.defaults.get_user_default(PINS_KEY, user=user or frappe.session.user)
+	if saved:
+		try:
+			keys = json.loads(saved)
+			return [k for k in keys if k in allowed][:MAX_PINS]
+		except ValueError:
+			pass
+	return default_pins(allowed, user)
+
+
+@frappe.whitelist(methods=["POST"])
+def set_pins(keys) -> list[str]:
+	"""Save the person's pins (in order); [] means none, reset() goes back to the default."""
+	from rx_ui.api.boot import actions
+
+	keys = json.loads(keys) if isinstance(keys, str) else (keys or [])
+	allowed = [a["key"] for a in actions() if not a["key"].startswith("link/")]
+	keys = [k for k in dict.fromkeys(keys) if k in allowed][:MAX_PINS]
+	frappe.defaults.set_user_default(PINS_KEY, json.dumps(keys))
+	return keys
+
+
+@frappe.whitelist(methods=["POST"])
+def reset_pins() -> list[str]:
+	from rx_ui.api.boot import actions
+
+	frappe.defaults.clear_user_default(PINS_KEY)
+	return default_pins([a["key"] for a in actions()])
+
+
+# ---- To do --------------------------------------------------------------------------------------
+def _ours(user: str) -> list[dict]:
+	"""rx_ui's own work waiting."""
+	from rx_ui.api.boot import ACTIONS, _allowed, _drafts
+
+	ok = {a["key"] for a in ACTIONS if _allowed(a, user)}
+	out = []
+	n = _drafts()
+	if n:
+		out.append({"key": "drafts", "label": _("Drafts to finish"), "count": n, "to": "/drafts", "icon": "file-pen", "tone": "gray"})
+	if "transfers" in ok:
+		from rx_ui.api.transfers import counts
+
+		c = counts()
+		if c.get("arriving"):
+			out.append({"key": "arriving", "label": _("Transfers arriving"), "count": c["arriving"], "to": "/transfers?tab=arriving", "icon": "package-open", "tone": "orange"})
+		if c.get("to_send"):
+			out.append({"key": "to_send", "label": _("Requests to send"), "count": c["to_send"], "to": "/transfers?tab=to_send", "icon": "package", "tone": "orange"})
+	if "count" in ok:
+		from rx_ui.api.stock import open_counts
+
+		n = open_counts()
+		if n:
+			out.append({"key": "count", "label": _("Stock counts open"), "count": n, "to": "/count", "icon": "clipboard-check", "tone": "blue"})
+	if "write-off" in ok:
+		from rx_ui.api.stock import expired_count
+
+		n = expired_count()
+		if n:
+			out.append({"key": "expired", "label": _("Expired stock to write off"), "count": n, "to": "/write-off", "icon": "archive-x", "tone": "red"})
+	return out
+
+
+def _rx_home(user: str) -> list[dict]:
+	"""Rx Home's badges (its own setting turns them off), each opening its tile."""
+	if "rx_setup" not in frappe.get_installed_apps():
+		return []
+	from rx_setup.home.page import get_badges, visible
+
+	from rx_ui.api.boot import _href
+
+	badges = get_badges()
+	if not badges:
+		return []
+	out = []
+	for t in visible(user):
+		b = badges.get(t["key"])
+		if not b:
+			continue
+		href = _href(t)
+		if not href:
+			continue
+		item = {
+			"key": f"home/{t['key']}",
+			"label": _(t["label"]),
+			"title": b.get("title"),
+			"count": int(b.get("count") or 0),
+			"tone": b.get("tone") or "gray",
+			"icon": t.get("icon"),
+		}
+		if href.startswith("/rx/"):  # a tile rx_ui took over: open it here
+			item["to"] = href[len("/rx") :]
+		else:
+			item["url"] = href
+		out.append(item)
+	return out
+
+
+@frappe.whitelist()
+def todo() -> dict:
+	user = frappe.session.user
+	items = _ours(user)
+	try:
+		items += _rx_home(user)
+	except Exception:  # noqa: BLE001 -- Rx Home's badges are extras here
+		frappe.log_error(title="Rx UI: Rx Home badges for To do")
+	return {"items": items, "count": sum(i["count"] for i in items)}

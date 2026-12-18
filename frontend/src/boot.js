@@ -34,8 +34,36 @@ export async function logout() {
 export async function refreshCounts() {
 	try {
 		const fresh = await call("rx_ui.api.boot.get_boot");
-		if (state.data) Object.assign(state.data, { badges: fresh.badges, drafts: fresh.drafts });
+		if (state.data) Object.assign(state.data, { badges: fresh.badges, drafts: fresh.drafts, todo: fresh.todo });
 	} catch {
 		/* the counts are a nicety */
 	}
+}
+
+/** Pins and the working branch change what the app shows: keep boot in step. */
+export async function savePins(keys) {
+	const saved = await call("rx_ui.api.nav.set_pins", { keys });
+	if (state.data) state.data.pins = saved;
+	return saved;
+}
+
+export async function resetPins() {
+	const saved = await call("rx_ui.api.nav.reset_pins");
+	if (state.data) state.data.pins = saved;
+	return saved;
+}
+
+export function isPinned(key) {
+	return !!state.data?.pins?.includes(key);
+}
+
+export async function togglePin(key) {
+	const now = state.data?.pins || [];
+	return savePins(now.includes(key) ? now.filter((k) => k !== key) : [...now, key]);
+}
+
+export async function setBranch(branch) {
+	const fresh = await call("rx_ui.api.nav.set_branch", { branch });
+	if (state.data) Object.assign(state.data, fresh);
+	return fresh;
 }

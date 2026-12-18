@@ -79,3 +79,52 @@ input[type="number"]::-webkit-inner-spin-button {
 		display: none;
 	}
 }
+
+/* counts by tone, as Rx Home's (rx_setup rx_home.css): Home tiles, To do */
+.rx-home-badge {
+	min-width: 24px;
+	padding: 1px 8px;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	color: var(--gray-700);
+	background: var(--gray-100);
+}
+.rx-home-badge[data-tone="red"] {
+	color: var(--red-700);
+	background: var(--red-100);
+}
+.rx-home-badge[data-tone="orange"] {
+	color: var(--orange-700);
+	background: var(--orange-100);
+}
+.rx-home-badge[data-tone="blue"] {
+	color: var(--blue-700);
+	background: var(--blue-100);
+}
+.rx-home-badge[data-tone="green"] {
+	color: var(--green-700);
+	background: var(--green-100);
+}
+[data-theme="dark"] .rx-home-badge {
+	color: var(--gray-100);
+	background: var(--gray-700);
+}
+[data-theme="dark"] .rx-home-badge[data-tone="red"] {
+	color: var(--red-100);
+	background: var(--red-800);
+}
+[data-theme="dark"] .rx-home-badge[data-tone="orange"] {
+	color: var(--orange-100);
+	background: var(--orange-800);
+}
+[data-theme="dark"] .rx-home-badge[data-tone="blue"] {
+	color: var(--blue-100);
+	background: var(--blue-800);
+}
+[data-theme="dark"] .rx-home-badge[data-tone="green"] {
+	color: var(--green-100);
+	background: var(--green-800);
+}

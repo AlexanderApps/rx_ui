@@ -47,6 +47,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Receive payment: a customer pays what they owe, oldest invoices first | `/rx/pay-in` | `rx_ui.api.payments` |
 | Pay a supplier: their open invoices, oldest due first | `/rx/pay-out` | `rx_ui.api.payments` |
 | Links to Rx Home tiles (Open POS, Print label: whoever Rx Home shows them to) | Home, sidebar | `rx_ui.api.boot.LINKS` |
+| To do: work waiting (drafts, transfers, counts, expired stock, Rx Home's counts) | `/rx/todo` | `rx_ui.api.nav.todo` |
 | Item lookup / price check (the phones' Scan tab) | `/rx/lookup` | `rx_ui.api.stock` |
 | Stock count (the counter's sheet of an open count) | `/rx/count` | `rx_stock.api` |
 | Write off expired / damaged stock | `/rx/write-off` | `rx_ui.api.stock` (rx_stock's Expired / Damaged entries) |
@@ -63,3 +64,12 @@ Dev server with the bench behind it (proxies /api, /assets to the site):
     cd frontend && npm run dev      # http://localhost:8080/rx
 
 Install on a bench: `bench get-app <repo>`, `bench --site <site> install-app rx_ui`.
+
+## Sidebar
+
+Home, To do and Drafts; the person's **pinned** actions (pin from a Home tile; until they
+do, a default by what they do: accounts staff the money screens, everyone else the counter
+and stock ones); every other action folded by area; **Apps** (Open POS, Print label, Rx
+Home). Staff with more than one branch choose the one they're **working at** in the header
+menu: rx_ui's defaults (warehouse, cost center, company) follow it; what they may see
+doesn't change. `rx_ui.api.nav`.

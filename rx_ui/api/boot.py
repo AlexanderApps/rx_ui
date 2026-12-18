@@ -178,6 +178,7 @@ def actions(user: str | None = None) -> list[dict]:
 def boot() -> dict:
 	"""For www/rx.py: the signed-in person and the screens they may use."""
 	user = frappe.session.user
+	acts = actions(user)
 	return {
 		"user": user,
 		"full_name": frappe.utils.get_fullname(user),
@@ -187,9 +188,12 @@ def boot() -> dict:
 		"currency": frappe.defaults.get_user_default("Currency")
 		or frappe.db.get_single_value("Global Defaults", "default_currency"),
 		"theme": theme(),
-		"actions": actions(user),
+		"actions": acts,
 		"sections": ["Sell", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order
 		"branch": _branch(),
+		"branches": _branch_choices(),
+		"pins": _pins(user, acts),
+		"todo": _todo_count(),
 		"drafts": _drafts(),
 		"badges": badges(user),
 		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
@@ -258,6 +262,28 @@ def _branch() -> str | None:
 	from rx_ui.scope import my_branch
 
 	return my_branch()
+
+
+def _branch_choices() -> list[str]:
+	from rx_ui.api.nav import branch_choices
+
+	return branch_choices()
+
+
+def _pins(user: str, acts: list[dict]) -> list[str]:
+	from rx_ui.api.nav import pins
+
+	return pins([a["key"] for a in acts], user)
+
+
+def _todo_count() -> int:
+	try:
+		from rx_ui.api.nav import todo
+
+		return todo()["count"]
+	except Exception:  # noqa: BLE001 -- the count never stops the app loading
+		frappe.log_error(title="Rx UI: To do count")
+		return 0
 
 
 def _drafts() -> int:

@@ -8,12 +8,12 @@
 		<section v-for="g in groups" :key="g.section" class="rx-home-section mb-6" :data-section="g.section.toLowerCase()">
 			<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ g.section }}</h2>
 			<div class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
+				<div v-for="a in g.actions" :key="a.key" class="group relative">
 				<component
 					:is="a.url ? 'a' : 'RouterLink'"
-					v-for="a in g.actions"
-					:key="a.key"
 					v-bind="a.url ? { href: a.url, target: a.new_tab ? '_blank' : undefined, rel: a.new_tab ? 'noopener' : undefined } : { to: '/' + a.key }"
-					class="rx-home-tile flex items-center gap-4 rounded-6 border border-outline-gray-1 bg-surface-base p-4"
+					class="rx-home-tile flex h-full items-center gap-4 rounded-6 border border-outline-gray-1 bg-surface-base p-4"
+					:class="a.url ? '' : 'pe-10'"
 				>
 					<div class="rx-home-icon size-11 shrink-0 grid place-items-center rounded-4">
 						<span :class="[icon(a.icon), 'size-5']" />
@@ -27,6 +27,25 @@
 					</div>
 					<span v-if="a.new_tab" class="lucide-external-link size-4 shrink-0 text-ink-gray-4" title="Opens in a new tab" />
 				</component>
+				<!-- pin to the sidebar (beside the link, not in it: a button can't sit inside a link) -->
+				<button
+					v-if="!a.url && !isMobile"
+					type="button"
+					class="group/pin absolute end-2 top-2 size-7 grid place-items-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-gray-9 focus-visible:opacity-100"
+					:class="isPinned(a.key) ? 'rx-pin-on' : 'opacity-0 group-hover:opacity-100'"
+					:aria-label="isPinned(a.key) ? `Unpin ${a.label}` : `Pin ${a.label} to the sidebar`"
+					:aria-pressed="isPinned(a.key)"
+					:title="isPinned(a.key) ? 'Pinned to the sidebar: click to unpin' : 'Pin to the sidebar'"
+					@click="pin(a)"
+				>
+					<!-- pinned: a pin in the section's colour (crossed out under the pointer: unpin) -->
+					<template v-if="isPinned(a.key)">
+						<span class="lucide-pin size-4 group-hover/pin:hidden group-focus-visible/pin:hidden" />
+						<span class="lucide-pin-off hidden size-4 group-hover/pin:block group-focus-visible/pin:block" />
+					</template>
+					<span v-else class="lucide-pin size-4" />
+				</button>
+				</div>
 			</div>
 		</section>
 	</div>
@@ -35,13 +54,24 @@
 <script setup>
 import { computed } from "vue";
 import PageTop from "@/components/PageTop.vue";
-import { bootNow } from "@/boot";
+import { toast } from "frappe-ui";
+import { bootNow, isPinned, togglePin } from "@/boot";
 import { icon } from "@/icons";
 import { isMobile } from "@/screen";
 import { groupActions } from "@/sections";
 
 const b = computed(() => bootNow());
 const groups = computed(() => groupActions(b.value));
+async function pin(a) {
+	const was = isPinned(a.key);
+	try {
+		await togglePin(a.key);
+		toast.success(was ? `${a.label} unpinned` : `${a.label} pinned to the sidebar`);
+	} catch (e) {
+		toast.error(e.messages?.[0] || e.message);
+	}
+}
+
 const greeting = computed(() => {
 	const h = new Date().getHours();
 	const part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -97,47 +127,11 @@ const greeting = computed(() => {
 	transform: translateY(-1px);
 	outline: none;
 }
+.rx-pin-on {
+	color: var(--rx-accent);
+}
 .rx-home-icon {
 	background: var(--rx-accent-bg);
 	color: var(--rx-accent);
-}
-.rx-home-badge {
-	min-width: 24px;
-	padding: 1px 8px;
-	border-radius: 999px;
-	font-size: 0.75rem;
-	font-weight: 600;
-	text-align: center;
-	font-variant-numeric: tabular-nums;
-	color: var(--gray-700);
-	background: var(--gray-100);
-}
-.rx-home-badge[data-tone="red"] {
-	color: var(--red-700);
-	background: var(--red-100);
-}
-.rx-home-badge[data-tone="orange"] {
-	color: var(--orange-700);
-	background: var(--orange-100);
-}
-.rx-home-badge[data-tone="blue"] {
-	color: var(--blue-700);
-	background: var(--blue-100);
-}
-[data-theme="dark"] .rx-home-badge {
-	color: var(--gray-100);
-	background: var(--gray-700);
-}
-[data-theme="dark"] .rx-home-badge[data-tone="red"] {
-	color: var(--red-100);
-	background: var(--red-800);
-}
-[data-theme="dark"] .rx-home-badge[data-tone="orange"] {
-	color: var(--orange-100);
-	background: var(--orange-800);
-}
-[data-theme="dark"] .rx-home-badge[data-tone="blue"] {
-	color: var(--blue-100);
-	background: var(--blue-800);
 }
 </style>
