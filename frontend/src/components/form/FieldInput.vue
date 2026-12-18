@@ -12,10 +12,13 @@
 			:search="(t) => search(field.fieldname, t)"
 			@update:model-value="(v, l) => emit('update:modelValue', v, l)"
 		/>
-		<select v-else-if="field.type === 'select'" :value="modelValue" :class="box" @change="emit('update:modelValue', $event.target.value)">
-			<option v-if="!field.required" value="" />
-			<option v-for="o in field.options" :key="o.value" :value="o.value">{{ o.label }}</option>
-		</select>
+		<Choice
+			v-else-if="field.type === 'select'"
+			:model-value="modelValue"
+			:options="field.required ? field.options : [{ value: '', label: '—' }, ...field.options]"
+			:label="field.label"
+			@update:model-value="(v) => emit('update:modelValue', v)"
+		/>
 		<textarea
 			v-else-if="field.type === 'text'"
 			:value="modelValue"
@@ -45,6 +48,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import { Checkbox } from "frappe-ui";
 import { computed } from "vue";
 import DateField from "@/components/DateField.vue";

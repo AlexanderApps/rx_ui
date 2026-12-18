@@ -34,9 +34,7 @@
 						<div class="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-1">
 							<label class="block">
 								<span class="mb-1 block text-xs font-medium text-ink-gray-6">From</span>
-								<select v-model="warehouse" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="changeWarehouse">
-									<option v-for="w in ctx.warehouses" :key="w.name" :value="w.name">{{ w.label }}</option>
-								</select>
+								<Choice v-model="warehouse" :options="ctx.warehouses.map((w) => ({ value: w.name, label: w.label }))" label="From" @change="changeWarehouse" />
 							</label>
 							<div>
 								<span class="mb-1 block text-xs font-medium text-ink-gray-6">Why</span>
@@ -131,6 +129,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { Button, Checkbox, toast } from "frappe-ui";

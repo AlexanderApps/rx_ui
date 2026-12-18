@@ -137,10 +137,9 @@
 		<component :is="isMobile ? ActionBar : 'div'">
 			<div class="flex items-center gap-2" :class="isMobile ? '' : 'rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5 shadow-lg'">
 				<span class="hidden shrink-0 text-sm text-ink-gray-7 sm:inline">{{ picked.size }} picked</span>
-				<select v-model="courier" class="h-9 min-w-0 flex-1 rounded-4 border border-outline-gray-2 bg-surface-base ps-2.5 pe-8 text-sm sm:flex-none" aria-label="Courier">
-					<option value="" disabled>Courier…</option>
-					<option v-for="c in b.couriers" :key="c.name" :value="c.name">{{ c.label }} ({{ c.kind }})</option>
-				</select>
+				<div class="min-w-0 flex-1 sm:w-64 sm:flex-none">
+					<Choice v-model="courier" :options="b.couriers.map((c) => ({ value: c.name, label: c.label, description: c.kind }))" placeholder="Courier…" label="Courier" />
+				</div>
 				<Button class="shrink-0" variant="solid" size="md" icon-left="lucide-send" :disabled="!courier" :loading="busy === 'send'" @click="sendOut">
 					{{ b.can_send ? "Send out" : "Make the trip" }} ({{ picked.size }})
 				</Button>
@@ -199,6 +198,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import { computed, h, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";

@@ -48,9 +48,7 @@
 						</label>
 						<label v-if="ctx.branches.length > 1" class="block">
 							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Branch</span>
-							<select v-model="branch" class="h-10 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="changeBranch">
-								<option v-for="b in ctx.branches" :key="b.name" :value="b.name">{{ b.name }}</option>
-							</select>
+							<Choice v-model="branch" :options="ctx.branches.map((b) => b.name)" label="Branch" height="10" @change="changeBranch" />
 						</label>
 					</div>
 	
@@ -131,6 +129,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { Button, Checkbox, toast } from "frappe-ui";

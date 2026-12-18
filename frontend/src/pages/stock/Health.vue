@@ -6,9 +6,7 @@
 	<PageTop title="Stock health" :subtitle="data ? data.branch : 'Running low, expiring and not moving'" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div v-if="data?.branches?.length > 1" class="mb-3">
-			<select v-model="branch" class="h-8 rounded-4 border border-outline-gray-2 bg-surface-base ps-2.5 pe-8 text-sm" aria-label="Branch">
-				<option v-for="x in data.branches" :key="x" :value="x">{{ x }}</option>
-			</select>
+			<div class="w-48"><Choice v-model="branch" :options="data.branches" label="Branch" height="8" /></div>
 		</div>
 
 		<ErrorNote v-if="error" :text="error" />
@@ -67,9 +65,7 @@
 				<template v-else-if="tab === 'expiring'">
 					<div class="mb-2 flex items-center gap-2 text-sm text-ink-gray-6">
 						<span>Expiring within</span>
-						<select v-model.number="windowDays" class="h-8 rounded-4 border border-outline-gray-2 bg-surface-base ps-2.5 pe-8 text-sm" aria-label="Expiring within">
-							<option v-for="d in [30, 90, 180, 365]" :key="d" :value="d">{{ d }} days</option>
-						</select>
+						<div class="w-32"><Choice v-model="windowDays" :options="[30, 90, 180, 365].map((d) => ({ value: d, label: `${d} days` }))" label="Expiring within" height="8" /></div>
 						<RouterLink v-if="data.can_write_off && data.summary.expired" to="/write-off" class="ms-auto">
 							<Button variant="subtle" size="sm" icon-left="lucide-archive-x">Write off expired</Button>
 						</RouterLink>
@@ -119,6 +115,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import { computed, h, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "frappe-ui";

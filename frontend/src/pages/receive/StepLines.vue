@@ -3,12 +3,7 @@
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="block">
 				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Into</span>
-				<select
-					v-model="r.s.warehouse"
-					class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-8 focus:border-outline-gray-4 focus:outline-none"
-				>
-					<option v-for="w in warehouses" :key="w.name" :value="w.name">{{ w.label }}</option>
-				</select>
+				<Choice v-model="r.s.warehouse" :options="warehouses.map((w) => ({ value: w.name, label: w.label }))" label="Into" />
 			</label>
 			<TextInput v-model="r.s.reference" variant="outline" label="Supplier's delivery note / invoice no." placeholder="Optional" />
 		</div>
@@ -51,6 +46,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import { computed, ref } from "vue";
 import { TextInput } from "frappe-ui";
 import LineCard from "./LineCard.vue";

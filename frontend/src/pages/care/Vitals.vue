@@ -79,10 +79,7 @@
 						</label>
 						<label v-if="!ctx.sex" class="block">
 							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Sex</span>
-							<select v-model="sex" class="h-10 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm">
-								<option value="">Not given</option>
-								<option v-for="g in ctx.genders" :key="g" :value="g">{{ g }}</option>
-							</select>
+							<Choice v-model="sex" :options="[{ value: '', label: 'Not given' }, ...ctx.genders]" label="Sex" height="10" />
 						</label>
 					</div>
 				</section>
@@ -111,10 +108,15 @@
 							>{{ r }}</button>
 						</div>
 					</div>
-					<select v-if="left.length" class="h-9 w-full rounded-4 border border-dashed border-outline-gray-3 bg-surface-base px-2.5 text-sm text-ink-gray-7" aria-label="Add a test" @change="add($event)">
-						<option value="">+ Add a test</option>
-						<option v-for="t in left" :key="t.name" :value="t.name">{{ t.name }}{{ t.confidential ? " (confidential)" : "" }}</option>
-					</select>
+					<Choice
+						v-if="left.length"
+						:model-value="null"
+						:options="left.map((t) => ({ value: t.name, label: t.name, description: t.confidential ? 'confidential' : t.unit || '' }))"
+						placeholder="+ Add a test"
+						label="Add a test"
+						:searchable="true"
+						@change="add"
+					/>
 					<Checkbox v-if="tests.some((t) => t.confidential)" v-model="consent" size="md" class="mt-3" label="The patient agreed to the confidential test" />
 
 					<label class="mt-4 block">
@@ -135,6 +137,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Button, Checkbox, toast } from "frappe-ui";
@@ -186,10 +189,9 @@ const ready = computed(() => !busy.value && filled.value);
 const range = (t) => [t.normal_low, t.normal_high].filter((x) => x != null && x !== 0).join("–") + (t.unit ? ` ${t.unit}` : "");
 const normal = (f) => /^(normal|negative|ok)$/i.test(f);
 
-function add(e) {
-	const t = (ctx.value?.tests || []).find((x) => x.name === e.target.value);
+function add(name) {
+	const t = (ctx.value?.tests || []).find((x) => x.name === name);
 	if (t) tests.value.push({ test: t.name, result_type: t.result_type, unit: t.unit, normal_low: t.normal_low, normal_high: t.normal_high, confidential: t.confidential, result: "", value: "" });
-	e.target.value = "";
 }
 
 async function loadCtx() {

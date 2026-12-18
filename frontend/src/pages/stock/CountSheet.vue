@@ -28,10 +28,15 @@
 					<div class="min-w-0">
 					<label v-if="s.by_area" class="mb-3 block">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">The area you're in</span>
-						<select v-if="!s.area" v-model="area" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="area ? 'border-outline-gray-2' : 'border-outline-red-3'" @change="saveArea">
-							<option :value="null" disabled>Pick the area you're in</option>
-							<option v-for="a in areas" :key="a.name" :value="a.name">{{ a.area_name }}{{ a.area_type && a.area_type !== "General" ? ` (${a.area_type})` : "" }}</option>
-						</select>
+						<Choice
+							v-if="!s.area"
+							v-model="area"
+							:options="areas.map((a) => ({ value: a.name, label: a.area_name, description: a.area_type && a.area_type !== 'General' ? a.area_type : '' }))"
+							placeholder="Pick the area you're in"
+							label="The area you're in"
+							:invalid="!area"
+							@change="saveArea"
+						/>
 						<div v-else class="text-sm text-ink-gray-9">{{ areaName(area) }}</div>
 					</label>
 						<div :class="showLeft ? 'hidden @3xl:block' : ''">
@@ -56,12 +61,14 @@
 							</div>
 							<label v-if="card.has_batch_no" class="mt-3 block">
 								<span class="mb-1 block text-xs font-medium text-ink-gray-6">Batch</span>
-								<select v-model="card.batch_no" class="h-10 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="card.batch_no ? 'border-outline-gray-2' : 'border-outline-red-3'">
-									<option :value="null" disabled>Pick the batch on the pack</option>
-									<option v-for="b in card.batches" :key="b.batch_no" :value="b.batch_no">
-										{{ b.batch_no }}{{ b.expiry_date ? ` · exp ${date(b.expiry_date)}` : "" }}{{ b.stock_qty != null ? ` · ${qty(b.stock_qty)} in books` : "" }}
-									</option>
-								</select>
+								<Choice
+									v-model="card.batch_no"
+									:options="card.batches.map((b) => ({ value: b.batch_no, label: `${b.batch_no}${b.expiry_date ? ` · exp ${date(b.expiry_date)}` : ''}${b.stock_qty != null ? ` · ${qty(b.stock_qty)} in books` : ''}` }))"
+									placeholder="Pick the batch on the pack"
+									label="Batch"
+									height="10"
+									:invalid="!card.batch_no"
+								/>
 							</label>
 							<div class="mt-3 flex flex-wrap items-end gap-3">
 								<label class="block">
@@ -142,6 +149,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";

@@ -17,16 +17,11 @@
 				<section class="grid gap-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4 sm:grid-cols-2">
 					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">From</span>
-						<select v-model="from" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9" @change="lines = []">
-							<option v-for="w in ctx.warehouses" :key="w.name" :value="w.name">{{ w.label }}</option>
-						</select>
+						<Choice v-model="from" :options="ctx.warehouses.map((w) => ({ value: w.name, label: w.label }))" label="From" @change="lines = []" />
 					</label>
 					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">To</span>
-						<select v-model="to" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm text-ink-gray-9">
-							<option value="" disabled>Choose a branch</option>
-							<option v-for="t in targets" :key="t.value" :value="t.value">{{ t.label }}</option>
-						</select>
+						<Choice v-model="to" :options="targets" placeholder="Choose a branch" label="To" />
 					</label>
 					<Checkbox v-if="target?.transit" v-model="transit" size="md" label="Through their transit (they receive it)" />
 					<Checkbox v-if="ctx.rider && transit && target?.transit" v-model="rider" size="md" label="A rider takes it" />
@@ -78,6 +73,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { Checkbox, toast } from "frappe-ui";

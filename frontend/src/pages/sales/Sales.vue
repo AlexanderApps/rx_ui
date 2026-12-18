@@ -12,10 +12,14 @@
 				<Button variant="ghost" size="sm" icon="lucide-chevron-right" label="The day after" :disabled="!data || date >= data.today" @click="shift(1)" />
 			</div>
 			<Button v-if="data && date !== data.today" variant="subtle" size="sm" @click="date = data.today">Today</Button>
-			<select v-if="data?.branches?.length > 1" v-model="branch" class="h-8 rounded-4 border border-outline-gray-2 bg-surface-base ps-2.5 pe-8 text-sm" aria-label="Branch">
-				<option v-if="data.all_allowed" value="">{{ data.scope === "all" ? "All branches" : "All my branches" }}</option>
-				<option v-for="x in data.branches" :key="x" :value="x">{{ x }}</option>
-			</select>
+			<div v-if="data?.branches?.length > 1" class="w-48">
+				<Choice
+					v-model="branch"
+					:options="[...(data.all_allowed ? [{ value: '', label: data.scope === 'all' ? 'All branches' : 'All my branches' }] : []), ...data.branches]"
+					label="Branch"
+					height="8"
+				/>
+			</div>
 		</div>
 
 		<ErrorNote v-if="error" :text="error" />
@@ -141,6 +145,7 @@
 </template>
 
 <script setup>
+import Choice from "@/components/Choice.vue";
 import { computed, h, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
