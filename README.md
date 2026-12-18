@@ -73,3 +73,9 @@ and stock ones); every other action folded by area; **Apps** (Open POS, Print la
 Home). Staff with more than one branch choose the one they're **working at** in the header
 menu: rx_ui's defaults (warehouse, cost center, company) follow it; what they may see
 doesn't change. `rx_ui.api.nav`.
+
+## Phones
+
+Tabs: Home, Scan (item lookup), **+** (a sheet: the person's pinned actions, a box to find
+any action, the way to Home), To do (with its count; drafts are in it), Me (working branch,
+pinned actions to reorder / remove / add, theme, apps, log out).

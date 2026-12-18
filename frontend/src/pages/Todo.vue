@@ -3,7 +3,7 @@
      Rx Home's counts (refills due, orders to approve, deliveries...). Each row opens where
      it's cleared; Rx Home's open in the desk. -->
 <template>
-	<PageTop title="To do" subtitle="Work waiting for you" back="/" />
+	<PageTop title="To do" subtitle="Work waiting for you" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!items && !error" />
