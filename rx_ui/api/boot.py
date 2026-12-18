@@ -20,6 +20,17 @@ ACTIONS = [
 		"home": {"key": "todays_sales", "section": "Sell", "label": "Today's sales", "order": 30},
 	},
 	{
+		"key": "deliveries",
+		"label": "Deliveries",
+		"description": "Send orders out with a courier, record what happened",
+		"icon": "truck",
+		"section": "Sell",
+		"check": "rx_ui.api.deliveries.can_use",
+		"badge": "rx_ui.api.deliveries.badge",
+		"tone": "amber",
+		"home": {"key": "deliveries", "section": "Sell", "label": "Deliveries", "order": 128, "badge": "rx_delivery.delivery.badge"},
+	},
+	{
 		"key": "refills",
 		"label": "Refills due",
 		"description": "Patients whose medication is due: call, sell at the till, vitals",

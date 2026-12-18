@@ -20,6 +20,7 @@ const routes = [
 	{ path: "/stock-health", name: "stock-health", component: () => import("./pages/stock/Health.vue"), meta: { action: "stock-health" } },
 	{ path: "/write-off", name: "write-off", component: () => import("./pages/stock/WriteOff.vue"), meta: { action: "write-off" } },
 	{ path: "/sales", name: "sales", component: () => import("./pages/sales/Sales.vue"), meta: { action: "sales" } },
+	{ path: "/deliveries", name: "deliveries", component: () => import("./pages/deliveries/Deliveries.vue"), meta: { action: "deliveries" } },
 	{ path: "/refills", name: "refills", component: () => import("./pages/care/Refills.vue"), meta: { action: "refills" } },
 	{ path: "/vitals", name: "vitals", component: () => import("./pages/care/Vitals.vue"), meta: { action: "vitals" } },
 	{ path: "/vitals/:patient", name: "vitals-for", component: () => import("./pages/care/Vitals.vue"), meta: { action: "vitals" } },
