@@ -183,3 +183,18 @@ input[type="number"]::-webkit-inner-spin-button {
 	background: var(--rx-accent-bg);
 	color: var(--rx-accent);
 }
+
+/* Placeholders: clearly hints, never mistaken for a value typed (e.g. Vitals' "120"), on
+   every input, text area and frappe-ui field (theirs use ink-gray-4, still close to text in
+   dark). Light: ink-gray-4 lightened; dark: ink-gray-3. */
+::placeholder,
+input::placeholder,
+textarea::placeholder {
+	color: color-mix(in oklch, var(--ink-gray-4) 70%, var(--surface-base, #fff)) !important;
+	opacity: 1;
+}
+[data-theme="dark"] ::placeholder,
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+	color: var(--ink-gray-3) !important;
+}
