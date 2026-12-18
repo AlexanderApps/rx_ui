@@ -1,0 +1,172 @@
+<!-- A transfer on its way: what arrived in good condition, what's damaged (to the branch's
+     Expired-Damaged), the rest stays on its way. A manager can mark the rest lost. -->
+<template>
+	<PageTop :title="a ? `From ${a.from_label}` : 'Transfer'" :subtitle="sub" back="/transfers?tab=arriving">
+		<template v-if="a?.lines.length && a.can_receive && !finished" #actions>
+			<div class="text-right text-sm">
+				<div class="font-medium text-ink-gray-9">{{ totals.received }} in · {{ totals.damaged }} damaged · {{ totals.missing }} missing</div>
+				<div class="text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : "missing stays on its way" }}</div>
+			</div>
+			<Button variant="solid" size="sm" icon-left="lucide-package-check" :loading="busy" :disabled="!ok" @click="receive">Receive</Button>
+		</template>
+	</PageTop>
+	<div class="max-w-3xl px-4 py-4 sm:px-5">
+		<ErrorNote v-if="error" :text="error" class="mb-3" />
+		<div v-if="!a && !error" class="text-sm text-ink-gray-5">Loading…</div>
+
+		<section v-if="finished" class="mx-auto max-w-md pt-6 text-center">
+			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2">
+				<span class="lucide-package-check size-6 text-ink-green-7" />
+			</div>
+			<h2 class="text-lg font-semibold text-ink-gray-9">{{ finished.title }}</h2>
+			<p class="mt-1 text-sm text-ink-gray-6">{{ finished.text }}</p>
+			<div class="mt-6 flex flex-col gap-2">
+				<RouterLink to="/transfers?tab=arriving"><Button variant="solid" size="md" class="w-full">Back to transfers</Button></RouterLink>
+				<a v-if="finished.entry" :href="`/app/stock-entry/${encodeURIComponent(finished.entry)}`" class="py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ finished.entry }} in the desk</a>
+			</div>
+		</section>
+
+		<template v-else-if="a">
+			<p class="mb-3 text-sm text-ink-gray-6">
+				{{ a.from_label }} → {{ a.to_label }} · sent {{ date(a.sent_on) }} by {{ a.sent_by }}
+				<span v-if="a.delivery"> · delivery {{ a.delivery.name }} ({{ a.delivery.status }})</span>
+			</p>
+			<div v-if="!a.can_receive && a.lines.length" class="mb-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
+				{{ a.to_label }}'s staff receive this transfer. You can see what's on its way.
+			</div>
+			<div v-if="a.received_before.length" class="mb-3 rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5 text-sm">
+				<div class="mb-1 text-xs font-medium text-ink-gray-5">Received before</div>
+				<div v-for="n in a.received_before" :key="n.name" class="text-ink-gray-7">
+					{{ date(n.on) }} · {{ n.name }}<span v-if="n.note" class="whitespace-pre-line text-ink-gray-5"> · {{ n.note }}</span>
+				</div>
+			</div>
+			<div v-if="!a.lines.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing of it is still on its way.</div>
+
+			<article v-for="row in rows" :key="row.ste_detail" class="mb-2 rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-2'">
+				<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
+				<div class="text-xs text-ink-gray-5">{{ row.item_code }}<span v-if="row.batch_no"> · batch {{ row.batch_no }}</span> · {{ qty(row.remaining) }} {{ row.uom }} on its way</div>
+				<div v-if="a.can_receive" class="mt-2 grid grid-cols-2 gap-3">
+					<div>
+						<div class="mb-1 text-xs text-ink-gray-6">Arrived fine</div>
+						<QtyStepper v-model="row.received" :max="row.remaining" :label="`Arrived fine: ${row.item_name}`" />
+					</div>
+					<div>
+						<div class="mb-1 text-xs text-ink-gray-6">Damaged</div>
+						<QtyStepper v-model="row.damaged" :max="row.remaining" :label="`Damaged: ${row.item_name}`" />
+					</div>
+				</div>
+				<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
+				<div v-else-if="a.can_receive && missing(row) > 0" class="mt-1.5 text-xs text-ink-amber-7">{{ qty(missing(row)) }} missing: stays on its way</div>
+			</article>
+
+			<div v-if="a.can_write_off && a.lines.length" class="mt-4 rounded-6 border border-outline-gray-2 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
+				Never coming? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="writeOff">Mark what's still on its way lost</button>
+				<span class="text-ink-gray-5"> (to {{ a.to_label }}'s Expired-Damaged, for writing off)</span>
+			</div>
+			<a :href="a.desk_url" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ a.name }} in the desk →</a>
+		</template>
+	</div>
+	<ActionBar v-if="a?.lines.length && a.can_receive && !finished">
+		<div class="flex items-center gap-3">
+			<div class="min-w-0 flex-1 text-sm">
+				<div class="font-medium text-ink-gray-9">{{ totals.received }} in · {{ totals.damaged }} damaged · {{ totals.missing }} missing</div>
+				<div v-if="issues.length" class="text-xs text-ink-red-7">{{ issues.length }} to fix</div>
+			</div>
+			<Button variant="solid" size="md" icon-left="lucide-package-check" :loading="busy" :disabled="!ok" @click="receive">Receive</Button>
+		</div>
+	</ActionBar>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
+import { Button, toast } from "frappe-ui";
+import ActionBar from "@/components/ActionBar.vue";
+import ErrorNote from "@/components/ErrorNote.vue";
+import PageTop from "@/components/PageTop.vue";
+import QtyStepper from "@/components/QtyStepper.vue";
+import { api, errorText } from "@/api";
+import { refreshCounts } from "@/boot";
+import { date, qty } from "@/format";
+import { confirmAction, useLeaveGuard } from "@/leave";
+
+const route = useRoute();
+const name = decodeURIComponent(route.params.name);
+const a = ref(null);
+const rows = ref([]);
+const busy = ref(false);
+const error = ref("");
+const finished = ref(null);
+
+const sub = computed(() => (a.value ? `${name} · to ${a.value.to_label}` : name));
+
+async function load() {
+	try {
+		a.value = await api("rx_ui.api.transfers.arrival", { name });
+		// everything arrived fine, unless the person says otherwise
+		rows.value = a.value.lines.map((l) => ({ ...l, received: l.remaining, damaged: 0 }));
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+onMounted(load);
+
+const missing = (row) => Math.max(0, row.remaining - (Number(row.received) || 0) - (Number(row.damaged) || 0));
+function problem(row) {
+	if ((Number(row.received) || 0) + (Number(row.damaged) || 0) > row.remaining + 1e-9) return `Only ${qty(row.remaining)} on its way`;
+	if ((Number(row.damaged) || 0) > 0 && !a.value?.damaged_warehouse) return `${a.value?.to_label} has no Expired-Damaged warehouse`;
+	return "";
+}
+const issues = computed(() => rows.value.map(problem).filter(Boolean));
+const totals = computed(() => ({
+	received: qty(rows.value.reduce((s, r) => s + (Number(r.received) || 0), 0)),
+	damaged: qty(rows.value.reduce((s, r) => s + (Number(r.damaged) || 0), 0)),
+	missing: qty(rows.value.reduce((s, r) => s + missing(r), 0)),
+}));
+const ok = computed(() => !!a.value?.can_receive && !issues.value.length && !busy.value);
+
+async function receive() {
+	if (!ok.value) return;
+	const nothing = rows.value.every((r) => !(Number(r.received) || 0) && !(Number(r.damaged) || 0));
+	if (nothing && !(await confirmAction("Nothing arrived?", "Nothing moves; both branches are told it hasn't arrived.", "Nothing arrived", "gray"))) return;
+	busy.value = true;
+	error.value = "";
+	try {
+		const res = await api("rx_ui.api.transfers.receive", {
+			name,
+			lines: rows.value.map((r) => ({ ste_detail: r.ste_detail, received: Number(r.received) || 0, damaged: Number(r.damaged) || 0 })),
+		});
+		toast.success(res.entry ? `${res.entry} received` : "Noted: nothing arrived");
+		refreshCounts();
+		finished.value = {
+			title: res.still_on_the_way ? "Received in part" : "Received",
+			text: res.still_on_the_way ? `${res.still_on_the_way} line(s) still on their way: receive them when they arrive.` : "Everything is in.",
+			entry: res.entry,
+		};
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		busy.value = false;
+	}
+}
+
+async function writeOff() {
+	if (!(await confirmAction("Mark it lost?", "What's still on its way goes to the branch's Expired-Damaged warehouse, to be written off.", "Mark lost"))) return;
+	busy.value = true;
+	error.value = "";
+	try {
+		const res = await api("rx_ui.api.transfers.write_off", { name });
+		toast.success(`${res.entry}: marked lost`);
+		refreshCounts();
+		finished.value = { title: "Marked lost", text: "It's in the Expired-Damaged warehouse for writing off.", entry: res.entry };
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		busy.value = false;
+	}
+}
+
+// changing a quantity counts as something to lose
+const dirty = () => !finished.value && rows.value.some((r) => Number(r.received) !== r.remaining || Number(r.damaged) !== 0);
+useLeaveGuard(dirty);
+</script>

@@ -19,7 +19,11 @@
 					:icon="icon(a.icon)"
 					:route="'/' + a.key"
 					:active="route.path === '/' + a.key || route.path.startsWith('/' + a.key + '/')"
-				/>
+				>
+					<template v-if="b?.badges?.[a.key]" #suffix>
+						<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.badges[a.key] }}</span>
+					</template>
+				</SidebarItem>
 			</template>
 		</div>
 		<div class="border-t border-outline-gray-1 px-2 py-2">

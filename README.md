@@ -41,6 +41,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Action | Screen | API |
 |---|---|---|
 | Receive a delivery | `/rx/receive` | `rx_ui.api.receive` |
+| Transfers: send for a request, push, receive (damaged / missing), mark lost | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfers`) |
 
 ## Build
 

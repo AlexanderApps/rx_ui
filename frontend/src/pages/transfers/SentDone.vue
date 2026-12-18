@@ -1,0 +1,23 @@
+<template>
+	<section class="mx-auto max-w-md pt-6 text-center">
+		<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2">
+			<span class="lucide-send size-6 text-ink-green-7" />
+		</div>
+		<h2 class="text-lg font-semibold text-ink-gray-9">Sent</h2>
+		<p class="mt-1 text-sm text-ink-gray-6">
+			{{ done.name }}{{ to ? ` to ${to}` : "" }}.
+			{{ done.through_transit ? "It's on its way until they receive it." : "It's in their stock now." }}
+		</p>
+		<p v-if="done.delivery" class="mt-1 text-sm text-ink-gray-6">Delivery {{ done.delivery }} made for a rider.</p>
+		<div class="mt-6 flex flex-col gap-2">
+			<RouterLink to="/transfers?tab=sent"><Button variant="solid" size="md" class="w-full">Back to transfers</Button></RouterLink>
+			<a :href="`/app/stock-entry/${encodeURIComponent(done.name)}`" class="py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ done.name }} in the desk</a>
+		</div>
+	</section>
+</template>
+
+<script setup>
+import { Button } from "frappe-ui";
+
+defineProps({ done: Object, to: String });
+</script>

@@ -29,3 +29,13 @@ export async function logout() {
 		window.location.href = "/login";
 	}
 }
+
+/** After something changes what's waiting (a transfer sent or received): the counts again. */
+export async function refreshCounts() {
+	try {
+		const fresh = await call("rx_ui.api.boot.get_boot");
+		if (state.data) Object.assign(state.data, { badges: fresh.badges, drafts: fresh.drafts });
+	} catch {
+		/* the counts are a nicety */
+	}
+}

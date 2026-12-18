@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from "vue-router";
-import { dialog } from "frappe-ui";
 import { boot } from "./boot";
+import { askLeave } from "./leave";
 import { anyDirty, forget, peek } from "./stores/forms";
 import { receiveDirty, resetReceive } from "./stores/receive";
 
@@ -9,6 +9,10 @@ const routes = [
 	{ path: "/drafts", name: "drafts", component: () => import("./pages/Drafts.vue"), meta: { tab: true } },
 	{ path: "/me", name: "me", component: () => import("./pages/Me.vue"), meta: { tab: true } },
 	{ path: "/receive", name: "receive", component: () => import("./pages/receive/Receive.vue"), meta: { action: "receive" } },
+	{ path: "/transfers", name: "transfers", component: () => import("./pages/transfers/Transfers.vue"), meta: { action: "transfers" } },
+	{ path: "/transfers/send/:name", name: "transfer-send", component: () => import("./pages/transfers/SendRequest.vue"), meta: { action: "transfers" } },
+	{ path: "/transfers/arrive/:name", name: "transfer-arrive", component: () => import("./pages/transfers/Arrive.vue"), meta: { action: "transfers" } },
+	{ path: "/transfers/push", name: "transfer-push", component: () => import("./pages/transfers/Push.vue"), meta: { action: "transfers" } },
 	{ path: "/f/:key", name: "form-list", component: () => import("./pages/forms/FormsPage.vue"), meta: { form: true, split: true } },
 	{ path: "/f/:key/:name", name: "form", component: () => import("./pages/forms/FormsPage.vue"), meta: { form: true, split: true } },
 	{ path: "/:pathMatch(.*)*", redirect: "/" },
@@ -25,26 +29,6 @@ router.beforeEach(async (to) => {
 });
 
 // leaving a form or a delivery with unsaved changes asks first: Save draft / Leave / Stay
-function ask(save) {
-	return new Promise((resolve) => {
-		let done = false;
-		const finish = (v) => {
-			if (!done) resolve(v);
-			done = true;
-		};
-		dialog.confirm({
-			title: "Leave without saving?",
-			message: "What you typed here isn't saved yet.",
-			actions: [
-				...(save ? [{ label: "Save draft", variant: "solid", onClick: ({ close }) => (close(), finish("save")) }] : []),
-				{ label: "Leave", theme: "red", variant: "subtle", onClick: ({ close }) => (close(), finish("leave")) },
-				{ label: "Stay", variant: "ghost", onClick: ({ close }) => (close(), finish("stay")) },
-			],
-			onCancel: () => finish("stay"),
-		});
-	});
-}
-
 router.beforeEach(async (to, from) => {
 	if (from.name === "form") {
 		const key = from.params.key;
@@ -52,14 +36,14 @@ router.beforeEach(async (to, from) => {
 		const same = to.name === "form" && to.params.key === key && (to.params.name === from.params.name || (!name && to.params.name !== "new"));
 		const f = peek(key, name);
 		if (same || !f?.s.dirty) return true;
-		const choice = await ask(!f.missing.value.length);
+		const choice = await askLeave(!f.missing.value.length);
 		if (choice === "stay") return false;
 		if (choice === "save") return (await f.save(false)) ? true : false;
 		forget(key, name);
 		return true;
 	}
 	if (from.name === "receive" && to.name !== "receive" && receiveDirty()) {
-		const choice = await ask(false);
+		const choice = await askLeave(false);
 		if (choice === "stay") return false;
 		resetReceive();
 	}

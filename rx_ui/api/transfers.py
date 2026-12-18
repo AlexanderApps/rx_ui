@@ -1,0 +1,466 @@
+"""Transfers between branches (screen /rx/transfers), on rx_setup's transit flow.
+
+Three things to do, each with rx_setup's own functions so its rules hold unchanged:
+
+  send     a request from another branch (a Material Request, Material Transfer) whose
+           stock comes from one of my warehouses: pick the batches, send. The Stock Entry
+           is ERPNext's (make_stock_entry from the request); rx_setup.transfers.route sends it
+           to the receiving branch's transit warehouse. Optionally a rider takes it
+           (rx_delivery.create_from).
+  push     stock straight to another branch (Stock Entry, Material Transfer), for someone in
+           Push Transfers' role templates at both branches (rx_setup checks), through transit
+           or not.
+  receive  what's on its way to my branch: received, damaged, or still missing
+           (rx_setup.transfers.receive); the rest marked lost by a manager (write_off_lost).
+
+Asking another branch for stock is the Request stock form (rx_ui.forms.material_request).
+Everything needs rx_setup (branches, transit); without it the screen isn't offered.
+"""
+
+from __future__ import annotations
+
+import json
+
+import frappe
+from frappe import _
+from frappe.utils import cint, flt, getdate, nowdate
+
+MR, SE = "Material Request", "Stock Entry"
+
+
+def _rx():
+	from rx_setup import transfers
+
+	return transfers
+
+
+def can_use(user: str | None = None) -> bool:
+	if "rx_setup" not in frappe.get_installed_apps():
+		return False
+	user = user or frappe.session.user
+	return bool(frappe.has_permission(SE, "create", user=user) or frappe.has_permission(SE, "read", user=user))
+
+
+def _check():
+	if not can_use():
+		frappe.throw(_("You can't use transfers."), frappe.PermissionError)
+
+
+def _my_warehouses() -> set[str] | None:
+	"""The person's warehouses (None: every warehouse)."""
+	from rx_setup.scope import warehouses
+
+	w = warehouses()
+	return None if w is None else set(w)
+
+
+def _my_branches() -> list[str] | None:
+	from rx_setup.scope import branches
+
+	return branches()
+
+
+def _mine(branch: str | None, mine: list[str] | None) -> bool:
+	return mine is None or (branch in mine)
+
+
+def _label(branch: str | None) -> str:
+	if not branch:
+		return ""
+	return frappe.db.get_value("Rx Branch", branch, "branch_name") or branch
+
+
+# ---- what's waiting ------------------------------------------------------------------------------
+def _requests() -> list[dict]:
+	"""Submitted transfer requests still to send, whose stock comes from one of my warehouses."""
+	mine = _my_warehouses()
+	f = [
+		["docstatus", "=", 1],
+		["material_request_type", "=", "Material Transfer"],
+		["status", "not in", ["Stopped", "Cancelled", "Transferred"]],
+		["per_ordered", "<", 100],
+	]
+	rows = frappe.get_list(MR, filters=f, fields=["name", "transaction_date", "schedule_date", "set_warehouse", "set_from_warehouse", "per_ordered", "owner"], order_by="schedule_date asc, name asc", limit_page_length=200)
+	if not rows:
+		return []
+	lines = frappe.get_all(
+		"Material Request Item",
+		{"parent": ("in", [r.name for r in rows]), "parenttype": MR},
+		["parent", "from_warehouse", "warehouse", "qty", "ordered_qty"],
+	)
+	T = _rx()
+	out = []
+	for r in rows:
+		ls = [l for l in lines if l.parent == r.name and flt(l.qty) - flt(l.ordered_qty) > 0.0001]
+		src = {l.from_warehouse or r.set_from_warehouse for l in ls} - {None}
+		if not ls or not src or (mine is not None and not (src & mine)):
+			continue
+		to = r.set_warehouse or next((l.warehouse for l in ls if l.warehouse), None)
+		fb, tb = T.branch_of(next(iter(src))), T.branch_of(to)
+		out.append(
+			{
+				"name": r.name,
+				"from_branch": fb,
+				"from_label": _label(fb),
+				"to_branch": tb,
+				"to_label": _label(tb),
+				"needed_by": str(r.schedule_date) if r.schedule_date else None,
+				"overdue": bool(r.schedule_date and getdate(r.schedule_date) < getdate(nowdate())),
+				"lines": len(ls),
+				"asked_by": frappe.utils.get_fullname(r.owner),
+				"part_sent": flt(r.per_ordered) > 0,
+			}
+		)
+	return out
+
+
+def _transit() -> tuple[list[dict], list[dict]]:
+	"""Transfers on their way: (arriving at my branches, sent from my branches), one per Stock Entry."""
+	from rx_setup.rx_setup.report.goods_in_transit.goods_in_transit import data
+
+	mine = _my_branches()
+	T = _rx()
+	by: dict[str, dict] = {}
+	for r in data(frappe._dict()):
+		e = by.setdefault(
+			r.stock_entry,
+			{
+				"name": r.stock_entry,
+				"sent_on": str(r.posting_date),
+				"days": r.days,
+				"overdue": bool(r.flag),
+				"from_branch": r.from_branch,
+				"from_label": _label(r.from_branch),
+				"to_branch": r.to_branch,
+				"to_label": _label(r.to_branch),
+				"delivery": r.delivery or None,
+				"lines": 0,
+			},
+		)
+		e["lines"] += 1
+	arriving, sent = [], []
+	for e in by.values():
+		if _mine(e["to_branch"], mine):
+			e["can_receive"] = T.can(e["to_branch"], T.RECEIVE)
+			arriving.append(e)
+		elif _mine(e["from_branch"], mine):
+			sent.append(e)
+	return arriving, sent
+
+
+def counts() -> dict:
+	"""For the boot (the sidebar's badge): requests to send and transfers I can receive."""
+	if not can_use():
+		return {}
+	try:
+		arriving, _sent = _transit()
+		return {"to_send": len(_requests()), "arriving": len([a for a in arriving if a.get("can_receive")])}
+	except Exception:  # noqa: BLE001 -- a count never stops the app loading
+		frappe.log_error(title="Rx UI: transfer counts")
+		return {}
+
+
+@frappe.whitelist()
+def overview() -> dict:
+	_check()
+	T = _rx()
+	arriving, sent = _transit()
+	mine = _my_branches()
+	branches = frappe.get_all("Rx Branch", pluck="name", order_by="name")
+	push_from = [b for b in branches if T.can(b, T.PUSH)]
+	return {
+		"to_send": _requests(),
+		"arriving": arriving,
+		"sent": sent,
+		"can_push": bool(push_from) and bool(frappe.has_permission(SE, "create")),
+		"has_transit": bool(T.transit_kind()),
+		"my_branches": mine,
+	}
+
+
+# ---- sending for a request ----------------------------------------------------------------------
+def batches(item_code: str, warehouse: str) -> list[dict]:
+	"""Batches of the item with stock in the warehouse, earliest expiry first (expired left out)."""
+	from erpnext.stock.doctype.batch.batch import get_batch_qty
+
+	qty = {r["batch_no"]: flt(r["qty"]) for r in get_batch_qty(item_code=item_code, warehouse=warehouse) or [] if flt(r.get("qty")) > 0}
+	if not qty:
+		return []
+	today = getdate(nowdate())
+	rows = frappe.get_all("Batch", {"name": ("in", list(qty)), "disabled": 0}, ["name", "expiry_date"])
+	out = [
+		{"batch_no": b.name, "qty": qty[b.name], "expiry_date": str(b.expiry_date) if b.expiry_date else None}
+		for b in rows
+		if not (b.expiry_date and getdate(b.expiry_date) < today)
+	]
+	out.sort(key=lambda b: (not b["expiry_date"], b["expiry_date"] or "", b["batch_no"]))
+	return out
+
+
+def _stock(item_code: str, warehouse: str) -> float:
+	return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
+
+
+@frappe.whitelist()
+def request(name: str) -> dict:
+	"""A request to send: its lines, what's left, and the batches at hand."""
+	_check()
+	mr = frappe.get_doc(MR, name)
+	mr.check_permission("read")
+	if mr.docstatus != 1 or mr.material_request_type != "Material Transfer":
+		frappe.throw(_("{0} isn't a submitted transfer request.").format(name))
+	T = _rx()
+	flags = {
+		r.name: r
+		for r in frappe.get_all("Item", {"name": ("in", [i.item_code for i in mr.items])}, ["name", "has_batch_no", "stock_uom"])
+	}
+	lines = []
+	for i in mr.items:
+		left = flt(i.qty) - flt(i.ordered_qty)
+		if left <= 0.0001:
+			continue
+		src = i.from_warehouse or mr.set_from_warehouse
+		f = flags.get(i.item_code) or frappe._dict()
+		lines.append(
+			{
+				"mr_item": i.name,
+				"item_code": i.item_code,
+				"item_name": i.item_name,
+				"uom": i.uom,
+				"stock_uom": i.stock_uom,
+				"conversion_factor": flt(i.conversion_factor) or 1,
+				"asked": flt(i.qty),
+				"left": left,
+				"from_warehouse": src,
+				"to_warehouse": i.warehouse,
+				"in_stock": _stock(i.item_code, src) / (flt(i.conversion_factor) or 1),
+				"has_batch_no": cint(f.get("has_batch_no")),
+				"batches": batches(i.item_code, src) if f.get("has_batch_no") else [],
+			}
+		)
+	src = mr.set_from_warehouse or (lines[0]["from_warehouse"] if lines else None)
+	to = mr.set_warehouse or (lines[0]["to_warehouse"] if lines else None)
+	fb, tb = T.branch_of(src), T.branch_of(to)
+	return {
+		"name": mr.name,
+		"from_branch": fb,
+		"from_label": _label(fb),
+		"to_branch": tb,
+		"to_label": _label(tb),
+		"needed_by": str(mr.schedule_date) if mr.schedule_date else None,
+		"asked_by": frappe.utils.get_fullname(mr.owner),
+		"lines": lines,
+		"can_send": T.can(fb) and bool(frappe.has_permission(SE, "create")),
+		"through_transit": bool(T.transit_of(tb)) and fb != tb,
+		"rider": _rider_ok(),
+	}
+
+
+def _rider_ok() -> bool:
+	return "rx_delivery" in frappe.get_installed_apps() and bool(frappe.has_permission("Rx Delivery", "create"))
+
+
+def _rider(se_name: str) -> str | None:
+	from rx_delivery.delivery import create_from
+
+	return create_from("Stock Entry", se_name)
+
+
+def _lines(lines) -> list[frappe._dict]:
+	lines = json.loads(lines) if isinstance(lines, str) else (lines or [])
+	out = [frappe._dict(l) for l in lines if flt((l or {}).get("qty")) > 0]
+	if not out:
+		frappe.throw(_("Nothing to send: enter a quantity on at least one line."))
+	return out
+
+
+def _set_batch(row, batch_no: str | None, has_batch: bool, label: str):
+	if has_batch:
+		if not batch_no:
+			frappe.throw(_("{0}: choose the batch.").format(label))
+		row.batch_no = batch_no
+		row.use_serial_batch_fields = 1
+
+
+@frappe.whitelist(methods=["POST"])
+def send(name: str, lines, rider: int = 0) -> dict:
+	"""Send for a request: lines = [{mr_item, qty, batch_no}] (a request line can come twice,
+	in two batches). Submitted at once: the stock leaves now."""
+	_check()
+	from erpnext.stock.doctype.material_request.material_request import make_stock_entry
+
+	lines = _lines(lines)
+	mr = frappe.get_doc(MR, name)
+	mr.check_permission("read")
+	se = make_stock_entry(name)
+	mapped = {r.material_request_item: r.as_dict() for r in se.items}
+	left = {i.name: flt(i.qty) - flt(i.ordered_qty) for i in mr.items}
+	has_batch = {r.name: cint(r.has_batch_no) for r in frappe.get_all("Item", {"name": ("in", [i.item_code for i in mr.items])}, ["name", "has_batch_no"])}
+	asked: dict[str, float] = {}
+	rows = []
+	for l in lines:
+		src = mapped.get(l.mr_item)
+		if not src:
+			frappe.throw(_("A line isn't on {0}, or is already sent.").format(name))
+		asked[l.mr_item] = asked.get(l.mr_item, 0) + flt(l.qty)
+		if asked[l.mr_item] > left.get(l.mr_item, 0) + 0.0001:
+			frappe.throw(_("{0}: only {1} left to send.").format(src.get("item_name"), frappe.format(left[l.mr_item])))
+		row = {k: v for k, v in src.items() if k not in ("name", "idx", "parent", "creation", "modified", "serial_and_batch_bundle")}
+		cf = flt(row.get("conversion_factor")) or 1
+		row.update(qty=flt(l.qty), transfer_qty=flt(l.qty) * cf)
+		row = frappe._dict(row)
+		_set_batch(row, l.get("batch_no"), has_batch.get(row.item_code), row.get("item_name") or row.item_code)
+		rows.append(row)
+	se.set("items", rows)
+	se.insert()
+	se.submit()
+	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None}
+	if cint(rider) and se.add_to_transit and _rider_ok():
+		out["delivery"] = _rider(se.name)
+	return out
+
+
+# ---- pushing stock ------------------------------------------------------------------------------------
+@frappe.whitelist()
+def push_context() -> dict:
+	"""Where the person may push stock from, and the branches it can go to."""
+	_check()
+	T = _rx()
+	branches = frappe.get_all("Rx Branch", ["name", "branch_name"], order_by="branch_name")
+	from_ = [b for b in branches if T.can(b.name, T.PUSH)]
+	whs = []
+	mine = _my_warehouses()
+	for b in from_:
+		for r in T._rows(b.name):
+			w = r.warehouse
+			if w and not T.is_transit(w) and not T._not_for_sale(w) and (mine is None or w in mine):
+				whs.append({"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w, "branch": b.name})
+	return {
+		"warehouses": whs,
+		"to": [{"value": b.name, "label": b.branch_name or b.name, "shelf": T.shelf_of(b.name), "transit": bool(T.transit_of(b.name))} for b in branches],
+		"rider": _rider_ok(),
+	}
+
+
+@frappe.whitelist()
+def push_items(warehouse: str, txt: str = "") -> list[dict]:
+	"""Items with stock in the warehouse, by code, name or barcode."""
+	_check()
+	txt = (txt or "").strip()
+	if not txt:
+		return []
+	codes = frappe.get_all("Item Barcode", {"barcode": txt}, pluck="parent", limit=5)
+	f = {"disabled": 0, "is_stock_item": 1, "has_variants": 0}
+	if codes:
+		items = frappe.get_list("Item", filters={**f, "name": ("in", codes)}, fields=["name", "item_name", "stock_uom", "has_batch_no"], limit_page_length=5)
+	else:
+		items = frappe.get_list(
+			"Item", filters=f, or_filters=[["name", "like", f"%{txt}%"], ["item_name", "like", f"%{txt}%"]],
+			fields=["name", "item_name", "stock_uom", "has_batch_no"], order_by="item_name asc", limit_page_length=20,
+		)
+	out = []
+	for i in items:
+		st = _stock(i.name, warehouse)
+		if st <= 0:
+			continue
+		out.append(
+			{
+				"item_code": i.name,
+				"item_name": i.item_name,
+				"uom": i.stock_uom,
+				"in_stock": st,
+				"has_batch_no": cint(i.has_batch_no),
+				"batches": batches(i.name, warehouse) if i.has_batch_no else [],
+			}
+		)
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def push(from_warehouse: str, to_branch: str, lines, through_transit: int = 1, rider: int = 0) -> dict:
+	"""Send stock straight to another branch: lines = [{item_code, qty, batch_no}]. Into the
+	branch's shelf warehouse, through its transit warehouse when asked (rx_setup.route)."""
+	_check()
+	T = _rx()
+	lines = _lines(lines)
+	to = T.shelf_of(to_branch)
+	if not to:
+		frappe.throw(_("{0} has no warehouse to receive into.").format(to_branch))
+	if T.branch_of(from_warehouse) == to_branch:
+		frappe.throw(_("That's the same branch."))
+	company = frappe.db.get_value("Warehouse", from_warehouse, "company")
+	se = frappe.new_doc(SE)
+	se.stock_entry_type = "Material Transfer"
+	se.purpose = "Material Transfer"
+	se.company = company
+	se.from_warehouse = from_warehouse
+	se.to_warehouse = to
+	se.add_to_transit = 1 if cint(through_transit) and T.transit_of(to_branch) else 0
+	flags = {r.name: r for r in frappe.get_all("Item", {"name": ("in", [l.item_code for l in lines])}, ["name", "item_name", "stock_uom", "has_batch_no"])}
+	for l in lines:
+		f = flags.get(l.item_code)
+		if not f:
+			frappe.throw(_("Unknown item {0}.").format(l.item_code))
+		row = frappe._dict(
+			item_code=l.item_code, qty=flt(l.qty), uom=f.stock_uom, stock_uom=f.stock_uom, conversion_factor=1,
+			transfer_qty=flt(l.qty), s_warehouse=from_warehouse, t_warehouse=to,
+		)
+		_set_batch(row, l.get("batch_no"), cint(f.has_batch_no), f.item_name or l.item_code)
+		se.append("items", row)
+	se.set_missing_values()
+	se.insert()
+	se.submit()
+	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None}
+	if cint(rider) and se.add_to_transit and _rider_ok():
+		out["delivery"] = _rider(se.name)
+	return out
+
+
+# ---- receiving ------------------------------------------------------------------------------------------
+@frappe.whitelist()
+def arrival(name: str) -> dict:
+	"""A transfer on its way: what's still to come, who sent it, whether I may receive it."""
+	_check()
+	T = _rx()
+	info = T.in_transit(name)
+	se = frappe.get_doc(SE, name)
+	fb = T._branch_from(se)
+	notes = frappe.get_all(SE, {"outgoing_stock_entry": name, "docstatus": 1}, ["name", "posting_date", "rx_receipt_note"], order_by="creation")
+	delivery = None
+	if frappe.db.exists("DocType", "Rx Delivery"):
+		delivery = frappe.db.get_value("Rx Delivery", {"source_type": SE, "source": name, "status": ("!=", "Cancelled")}, ["name", "status"], as_dict=True)
+	return {
+		"name": name,
+		"sent_on": str(se.posting_date),
+		"sent_by": frappe.utils.get_fullname(se.owner),
+		"from_branch": fb,
+		"from_label": _label(fb),
+		"to_branch": info["branch"],
+		"to_label": _label(info["branch"]),
+		"lines": info["lines"],
+		"can_receive": info["can_receive"],
+		"can_write_off": info["can_write_off"],
+		"damaged_warehouse": info["damaged_warehouse"],
+		"received_before": [{"name": n.name, "on": str(n.posting_date), "note": n.get("rx_receipt_note")} for n in notes],
+		"delivery": delivery,
+		"desk_url": f"/app/stock-entry/{name}",
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def receive(name: str, lines) -> dict:
+	"""lines = [{ste_detail, received, damaged}]: rx_setup receives it (damaged to the branch's
+	Expired-Damaged, the rest stays on its way)."""
+	_check()
+	T = _rx()
+	lines = json.loads(lines) if isinstance(lines, str) else lines
+	got = T.receive(name, lines)
+	left = T.in_transit(name)["lines"]
+	return {"entry": got, "still_on_the_way": len(left)}
+
+
+@frappe.whitelist(methods=["POST"])
+def write_off(name: str) -> dict:
+	_check()
+	got = _rx().write_off_lost(name)
+	return {"entry": got}

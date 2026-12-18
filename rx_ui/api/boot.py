@@ -20,6 +20,15 @@ ACTIONS = [
 		# replaces Rx Home's own "Receive stock" tile (rx_setup home/tiles.py)
 		"home": {"key": "receive_stock", "section": "Buy", "label": "Receive stock", "order": 40},
 	},
+	{
+		"key": "transfers",
+		"label": "Transfers",
+		"description": "Send stock to other branches, receive what's on its way",
+		"icon": "arrow-left-right",
+		"section": "Stock",
+		"check": "rx_ui.api.transfers.can_use",
+		"badge": "rx_ui.api.boot.transfer_badge",
+	},
 ]
 
 
@@ -67,6 +76,7 @@ def boot() -> dict:
 		"sections": ["Sell", "Buy", "Stock", "Accounts"],
 		"branch": _branch(),
 		"drafts": _drafts(),
+		"badges": badges(user),
 		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
@@ -93,6 +103,28 @@ def set_theme(theme: str) -> str:
 
 	switch_theme(desk)
 	return theme
+
+
+def transfer_badge(user: str | None = None) -> int:
+	from rx_ui.api.transfers import counts
+
+	c = counts()
+	return int(c.get("to_send", 0)) + int(c.get("arriving", 0))
+
+
+def badges(user: str | None = None) -> dict:
+	"""A count beside a screen in the sidebar: what's waiting there for the person."""
+	out = {}
+	for a in ACTIONS:
+		if a.get("badge") and _allowed(a, user):
+			try:
+				n = frappe.get_attr(a["badge"])(user)
+			except Exception:  # noqa: BLE001
+				frappe.log_error(title=f"Rx UI: badge for {a['key']}")
+				n = 0
+			if n:
+				out[a["key"]] = n
+	return out
 
 
 def _branch() -> str | None:

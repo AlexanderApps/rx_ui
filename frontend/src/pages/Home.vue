@@ -17,8 +17,11 @@
 					<div class="size-11 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2 group-hover:bg-surface-gray-3">
 						<span :class="[icon(a.icon), 'size-5 text-ink-gray-7']" />
 					</div>
-					<div class="min-w-0">
-						<div class="font-medium text-ink-gray-9">{{ a.label }}</div>
+					<div class="min-w-0 flex-1">
+						<div class="flex items-center gap-2 font-medium text-ink-gray-9">
+							{{ a.label }}
+							<span v-if="b?.badges?.[a.key]" class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.badges[a.key] }}</span>
+						</div>
 						<div class="text-sm text-ink-gray-5">{{ a.description }}</div>
 					</div>
 				</RouterLink>
