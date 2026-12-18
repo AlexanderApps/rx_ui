@@ -2,7 +2,7 @@
      complex for this screen). In a pane beside the list (wide screens) it has its own
      toolbar; as a page it has the page header and, on phones, the bottom action bar. -->
 <template>
-	<PageTop v-if="mode === 'page'" :title="heading" :subtitle="sub" :back="`/f/${formKey}`">
+	<PageTop v-if="mode === 'page'" :title="heading" :subtitle="sub" :crumbs="[def?.parent || { label: def?.label || 'List', to: `/f/${formKey}` }]">
 		<template #actions><DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" /></template>
 		<template #mobile>
 			<Button variant="ghost" size="md" icon="lucide-external-link" label="Open in desk" @click="f.toDesk()" />

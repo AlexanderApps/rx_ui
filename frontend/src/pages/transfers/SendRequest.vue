@@ -2,7 +2,7 @@
      split over batches when one isn't enough), then send. The stock leaves at once and
      goes through the receiving branch's transit warehouse. -->
 <template>
-	<PageTop :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" back="/transfers?tab=sent">
+	<PageTop :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="r && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">

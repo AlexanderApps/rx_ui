@@ -2,7 +2,7 @@
      by side, each scrolling on its own. Narrower: the list, or the document, as a page. -->
 <template>
 	<template v-if="split">
-		<PageTop :title="def?.label" :subtitle="def?.description">
+		<PageTop :title="def?.label" :subtitle="def?.description" :crumbs="def?.parent ? [def.parent] : undefined">
 			<template #actions>
 				<RouterLink v-if="def" :to="`/f/${formKey}/new`"><Button variant="solid" size="sm" icon-left="lucide-plus">{{ def.new_label }}</Button></RouterLink>
 			</template>
@@ -26,7 +26,7 @@
 	<DetailPane v-else-if="name" :key="name" :form-key="formKey" :name="name" mode="page" />
 
 	<template v-else>
-		<PageTop :title="def?.label" :subtitle="def?.description" back="/">
+		<PageTop :title="def?.label" :subtitle="def?.description" :crumbs="def?.parent ? [def.parent] : undefined" back="/">
 			<template #actions>
 				<RouterLink v-if="def" :to="`/f/${formKey}/new`"><Button variant="solid" size="sm" icon-left="lucide-plus">{{ def.new_label }}</Button></RouterLink>
 			</template>

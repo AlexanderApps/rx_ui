@@ -63,6 +63,7 @@ class PurchaseOrder(Definition):
 	new_label = "New order"
 	submit_label = "Place order"
 	listed = False  # reached from Purchase orders (rx_ui.api.purchasing), not on its own
+	parent = {"label": "Purchase orders", "to": "/purchase-orders?tab=orders"}
 
 	def fields(self):
 		return [

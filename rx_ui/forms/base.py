@@ -106,6 +106,7 @@ class Definition:
 	new_label: str = "New"
 	skip_extras: tuple = ()  # Quick View fields this form never offers
 	listed: bool = True  # an action of its own (boot); False when another screen leads to it
+	parent: dict | None = None  # the page it sits under ({label, to}: breadcrumbs, the phone's back)
 
 	# ---- what the screen shows -----------------------------------------------------------
 	def fields(self) -> list[Field]:
@@ -177,6 +178,7 @@ class Definition:
 			"submit_label": _(self.submit_label),
 			"new_label": _(self.new_label),
 			"can_submit": self.can_submit_new(),
+			"parent": self.parent,
 			"desk_new_url": f"/app/{slug}/new",
 			"desk_list_url": f"/app/{slug}",
 			"context": self.context(),

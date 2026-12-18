@@ -20,7 +20,7 @@
 	</template>
 
 	<template v-else-if="party">
-		<PageTop :title="T.title" :back="`/${base}`" />
+		<PageTop :title="party" :crumbs="[{ label: T.title, to: `/${base}` }]" />
 		<PayParty :key="party" :kind="kind" :party="party" />
 	</template>
 

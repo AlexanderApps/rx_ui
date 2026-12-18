@@ -21,7 +21,7 @@
 	</template>
 
 	<template v-else-if="name">
-		<PageTop :title="name" :back="{ name: 'approvals', query: route.query }" />
+		<PageTop :title="name" :crumbs="[{ label: 'Approvals', to: { name: 'approvals', query: route.query } }]" />
 		<ApprovalOrder :key="kind + name" :kind="kind" :name="name" @done="next" />
 	</template>
 

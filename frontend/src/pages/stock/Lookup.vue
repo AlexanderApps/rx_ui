@@ -1,7 +1,8 @@
 <!-- Item lookup / price check: scan or search; the item's prices, stock here by batch and
      expiry, its shelf, and which branches have it (to ask them). The phones' Scan tab. -->
 <template>
-	<PageTop title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="isMobile ? undefined : '/'" />
+	<!-- on the phone it's the Scan tab: a back only when another page opened an item here -->
+	<PageTop title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="openedFrom ? '/' : undefined" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScanBox ref="scanBox" autofocus @scan="scan" @search="search" />
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
@@ -157,6 +158,7 @@ async function search(txt) {
 
 // /lookup?item=<code>: open that item's card (from Stock health and other pages)
 const route = useRoute();
+const openedFrom = !!route.query.item;
 watch(
 	() => route.query.item,
 	(code) => code && open(String(code)),

@@ -3,7 +3,7 @@
      enabled test types (a result to tap, or a value with its normal range), a note.
      Confidential tests show only to pharmacists, and need the patient's consent. -->
 <template>
-	<PageTop :title="ctx ? `Vitals: ${ctx.patient_name}` : 'Record vitals'" :back="back" />
+	<PageTop :title="ctx ? (isMobile ? `Vitals: ${ctx.patient_name}` : 'Vitals') : 'Record vitals'" :crumbs="crumbs" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 
@@ -166,7 +166,10 @@ const today = new Date().toISOString().slice(0, 10);
 
 const route = useRoute();
 const patient = computed(() => (route.params.patient ? decodeURIComponent(route.params.patient) : null));
-const back = computed(() => (patient.value ? `/customers/${encodeURIComponent(patient.value)}` : "/"));
+// under the patient's card (desktop breadcrumbs; the phone's back when there's no screen before)
+const crumbs = computed(() =>
+	patient.value ? [{ label: "Customers", to: "/customers" }, { label: ctx.value?.patient_name || patient.value, to: `/customers/${encodeURIComponent(patient.value)}` }] : [],
+);
 const ctx = ref(null);
 const error = ref("");
 const v = reactive({});

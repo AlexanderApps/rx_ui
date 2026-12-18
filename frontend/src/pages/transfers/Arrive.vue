@@ -1,7 +1,7 @@
 <!-- A transfer on its way: what arrived in good condition, what's damaged (to the branch's
      Expired-Damaged), the rest stays on its way. A manager can mark the rest lost. -->
 <template>
-	<PageTop :title="a ? `From ${a.from_label}` : 'Transfer'" :subtitle="sub" back="/transfers?tab=arriving">
+	<PageTop :title="a ? `From ${a.from_label}` : 'Transfer'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=arriving' }]">
 		<template v-if="a?.lines.length && a.can_receive && !finished" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ totals.received }} in · {{ totals.damaged }} damaged · {{ totals.missing }} missing</div>

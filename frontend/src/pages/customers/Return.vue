@@ -2,7 +2,7 @@
      Each line goes back on its shelf, or, ticked "Not fit to sell", to the branch's
      Expired-Damaged warehouse. Cash refunds are made at the till. -->
 <template>
-	<PageTop title="Return to account" :subtitle="inv ? `${inv.customer_name} · ${inv.name}` : ''" :back="back">
+	<PageTop title="Return to account" :subtitle="inv ? `${inv.customer_name} · ${inv.name}` : ''" :crumbs="crumbs">
 		<template v-if="inv && !inv.why_not && !done" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium tabular-nums text-ink-gray-9">{{ money(total, inv.currency) }}</div>
@@ -127,7 +127,10 @@ const busy = ref(false);
 const error = ref("");
 const done = ref(null);
 
-const back = computed(() => (inv.value ? `/customers/${encodeURIComponent(inv.value.customer)}` : "/customers"));
+const crumbs = computed(() => [
+	{ label: "Customers", to: "/customers" },
+	...(inv.value ? [{ label: inv.value.customer_name, to: `/customers/${encodeURIComponent(inv.value.customer)}` }] : []),
+]);
 const short = (w) => (w || "").replace(/ - [^-]+$/, "");
 
 onMounted(async () => {

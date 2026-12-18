@@ -1,7 +1,7 @@
 <!-- Send stock straight to another branch (no request): from one of my warehouses, through
      the branch's transit unless told otherwise. For managers of both branches (rx_setup). -->
 <template>
-	<PageTop title="Send stock" subtitle="To another branch, without a request" back="/transfers?tab=sent">
+	<PageTop title="Send stock" subtitle="To another branch, without a request" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="ctx && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">

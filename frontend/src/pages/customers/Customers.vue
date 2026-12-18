@@ -20,7 +20,7 @@
 	</template>
 
 	<template v-else-if="name">
-		<PageTop :title="title" back="/customers" />
+		<PageTop :title="title" :crumbs="[{ label: 'Customers', to: '/customers' }]" />
 		<CustomerCard :key="name" :name="name" @loaded="(c) => (title = c.customer_name)" />
 	</template>
 

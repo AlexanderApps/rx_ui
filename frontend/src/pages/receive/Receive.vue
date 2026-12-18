@@ -6,6 +6,10 @@
 		<RxLoader v-if="!r.s.ctx && r.s.loading" />
 		<ErrorNote v-if="r.s.error" :text="r.s.error" class="mb-4" />
 		<template v-if="r.s.ctx">
+			<!-- desktop: a step back inside Receive, said plainly (the phone's back does this) -->
+			<button v-if="!isMobile && (r.s.step === 'order' || r.s.step === 'lines')" class="mb-3 inline-flex items-center gap-1 text-sm text-ink-gray-6 hover:text-ink-gray-9" @click="r.back()">
+				<span class="lucide-chevron-left size-4" />{{ r.s.step === "lines" && r.s.supplier ? "Choose another order" : "Choose another supplier" }}
+			</button>
 			<StepSupplier v-if="r.s.step === 'supplier'" :r="r" />
 			<StepOrder v-else-if="r.s.step === 'order'" :r="r" />
 			<StepLines v-else-if="r.s.step === 'lines'" :r="r" />
@@ -22,6 +26,7 @@ import { useRoute, useRouter } from "vue-router";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
+import { isMobile } from "@/screen";
 import { receiveState } from "@/stores/receive";
 import LinesFooter from "./LinesFooter.vue";
 import StepDone from "./StepDone.vue";
@@ -62,8 +67,9 @@ const subtitle = computed(() => {
 	return bits.filter(Boolean).join(" · ");
 });
 
+// the phone's back: a step back inside Receive first; at the first step (or done) it leaves
 function onBack() {
-	if (r.s.step === "supplier" || r.s.step === "done") router.push("/");
-	else r.back();
+	if (r.s.step === "supplier" || r.s.step === "done") return false;
+	r.back();
 }
 </script>
