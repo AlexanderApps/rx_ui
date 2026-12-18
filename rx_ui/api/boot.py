@@ -11,6 +11,15 @@ from frappe import _
 
 ACTIONS = [
 	{
+		"key": "sales",
+		"label": "Today's sales",
+		"description": "Takings, tills, top items and returns for the day",
+		"icon": "receipt",
+		"section": "Sell",
+		"check": "rx_ui.api.sales.can_use",
+		"home": {"key": "todays_sales", "section": "Sell", "label": "Today's sales", "order": 30},
+	},
+	{
 		"key": "refills",
 		"label": "Refills due",
 		"description": "Patients whose medication is due: call, sell at the till, vitals",

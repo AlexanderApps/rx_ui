@@ -49,6 +49,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Links to Rx Home tiles (Open POS, Print label: whoever Rx Home shows them to) | Home, sidebar | `rx_ui.api.boot.LINKS` |
 | To do: work waiting (drafts, transfers, counts, expired stock, Rx Home's counts) | `/rx/todo` | `rx_ui.api.nav.todo` |
 | Approvals: purchase / sales orders waiting (lines against last purchase price, customer credit), Approve / Reject with a reason; Rx Home's two approval tiles open here | `/rx/approvals` | `rx_ui.api.approvals` |
+| Today's sales: net sales against the same weekday last week, by hour, how it was paid, tills and open shifts, top items, staff, returns, latest sales; any past day; own / branch / all by Rx Home's sales scopes | `/rx/sales` | `rx_ui.api.sales` (on `rx_setup.home.widgets`) |
 | Refills due (Rx Care): patients whose medication is due this week or overdue, with Call, Sell at the till (the till opens with the customer chosen) and Vitals | `/rx/refills` | `rx_ui.api.care` |
 | Record vitals (an Rx Health Check): BP, pulse, SpO₂, temperature, weight / height with BMI, tests; confidential tests only for pharmacists, with consent. Also from the customer card | `/rx/vitals/<customer>` | `rx_ui.api.care` |
 | Item lookup / price check (the phones' Scan tab) | `/rx/lookup` | `rx_ui.api.stock` |

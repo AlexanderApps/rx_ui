@@ -19,6 +19,7 @@ const routes = [
 	{ path: "/count/:session", name: "count-sheet", component: () => import("./pages/stock/CountSheet.vue"), meta: { action: "count" } },
 	{ path: "/stock-health", name: "stock-health", component: () => import("./pages/stock/Health.vue"), meta: { action: "stock-health" } },
 	{ path: "/write-off", name: "write-off", component: () => import("./pages/stock/WriteOff.vue"), meta: { action: "write-off" } },
+	{ path: "/sales", name: "sales", component: () => import("./pages/sales/Sales.vue"), meta: { action: "sales" } },
 	{ path: "/refills", name: "refills", component: () => import("./pages/care/Refills.vue"), meta: { action: "refills" } },
 	{ path: "/vitals", name: "vitals", component: () => import("./pages/care/Vitals.vue"), meta: { action: "vitals" } },
 	{ path: "/vitals/:patient", name: "vitals-for", component: () => import("./pages/care/Vitals.vue"), meta: { action: "vitals" } },
