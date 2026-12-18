@@ -118,6 +118,12 @@ def _ours(user: str) -> list[dict]:
 			out.append({"key": "arriving", "label": _("Transfers arriving"), "count": c["arriving"], "to": "/transfers?tab=arriving", "icon": "package-open", "tone": "orange"})
 		if c.get("to_send"):
 			out.append({"key": "to_send", "label": _("Requests to send"), "count": c["to_send"], "to": "/transfers?tab=to_send", "icon": "package", "tone": "orange"})
+	if "approvals" in ok:
+		from rx_ui.api.approvals import count
+
+		n = count(user)
+		if n:
+			out.append({"key": "approvals", "label": _("Orders to approve"), "count": n, "to": "/approvals", "icon": "badge-check", "tone": "orange"})
 	if "count" in ok:
 		from rx_ui.api.stock import open_counts
 
@@ -131,6 +137,9 @@ def _ours(user: str) -> list[dict]:
 		if n:
 			out.append({"key": "expired", "label": _("Expired stock to write off"), "count": n, "to": "/write-off", "icon": "archive-x", "tone": "red"})
 	return out
+
+
+OWN = {"/approvals"}  # screens whose waiting work _ours() already lists
 
 
 def _rx_home(user: str) -> list[dict]:
@@ -162,6 +171,8 @@ def _rx_home(user: str) -> list[dict]:
 		}
 		if href.startswith("/rx/"):  # a tile rx_ui took over: open it here
 			item["to"] = href[len("/rx") :]
+			if item["to"].split("?")[0] in OWN:  # rx_ui counts these itself (above)
+				continue
 		else:
 			item["url"] = href
 		out.append(item)

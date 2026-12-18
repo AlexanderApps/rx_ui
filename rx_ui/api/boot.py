@@ -11,6 +11,23 @@ from frappe import _
 
 ACTIONS = [
 	{
+		"key": "approvals",
+		"label": "Approvals",
+		"description": "Purchase and sales orders waiting for your approval",
+		"icon": "badge-check",
+		"section": "Manage",
+		"check": "rx_ui.api.approvals.can_use",
+		"badge": "rx_ui.api.boot.approvals_badge",
+		"tone": "orange",
+		# Rx Home's two approval tiles open here (each for its own approvers, with its badge)
+		"home": [
+			{"key": "approve_orders", "section": "Buy", "label": "Orders to approve", "order": 33, "query": "?type=po",
+			 "check": "rx_ui.api.approvals.po_can_use", "badge": "rx_setup.purchasing.pending_approval"},
+			{"key": "approve_sales_orders", "section": "Sell", "label": "Sales orders to approve", "order": 126, "query": "?type=so",
+			 "check": "rx_ui.api.approvals.so_can_use", "badge": "rx_setup.selling.pending_approval"},
+		],
+	},
+	{
 		"key": "pay-in",
 		"label": "Receive payment",
 		"description": "A customer pays what they owe",
@@ -244,6 +261,12 @@ def expired_badge(user: str | None = None) -> int:
 	return expired_count()
 
 
+def approvals_badge(user: str | None = None) -> int:
+	from rx_ui.api.approvals import count
+
+	return count(user)
+
+
 def badges(user: str | None = None) -> dict:
 	"""A count beside a screen in the sidebar: what's waiting there for the person."""
 	out = {}
@@ -317,22 +340,26 @@ def get_boot() -> dict:
 
 
 def home_tiles() -> list[dict]:
-	"""hooks rx_home_tiles: a url tile for each screen (the check runs per person)."""
+	"""hooks rx_home_tiles: a url tile for each screen (the check runs per person). A screen
+	may stand in for several of Rx Home's tiles (home: a list), each with its own check,
+	query and badge."""
 	out = []
 	for a in ACTIONS:
-		h = a.get("home")
-		if not h:
+		homes = a.get("home")
+		if not homes:
 			continue
-		out.append(
-			{
+		for h in homes if isinstance(homes, list) else [homes]:
+			t = {
 				"key": h["key"],
 				"order": h.get("order"),
 				"label": h.get("label") or a["label"],
 				"section": h["section"],
-				"icon": a["icon"],
+				"icon": h.get("icon") or a["icon"],
 				"kind": "url",
-				"target": f"/rx/{a['key']}",
-				"check": a["check"],
+				"target": f"/rx/{a['key']}{h.get('query') or ''}",
+				"check": h.get("check") or a["check"],
 			}
-		)
+			if h.get("badge"):
+				t["badge"] = h["badge"]
+			out.append(t)
 	return out
