@@ -44,6 +44,8 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Transfers: send for a request, push, receive (damaged / missing), mark lost | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfers`) |
 | Customers: balance, credit limit, recent sales, medication (Rx Care) | `/rx/customers` | `rx_ui.api.customers` |
 | Return to a customer's account (credit note; cash refunds stay at the till) | `/rx/return/<sale>` | `rx_ui.api.returns` |
+| Receive payment: a customer pays what they owe, oldest invoices first | `/rx/pay-in` | `rx_ui.api.payments` |
+| Pay a supplier: their open invoices, oldest due first | `/rx/pay-out` | `rx_ui.api.payments` |
 | Item lookup / price check (the phones' Scan tab) | `/rx/lookup` | `rx_ui.api.stock` |
 | Stock count (the counter's sheet of an open count) | `/rx/count` | `rx_stock.api` |
 | Write off expired / damaged stock | `/rx/write-off` | `rx_ui.api.stock` (rx_stock's Expired / Damaged entries) |

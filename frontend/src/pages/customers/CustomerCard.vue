@@ -20,6 +20,9 @@
 					</div>
 				</div>
 				<div class="flex shrink-0 gap-1">
+					<RouterLink v-if="c.can_pay && c.owing > 0 && !c.insurer && !c.walk_in" :to="`/pay-in/${encodeURIComponent(c.name)}`">
+						<Button variant="solid" size="sm" icon-left="lucide-hand-coins">Take payment</Button>
+					</RouterLink>
 					<a v-if="c.statement" :href="statementUrl"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Statement</Button></a>
 					<a :href="`/app/customer/${encodeURIComponent(c.name)}`" title="Open in the desk"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
 				</div>

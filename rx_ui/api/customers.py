@@ -49,6 +49,13 @@ def _balances(names: list[str]) -> dict[str, dict]:
 		as_dict=True,
 	):
 		out[r.customer] = {"owing": flt(r.owing, 2), "credit": flt(r.credit, 2)}
+	# payments not yet set against an invoice: credit too
+	for party, amt in frappe.db.sql(
+		"""select party, sum(unallocated_amount) from `tabPayment Entry` where docstatus = 1 and payment_type = 'Receive'
+		and party_type = 'Customer' and party in %(c)s and unallocated_amount > 0 group by party""",
+		{"c": names},
+	):
+		out[party]["credit"] = flt(out[party]["credit"] + flt(amt), 2)
 	return out
 
 
@@ -166,6 +173,12 @@ def care(customer: str) -> dict | None:
 	return {"medications": meds, "check": check}
 
 
+def _can_pay() -> bool:
+	from rx_ui.api import payments
+
+	return payments.can_use()
+
+
 @frappe.whitelist()
 def card(customer: str) -> dict:
 	_need()
@@ -188,5 +201,6 @@ def card(customer: str) -> dict:
 		"sales": sales(c.name),
 		"care": care(c.name),
 		"can_return": returns.can_return(),
+		"can_pay": _can_pay(),
 		"statement": _has("rx_setup") and frappe.has_permission(SI, "report"),
 	}

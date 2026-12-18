@@ -11,6 +11,24 @@ from frappe import _
 
 ACTIONS = [
 	{
+		"key": "pay-in",
+		"label": "Receive payment",
+		"description": "A customer pays what they owe",
+		"icon": "hand-coins",
+		"section": "Accounts",
+		"check": "rx_ui.api.payments.can_use",
+		"home": {"key": "receive_payment", "section": "Accounts", "order": 100},
+	},
+	{
+		"key": "pay-out",
+		"label": "Pay a supplier",
+		"description": "Pay supplier invoices, oldest first",
+		"icon": "banknote",
+		"section": "Accounts",
+		"check": "rx_ui.api.payments.can_use",
+		"home": {"key": "pay_supplier", "section": "Accounts", "order": 101},
+	},
+	{
 		"key": "customers",
 		"label": "Customers",
 		"description": "Find a customer: balance, recent sales, medication; returns to their account",

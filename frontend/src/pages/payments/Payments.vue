@@ -1,0 +1,52 @@
+<!-- /pay-in (customers who owe) and /pay-out (suppliers who are owed), each with
+     /<party> to record a payment. From 1280px wide: the list and the payment side by side. -->
+<template>
+	<template v-if="split">
+		<PageTop :title="T.title" :subtitle="T.subtitle" />
+		<div class="flex min-h-0 flex-1">
+			<div class="w-[360px] shrink-0 overflow-y-auto border-e border-outline-gray-2 bg-surface-base">
+				<PartyList :kind="kind" :active="party" :refresh="seen" compact />
+			</div>
+			<div class="min-w-0 flex-1 overflow-y-auto">
+				<PayParty v-if="party" :key="party" :kind="kind" :party="party" @paid="seen++" />
+				<div v-else class="grid h-full place-items-center px-6 text-center text-sm text-ink-gray-5">
+					<div>
+						<span :class="T.icon" class="mx-auto mb-2 block size-6 text-ink-gray-4" />
+						{{ T.empty }}
+					</div>
+				</div>
+			</div>
+		</div>
+	</template>
+
+	<template v-else-if="party">
+		<PageTop :title="T.title" :back="`/${base}`" />
+		<PayParty :key="party" :kind="kind" :party="party" />
+	</template>
+
+	<template v-else>
+		<PageTop :title="T.title" :subtitle="T.subtitle" back="/" />
+		<PartyList :kind="kind" />
+	</template>
+</template>
+
+<script setup>
+import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
+import PageTop from "@/components/PageTop.vue";
+import { isMobile, isWide } from "@/screen";
+import PartyList from "./PartyList.vue";
+import PayParty from "./PayParty.vue";
+
+const props = defineProps({ kind: String });
+const TEXT = {
+	in: { title: "Receive payment", subtitle: "A customer pays what they owe", icon: "lucide-hand-coins", empty: "Choose who's paying." },
+	out: { title: "Pay a supplier", subtitle: "Supplier invoices, oldest due first", icon: "lucide-banknote", empty: "Choose the supplier to pay." },
+};
+const T = computed(() => TEXT[props.kind]);
+const base = computed(() => (props.kind === "in" ? "pay-in" : "pay-out"));
+const route = useRoute();
+const party = computed(() => (route.params.party ? decodeURIComponent(route.params.party) : null));
+const split = computed(() => isWide.value && !isMobile.value);
+const seen = ref(0);
+</script>
