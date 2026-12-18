@@ -46,6 +46,11 @@ onMounted(async () => {
 			}
 		}
 		router.replace({ query: {} });
+	} else if (supplier && (r.s.step === "supplier" || r.s.step === "done")) {
+		// from a supplier's card: their open orders to pick from
+		if (r.s.step === "done") r.again?.();
+		await r.pickSupplier({ name: String(supplier), supplier_name: String(supplier_name || supplier) });
+		router.replace({ query: {} });
 	}
 });
 

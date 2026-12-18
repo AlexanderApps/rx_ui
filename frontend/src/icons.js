@@ -37,6 +37,7 @@ export const ICONS = {
 	// the rest of Rx Home's tiles (search finds them)
 	activity: "lucide-activity",
 	"heart-pulse": "lucide-heart-pulse",
+	factory: "lucide-factory",
 	"arrow-down-left": "lucide-arrow-down-left",
 	"arrow-right-left": "lucide-arrow-right-left",
 	"arrow-up-right": "lucide-arrow-up-right",

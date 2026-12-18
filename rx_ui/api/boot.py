@@ -34,6 +34,15 @@ ACTIONS = [
 		],
 	},
 	{
+		"key": "suppliers",
+		"label": "Suppliers",
+		"description": "What we owe, open orders, deliveries and their prices",
+		"icon": "factory",
+		"section": "Buy",
+		"check": "rx_ui.api.suppliers.can_use",
+		"home": {"key": "suppliers", "section": "Buy", "label": "Suppliers", "order": 43},
+	},
+	{
 		"key": "deliveries",
 		"label": "Deliveries",
 		"description": "Send orders out with a courier, record what happened",

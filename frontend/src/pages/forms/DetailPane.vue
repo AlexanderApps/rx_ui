@@ -122,6 +122,13 @@ const f = formState(props.formKey, docName);
 // /f/<form>/new?item=CODE (e.g. "Ask a branch for it" from Item lookup): that item added
 onMounted(async () => {
 	await f.ensure(docName);
+	// /f/<form>/new?<field>=value&label=…: that field filled (e.g. New order from a supplier's card)
+	if (!docName && f.s.def) {
+		for (const fd of f.s.def.fields) {
+			const v = route.query[fd.fieldname];
+			if (typeof v === "string" && v && !f.s.values[fd.fieldname]) f.set(fd.fieldname, v, typeof route.query.label === "string" ? route.query.label : v);
+		}
+	}
 	const want = !docName && route.query.item;
 	if (want && f.s.def?.lines && !f.s.lines.some((l) => l.item_code === want)) {
 		const got = await f.searchItems(want);
