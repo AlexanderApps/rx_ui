@@ -11,6 +11,26 @@ from frappe import _
 
 ACTIONS = [
 	{
+		"key": "refills",
+		"label": "Refills due",
+		"description": "Patients whose medication is due: call, sell at the till, vitals",
+		"icon": "pill",
+		"section": "Sell",
+		"check": "rx_ui.api.care.can_refills",
+		"badge": "rx_ui.api.care.refills_badge",
+		"tone": "red",
+		"home": {"key": "refills_due", "section": "Sell", "label": "Refills due", "order": 36, "badge": "rx_care.medication.home_badge"},
+	},
+	{
+		"key": "vitals",
+		"label": "Record vitals",
+		"description": "Blood pressure, sugar and other tests for a patient",
+		"icon": "activity",
+		"section": "Sell",
+		"check": "rx_ui.api.care.can_vitals",
+		"home": {"key": "record_vitals", "section": "Sell", "label": "Record vitals", "order": 35},
+	},
+	{
 		"key": "approvals",
 		"label": "Approvals",
 		"description": "Purchase and sales orders waiting for your approval",

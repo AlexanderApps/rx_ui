@@ -173,6 +173,17 @@ def care(customer: str) -> dict | None:
 	return {"medications": meds, "check": check}
 
 
+def _care_links() -> dict:
+	"""Record vitals (Rx Care) and Sell at the till (the till opens with the customer)."""
+	from rx_ui.api import care
+
+	try:
+		return {"vitals": care.can_vitals(), "till": care._till()}
+	except Exception:  # noqa: BLE001 -- extras on the card
+		frappe.log_error(title="Rx UI: customer card links")
+		return {"vitals": False, "till": False}
+
+
 def _can_pay() -> bool:
 	from rx_ui.api import payments
 
@@ -202,5 +213,6 @@ def card(customer: str) -> dict:
 		"care": care(c.name),
 		"can_return": returns.can_return(),
 		"can_pay": _can_pay(),
+		**_care_links(),
 		"statement": _has("rx_setup") and frappe.has_permission(SI, "report"),
 	}

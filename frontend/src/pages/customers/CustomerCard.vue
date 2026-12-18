@@ -23,6 +23,9 @@
 					<RouterLink v-if="c.can_pay && c.owing > 0 && !c.insurer && !c.walk_in" :to="`/pay-in/${encodeURIComponent(c.name)}`">
 						<Button variant="solid" size="sm" icon-left="lucide-hand-coins">Take payment</Button>
 					</RouterLink>
+					<a v-if="c.till && !c.walk_in" :href="`/pos?customer=${encodeURIComponent(c.name)}`" target="_blank" rel="noopener" title="Opens the till with this customer chosen">
+						<Button variant="subtle" size="sm" icon-left="lucide-shopping-cart">Sell</Button>
+					</a>
 					<a v-if="c.statement" :href="statementUrl"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Statement</Button></a>
 					<a :href="`/app/customer/${encodeURIComponent(c.name)}`" title="Open in the desk"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
 				</div>
@@ -45,8 +48,18 @@
 			</section>
 
 			<div class="mt-5 grid items-start gap-5" :class="hasCare ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''">
+			<div v-if="!hasCare && c.vitals && !c.walk_in" class="@3xl:col-span-2 -mb-2">
+				<RouterLink :to="`/vitals/${encodeURIComponent(c.name)}`" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-gray-7 hover:text-ink-gray-9">
+					<span class="lucide-activity size-4" />Record vitals
+				</RouterLink>
+			</div>
 			<section v-if="hasCare">
-				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
+				<div class="mb-1.5 flex items-center justify-between">
+					<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
+					<RouterLink v-if="c.vitals" :to="`/vitals/${encodeURIComponent(c.name)}`" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9">
+						<span class="lucide-activity size-4" />Record vitals
+					</RouterLink>
+				</div>
 				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 					<li v-for="m in c.care.medications" :key="m.name" class="flex items-center gap-3 px-4 py-2.5">
 						<div class="min-w-0 flex-1">

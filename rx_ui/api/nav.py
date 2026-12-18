@@ -118,6 +118,12 @@ def _ours(user: str) -> list[dict]:
 			out.append({"key": "arriving", "label": _("Transfers arriving"), "count": c["arriving"], "to": "/transfers?tab=arriving", "icon": "package-open", "tone": "orange"})
 		if c.get("to_send"):
 			out.append({"key": "to_send", "label": _("Requests to send"), "count": c["to_send"], "to": "/transfers?tab=to_send", "icon": "package", "tone": "orange"})
+	if "refills" in ok:
+		from rx_care.medication import home_badge
+
+		b = home_badge(user)
+		if b and b.get("count"):
+			out.append({"key": "refills", "label": _("Refills due"), "title": b.get("title"), "count": int(b["count"]), "to": "/refills", "icon": "pill", "tone": b.get("tone") or "orange"})
 	if "approvals" in ok:
 		from rx_ui.api.approvals import count
 
@@ -139,7 +145,7 @@ def _ours(user: str) -> list[dict]:
 	return out
 
 
-OWN = {"/approvals"}  # screens whose waiting work _ours() already lists
+OWN = {"/approvals", "/refills"}  # screens whose waiting work _ours() already lists
 
 
 def _rx_home(user: str) -> list[dict]:
