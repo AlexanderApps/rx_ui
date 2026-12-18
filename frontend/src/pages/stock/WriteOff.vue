@@ -6,22 +6,22 @@
 		<template v-if="ctx && !done" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ chosen.length }} {{ chosen.length === 1 ? "line" : "lines" }}</div>
-				<div class="text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : `to ${toLabel}` }}</div>
+				<div class="text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : (toLabel ? `to ${toLabel}` : 'nowhere to put it') }}</div>
 			</div>
 			<Button variant="solid" size="sm" icon-left="lucide-archive-x" :loading="busy" :disabled="!ok" @click="go">Write off</Button>
 		</template>
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!ctx && !error" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!ctx && !error" />
 
 		<section v-if="done" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-archive-x size-6 text-ink-green-7" /></div>
 			<h2 class="text-lg font-semibold text-ink-gray-9">{{ done.submitted ? "Written off" : "Saved for a manager" }}</h2>
 			<p class="mt-1 text-sm text-ink-gray-6">{{ done.name }}: into {{ done.to }}.{{ done.submitted ? "" : " A manager submits it to take it out of stock." }}</p>
 			<div class="mt-6 flex flex-col gap-2">
-				<Button variant="solid" size="md" @click="again">Write off more</Button>
-				<a :href="done.desk_url" class="py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ done.name }} in the desk</a>
+				<Button variant="solid" size="md" icon-left="lucide-plus" @click="again">Write off more</Button>
+				<a :href="done.desk_url" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ done.name }} in the desk</a>
 			</div>
 		</section>
 
@@ -55,7 +55,7 @@
 				</div>
 
 				<template v-if="reason === 'Expired'">
-					<div v-if="loading" class="mt-3 text-sm text-ink-gray-5">Loading…</div>
+					<RxLoader v-if="loading" compact />
 					<div v-else-if="!expired.length" class="mt-3 rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No expired stock here.</div>
 					<template v-else>
 						<div class="mt-3 flex items-center justify-between text-xs text-ink-gray-5">
@@ -65,7 +65,7 @@
 						<ul class="mt-2 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
 							<li v-for="e in expired" :key="e.item_code + e.batch_no">
 								<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
-									<input v-model="e.ticked" type="checkbox" class="size-4" />
+									<Checkbox v-model="e.ticked" size="md" :aria-label="`Write off ${e.batch_no}`" />
 									<div class="min-w-0 flex-1">
 										<div class="truncate text-sm text-ink-gray-9">{{ e.item_name || e.item_code }}</div>
 										<div class="truncate text-xs text-ink-gray-5">{{ e.batch_no }} · expired {{ date(e.expiry_date) }}</div>
@@ -116,7 +116,7 @@
 		<div class="flex items-center gap-3">
 			<div class="min-w-0 flex-1 text-sm">
 				<div class="font-medium text-ink-gray-9">{{ chosen.length }} {{ chosen.length === 1 ? "line" : "lines" }} · {{ reason.toLowerCase() }}</div>
-				<div class="truncate text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : `to ${toLabel}` }}</div>
+				<div class="truncate text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : (toLabel ? `to ${toLabel}` : 'nowhere to put it') }}</div>
 			</div>
 			<Button variant="solid" size="md" icon-left="lucide-archive-x" :loading="busy" :disabled="!ok" @click="go">Write off</Button>
 		</div>
@@ -124,8 +124,9 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
-import { Button, toast } from "frappe-ui";
+import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";

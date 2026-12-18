@@ -3,7 +3,7 @@
 		<template v-if="r.s.step === 'lines'" #actions><LinesFooter :r="r" compact /></template>
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
-		<div v-if="!r.s.ctx && r.s.loading" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!r.s.ctx && r.s.loading" />
 		<ErrorNote v-if="r.s.error" :text="r.s.error" class="mb-4" />
 		<template v-if="r.s.ctx">
 			<StepSupplier v-if="r.s.step === 'supplier'" :r="r" />
@@ -16,6 +16,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import ActionBar from "@/components/ActionBar.vue";

@@ -23,9 +23,8 @@
 			:class="[box, 'h-auto py-2']"
 			@input="emit('update:modelValue', $event.target.value)"
 		/>
-		<div v-else-if="field.type === 'check'" class="flex items-center gap-2 pt-5">
-			<input type="checkbox" :checked="!!modelValue" class="size-4" @change="emit('update:modelValue', $event.target.checked ? 1 : 0)" />
-			<span class="text-sm text-ink-gray-8">{{ field.label }}</span>
+		<div v-else-if="field.type === 'check'" class="pt-5">
+			<Checkbox size="md" :model-value="!!modelValue" :label="field.label" @update:model-value="(v) => emit('update:modelValue', v ? 1 : 0)" />
 		</div>
 		<input
 			v-else
@@ -41,6 +40,7 @@
 </template>
 
 <script setup>
+import { Checkbox } from "frappe-ui";
 import { computed } from "vue";
 import LinkInput from "./LinkInput.vue";
 

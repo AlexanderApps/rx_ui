@@ -3,7 +3,7 @@
 <template>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" />
-		<div v-else-if="!c" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-else-if="!c" />
 		<template v-else>
 			<section class="flex items-start gap-3">
 				<div class="min-w-0 flex-1">
@@ -100,6 +100,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";

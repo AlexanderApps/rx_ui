@@ -20,7 +20,7 @@
 			</div>
 		</div>
 
-		<div v-if="f.s.loading && !f.s.def" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="f.s.loading && !f.s.def" />
 		<ErrorNote v-if="f.s.error" :text="f.s.error" class="mb-3" />
 		<a v-if="f.s.deskFallback" :href="f.s.deskFallback" class="mb-3 block text-sm text-ink-gray-6 underline">Open an empty form in the desk</a>
 
@@ -77,7 +77,7 @@
 			<div v-if="view && view.docstatus === 1" class="mt-4 flex flex-wrap gap-2">
 				<a :href="view.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="md" icon-left="lucide-printer">Print</Button></a>
 				<a :href="view.pdf_url"><Button variant="subtle" size="md" icon-left="lucide-file-down">PDF</Button></a>
-				<RouterLink :to="`/f/${formKey}/new`"><Button variant="ghost" size="md">{{ f.s.def.new_label }}</Button></RouterLink>
+				<RouterLink :to="`/f/${formKey}/new`"><Button variant="ghost" size="md" icon-left="lucide-plus">{{ f.s.def.new_label }}</Button></RouterLink>
 			</div>
 		</template>
 	</div>
@@ -88,13 +88,14 @@
 				<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }}</div>
 				<div v-if="f.missing.value.length" class="truncate text-xs text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</div>
 			</div>
-			<Button variant="subtle" size="md" :disabled="!!f.missing.value.length || f.s.saving" @click="save(false)">Save draft</Button>
-			<Button v-if="canSubmit" variant="solid" size="md" :loading="f.s.saving" :disabled="!!f.missing.value.length" @click="save(true)">{{ f.s.def.submit_label }}</Button>
+			<Button variant="subtle" size="md" icon-left="lucide-save" :disabled="!!f.missing.value.length || f.s.saving" @click="save(false)">Save draft</Button>
+			<Button v-if="canSubmit" variant="solid" size="md" icon-left="lucide-check" :loading="f.s.saving" :disabled="!!f.missing.value.length" @click="save(true)">{{ f.s.def.submit_label }}</Button>
 		</div>
 	</ActionBar>
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, toast } from "frappe-ui";

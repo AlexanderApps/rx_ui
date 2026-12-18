@@ -13,13 +13,13 @@
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!s && !error" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!s && !error" />
 		<template v-if="s">
 			<div v-if="finished" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center">
 				<div class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
 				<div class="font-semibold text-ink-gray-9">Your count is in</div>
 				<div class="mt-1 text-sm text-ink-gray-6">{{ rows.length }} {{ rows.length === 1 ? "row" : "rows" }} counted. The manager reviews and posts the count.</div>
-				<RouterLink to="/count"><Button variant="solid" size="md" class="mt-4">Back to counts</Button></RouterLink>
+				<RouterLink to="/count"><Button variant="solid" size="md" class="mt-4" icon-left="lucide-arrow-left">Back to counts</Button></RouterLink>
 			</div>
 			<template v-else>
 				<label v-if="s.by_area" class="mb-3 block">
@@ -81,7 +81,7 @@
 						</div>
 						<div class="mt-3 flex gap-2">
 							<Button variant="solid" size="md" icon-left="lucide-plus" :loading="adding" :disabled="!canAdd" @click="add">Add to my count</Button>
-							<Button variant="ghost" size="md" @click="card = null">Cancel</Button>
+							<Button variant="ghost" size="md" icon-left="lucide-x" @click="card = null">Cancel</Button>
 						</div>
 					</section>
 
@@ -135,6 +135,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Button, toast } from "frappe-ui";

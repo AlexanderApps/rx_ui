@@ -12,7 +12,7 @@
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!a && !error" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!a && !error" />
 
 		<section v-if="finished" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2">
@@ -21,8 +21,8 @@
 			<h2 class="text-lg font-semibold text-ink-gray-9">{{ finished.title }}</h2>
 			<p class="mt-1 text-sm text-ink-gray-6">{{ finished.text }}</p>
 			<div class="mt-6 flex flex-col gap-2">
-				<RouterLink to="/transfers?tab=arriving"><Button variant="solid" size="md" class="w-full">Back to transfers</Button></RouterLink>
-				<a v-if="finished.entry" :href="`/app/stock-entry/${encodeURIComponent(finished.entry)}`" class="py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ finished.entry }} in the desk</a>
+				<RouterLink to="/transfers?tab=arriving"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to transfers</Button></RouterLink>
+				<a v-if="finished.entry" :href="`/app/stock-entry/${encodeURIComponent(finished.entry)}`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ finished.entry }} in the desk</a>
 			</div>
 		</section>
 
@@ -78,6 +78,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Button, toast } from "frappe-ui";

@@ -4,7 +4,7 @@
 <template>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!ctx || !p" class="text-sm text-ink-gray-5">{{ error ? "" : "Loading…" }}</div>
+		<template v-if="!ctx || !p"><RxLoader v-if="!error" /></template>
 
 		<section v-else-if="done" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
@@ -14,9 +14,9 @@
 				<template v-if="done.on_account > 0"> {{ money(done.on_account, cur) }} stays on the account.</template>
 			</p>
 			<div class="mt-6 flex flex-col gap-2">
-				<RouterLink :to="`/${kind === 'in' ? 'pay-in' : 'pay-out'}`"><Button variant="solid" size="md" class="w-full">Done</Button></RouterLink>
-				<a :href="`/printview?doctype=Payment%20Entry&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9">Print the {{ kind === "in" ? "receipt" : "payment voucher" }}</a>
-				<a :href="`/app/payment-entry/${encodeURIComponent(done.name)}`" class="py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ done.name }} in the desk</a>
+				<RouterLink :to="`/${kind === 'in' ? 'pay-in' : 'pay-out'}`"><Button variant="solid" size="md" class="w-full" icon-left="lucide-check">Done</Button></RouterLink>
+				<a :href="`/printview?doctype=Payment%20Entry&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Print the {{ kind === "in" ? "receipt" : "payment voucher" }}</a>
+				<a :href="`/app/payment-entry/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ done.name }} in the desk</a>
 			</div>
 		</section>
 
@@ -79,7 +79,7 @@
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
 				<li v-for="i in p.invoices" :key="i.name">
 					<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
-						<input v-model="i.ticked" type="checkbox" class="size-4" />
+						<Checkbox v-model="i.ticked" size="md" :aria-label="`Pay ${i.name}`" />
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm text-ink-gray-9">{{ i.bill_no ? `${i.bill_no} · ` : "" }}{{ i.name }}</div>
 							<div class="truncate text-xs" :class="i.days_overdue ? 'text-ink-red-7' : 'text-ink-gray-5'">
@@ -123,8 +123,9 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
-import { Button, toast } from "frappe-ui";
+import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";

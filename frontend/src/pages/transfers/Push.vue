@@ -6,7 +6,7 @@
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!ctx && !error" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!ctx && !error" />
 		<SentDone v-if="done" :done="done" :to="toLabel" />
 
 		<template v-else-if="ctx">
@@ -28,12 +28,8 @@
 							<option v-for="t in targets" :key="t.value" :value="t.value">{{ t.label }}</option>
 						</select>
 					</label>
-					<label v-if="target?.transit" class="flex items-center gap-2 text-sm text-ink-gray-8">
-						<input v-model="transit" type="checkbox" class="size-4" /> Through their transit (they receive it)
-					</label>
-					<label v-if="ctx.rider && transit && target?.transit" class="flex items-center gap-2 text-sm text-ink-gray-8">
-						<input v-model="rider" type="checkbox" class="size-4" /> A rider takes it
-					</label>
+					<Checkbox v-if="target?.transit" v-model="transit" size="md" label="Through their transit (they receive it)" />
+					<Checkbox v-if="ctx.rider && transit && target?.transit" v-model="rider" size="md" label="A rider takes it" />
 				</section>
 
 				<div class="relative mt-3">
@@ -80,8 +76,9 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
-import { toast } from "frappe-ui";
+import { Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";

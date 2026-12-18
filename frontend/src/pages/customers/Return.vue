@@ -13,7 +13,7 @@
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!inv && !error" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!inv && !error" />
 
 		<section v-if="done" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-undo-2 size-6 text-ink-green-7" /></div>
@@ -22,9 +22,9 @@
 				{{ done.name }}: {{ money(done.amount, inv.currency) }} for {{ inv.customer_name }}.{{ done.submitted ? "" : " A manager submits it to credit the account and take the goods back." }}
 			</p>
 			<div class="mt-6 flex flex-col gap-2">
-				<RouterLink :to="`/customers/${encodeURIComponent(inv.customer)}`"><Button variant="solid" size="md" class="w-full">Back to {{ inv.customer_name }}</Button></RouterLink>
-				<a :href="`/printview?doctype=Sales%20Invoice&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9">Print the credit note</a>
-				<a :href="`/app/sales-invoice/${encodeURIComponent(done.name)}`" class="py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ done.name }} in the desk</a>
+				<RouterLink :to="`/customers/${encodeURIComponent(inv.customer)}`"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to {{ inv.customer_name }}</Button></RouterLink>
+				<a :href="`/printview?doctype=Sales%20Invoice&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Print the credit note</a>
+				<a :href="`/app/sales-invoice/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ done.name }} in the desk</a>
 			</div>
 		</section>
 
@@ -65,11 +65,12 @@
 						<QtyStepper v-if="l.left > 0 && l.mine" v-model="l.qty" :max="l.left" :label="`Returning ${l.item_name}`" />
 						<span v-else class="text-xs text-ink-gray-5">{{ l.left > 0 ? "Another branch" : "All returned" }}</span>
 					</div>
-					<label v-if="l.qty > 0" class="mt-2 flex cursor-pointer items-center gap-2 text-sm text-ink-gray-7">
-						<input v-model="l.unfit" type="checkbox" class="size-4" :disabled="!l.unfit_warehouse" />
-						Not fit to sell
-						<span class="text-xs text-ink-gray-5">{{ l.unfit ? `to ${short(l.unfit_warehouse)}` : `back to ${short(l.warehouse)}` }}</span>
-					</label>
+					<Checkbox v-if="l.qty > 0" v-model="l.unfit" size="md" class="mt-2" :disabled="!l.unfit_warehouse">
+						<template #label>
+							<span class="text-sm text-ink-gray-7">Not fit to sell</span>
+							<span class="ms-2 text-xs text-ink-gray-5">{{ l.unfit ? `to ${short(l.unfit_warehouse)}` : `back to ${short(l.warehouse)}` }}</span>
+						</template>
+					</Checkbox>
 				</article>
 
 				<div class="mt-4">
@@ -100,9 +101,10 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-import { Button, toast } from "frappe-ui";
+import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";

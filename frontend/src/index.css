@@ -20,3 +20,57 @@ body {
 input[type="number"]::-webkit-inner-spin-button {
 	-webkit-appearance: none;
 }
+
+/* Scrollbars as in the desk (frappe scss/desk/scrollbar.scss): a thin outline-gray-3 thumb
+   on a surface-gray-3 track, both theme tokens, so dark mode follows. Panes that scroll on
+   their own (lists, documents) are thin (6px); the page's own bar is wider (12px). */
+:root {
+	--scrollbar-thumb-color: var(--outline-gray-3);
+	--scrollbar-thumb-hover: var(--outline-gray-4);
+	--scrollbar-track-color: var(--surface-gray-3);
+}
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--scrollbar-thumb-color) var(--scrollbar-track-color);
+}
+*::-webkit-scrollbar {
+	width: 6px;
+	height: 6px;
+}
+*::-webkit-scrollbar-thumb {
+	background: var(--scrollbar-thumb-color);
+	border-radius: 6px;
+}
+*::-webkit-scrollbar-thumb:hover {
+	background: var(--scrollbar-thumb-hover);
+}
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+	background: var(--scrollbar-track-color);
+}
+/* the desktop page scrolls in frappe-ui's ScrollArea (a bar over the page that shows while
+   scrolling): the desk's page width and colours */
+[data-slot="scroll-area-scrollbar"][data-orientation="vertical"] {
+	width: 12px;
+	padding: 2px 3px;
+}
+[data-slot="scroll-area-scrollbar"][data-orientation="horizontal"] {
+	height: 12px;
+	padding: 3px 2px;
+}
+[data-slot="scroll-area-thumb"] {
+	background: var(--scrollbar-thumb-color);
+	border-radius: 6px;
+}
+[data-slot="scroll-area-thumb"]:hover {
+	background: var(--scrollbar-thumb-hover);
+}
+/* phones: the system's overlay bars (no track), as the desk does on touch screens */
+@media (pointer: coarse) {
+	* {
+		scrollbar-width: none;
+	}
+	*::-webkit-scrollbar {
+		display: none;
+	}
+}

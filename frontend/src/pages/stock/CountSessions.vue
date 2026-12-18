@@ -4,7 +4,7 @@
 	<PageTop title="Stock count" subtitle="Counts open for counting" back="/" />
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="loading" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="loading" />
 		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			No count is open. A manager starts one in the desk.
 			<div class="mt-2"><a href="/app/rx-stock-count-session/new" class="font-medium text-ink-gray-7 underline">Start a count in the desk</a></div>
@@ -26,6 +26,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { onMounted, ref } from "vue";
 import { Badge } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";

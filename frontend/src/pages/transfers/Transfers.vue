@@ -26,7 +26,7 @@
 			</button>
 		</div>
 
-		<div v-if="loading && !o" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="loading && !o" />
 		<template v-else-if="o">
 			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 				{{ empty[tab] }}
@@ -65,6 +65,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

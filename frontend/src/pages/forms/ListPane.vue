@@ -18,7 +18,7 @@
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mx-4 mb-2" />
 		<div class="flex-1 px-4 pb-4" :class="{ 'sm:px-5': !compact }">
-			<div v-if="loading && !rows.length" class="py-2 text-sm text-ink-gray-5">Loading…</div>
+			<RxLoader v-if="loading && !rows.length" compact />
 			<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-2 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing yet.</div>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-base">
 				<li v-for="r in rows" :key="r.name">
@@ -38,7 +38,7 @@
 				</li>
 			</ul>
 			<div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-				<Button v-if="more" variant="ghost" size="sm" :loading="loading" @click="next">Load more</Button>
+				<Button v-if="more" variant="ghost" size="sm" icon-left="lucide-chevrons-down" :loading="loading" @click="next">Load more</Button>
 				<span v-else />
 				<a v-if="deskList" :href="deskList" class="text-ink-gray-6 hover:text-ink-gray-9">Filters, export: the list in the desk →</a>
 			</div>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, ref, watch } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";

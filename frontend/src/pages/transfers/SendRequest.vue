@@ -7,7 +7,7 @@
 	</PageTop>
 	<div class="max-w-3xl px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div v-if="!r && !error" class="text-sm text-ink-gray-5">Loading…</div>
+		<RxLoader v-if="!r && !error" />
 
 		<SentDone v-if="done" :done="done" :to="r?.to_label" />
 
@@ -38,9 +38,7 @@
 				<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
 			</article>
 
-			<label v-if="r.rider && r.through_transit" class="mt-3 flex items-center gap-2 text-sm text-ink-gray-8">
-				<input v-model="rider" type="checkbox" class="size-4" /> A rider takes it (makes a delivery)
-			</label>
+			<Checkbox v-if="r.rider && r.through_transit" v-model="rider" size="md" class="mt-3" label="A rider takes it (makes a delivery)" />
 			<a :href="`/app/material-request/${encodeURIComponent(r.name)}`" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ r.name }} in the desk →</a>
 		</template>
 	</div>
@@ -48,9 +46,10 @@
 </template>
 
 <script setup>
+import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
-import { toast } from "frappe-ui";
+import { Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";

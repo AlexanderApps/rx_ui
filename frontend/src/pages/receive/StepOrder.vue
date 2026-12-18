@@ -20,7 +20,7 @@
 			</li>
 		</ul>
 		<div v-if="r.s.ctx.orders_required" class="text-xs text-ink-gray-5">Deliveries are received against an order here.</div>
-		<Button v-else variant="outline" size="md" class="w-full" @click="r.withoutOrder()">Receive without an order</Button>
+		<Button v-else variant="outline" size="md" class="w-full" icon-left="lucide-package-open" @click="r.withoutOrder()">Receive without an order</Button>
 	</section>
 </template>
 
