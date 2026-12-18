@@ -17,11 +17,17 @@
 					:key="a.key"
 					:label="a.label"
 					:icon="icon(a.icon)"
-					:route="'/' + a.key"
-					:active="route.path === '/' + a.key || route.path.startsWith('/' + a.key + '/')"
+					:route="a.url ? undefined : '/' + a.key"
+					:href="a.url || undefined"
+					:target="a.new_tab ? '_blank' : undefined"
+					:rel="a.new_tab ? 'noopener' : undefined"
+					:active="!a.url && (route.path === '/' + a.key || route.path.startsWith('/' + a.key + '/'))"
 				>
 					<template v-if="b?.badges?.[a.key]" #suffix>
 						<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.badges[a.key] }}</span>
+					</template>
+					<template v-else-if="a.new_tab" #suffix>
+						<span class="lucide-external-link size-4 text-ink-gray-4" aria-hidden="true" />
 					</template>
 				</SidebarItem>
 			</template>

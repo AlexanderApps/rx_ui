@@ -54,6 +54,7 @@ ACTIONS = [
 		"section": "Stock",
 		"check": "rx_ui.api.transfers.can_use",
 		"badge": "rx_ui.api.boot.transfer_badge",
+		"tone": "orange",
 	},
 	{
 		"key": "lookup",
@@ -71,6 +72,7 @@ ACTIONS = [
 		"section": "Stock",
 		"check": "rx_ui.api.stock.can_count",
 		"badge": "rx_ui.api.boot.count_badge",
+		"tone": "blue",
 	},
 	{
 		"key": "write-off",
@@ -80,8 +82,68 @@ ACTIONS = [
 		"section": "Stock",
 		"check": "rx_ui.api.stock.can_write_off",
 		"badge": "rx_ui.api.boot.expired_badge",
+		"tone": "red",
 	},
 ]
+
+
+# Rx Home tiles shown here too, as links (they open where Rx Home opens them). Rx Home
+# decides who sees each (roles, apps, Rx Setup Settings), so this list only picks which.
+# Add a tile's key to bring it over; a description and section here are optional.
+LINKS = {
+	"pos": {"description": "Sell at the till (opens in a new tab)"},
+	"rxlabel": {"description": "Print dispensing labels (opens in a new tab)"},
+}
+
+
+def _href(t: dict) -> str | None:
+	"""Where an Rx Home tile goes, by its kind."""
+	from urllib.parse import quote
+
+	kind, target = t.get("kind"), t.get("target") or ""
+	slug = lambda dt: quote(frappe.scrub(dt).replace("_", "-"))  # noqa: E731
+	if kind == "url":
+		return target
+	if kind == "route":
+		return f"/app/{target}"
+	if kind == "new":
+		return f"/app/{slug(target)}/new"
+	if kind == "list":
+		return f"/app/{slug(target)}"
+	if kind == "report":
+		return f"/app/query-report/{quote(target)}"
+	return None
+
+
+def links(user: str | None = None) -> list[dict]:
+	"""LINKS that Rx Home shows this person, in Rx Home's order."""
+	if "rx_setup" not in frappe.get_installed_apps():
+		return []
+	try:
+		from rx_setup.home.page import visible
+
+		tiles = visible(user or frappe.session.user)
+	except Exception:  # noqa: BLE001 -- links are extras, never stop the app loading
+		frappe.log_error(title="Rx UI: Rx Home links")
+		return []
+	out = []
+	for t in tiles:
+		extra = LINKS.get(t["key"])
+		href = _href(t) if extra is not None else None
+		if not href:
+			continue
+		out.append(
+			{
+				"key": f"link/{t['key']}",
+				"label": _(t["label"]),
+				"description": _(extra.get("description") or ""),
+				"icon": t.get("icon"),
+				"section": extra.get("section") or t["section"],
+				"url": href,
+				"new_tab": bool(t.get("new_tab")),
+			}
+		)
+	return out
 
 
 def _allowed(action: dict, user: str | None = None) -> bool:
@@ -96,8 +158,9 @@ def actions(user: str | None = None) -> list[dict]:
 	"""The hand-built screens, then the simple forms (rx_ui.forms), each if allowed."""
 	from rx_ui.forms import REGISTRY
 
-	out = [
-		{k: a[k] for k in ("key", "icon", "section")} | {"label": _(a["label"]), "description": _(a["description"])}
+	out = links(user) + [
+		{k: a[k] for k in ("key", "icon", "section")}
+		| {"label": _(a["label"]), "description": _(a["description"]), "tone": a.get("tone")}
 		for a in ACTIONS
 		if _allowed(a, user)
 	]
@@ -125,7 +188,7 @@ def boot() -> dict:
 		or frappe.db.get_single_value("Global Defaults", "default_currency"),
 		"theme": theme(),
 		"actions": actions(user),
-		"sections": ["Sell", "Buy", "Stock", "Accounts"],
+		"sections": ["Sell", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order
 		"branch": _branch(),
 		"drafts": _drafts(),
 		"badges": badges(user),

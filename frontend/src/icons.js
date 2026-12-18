@@ -12,6 +12,8 @@ export const ICONS = {
 	"archive-x": "lucide-archive-x",
 	scan: "lucide-scan-barcode",
 	users: "lucide-users",
+	"shopping-cart": "lucide-shopping-cart",
+	tag: "lucide-tag",
 	"hand-coins": "lucide-hand-coins",
 	banknote: "lucide-banknote",
 	drafts: "lucide-file-pen",

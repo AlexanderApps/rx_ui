@@ -46,6 +46,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Return to a customer's account (credit note; cash refunds stay at the till) | `/rx/return/<sale>` | `rx_ui.api.returns` |
 | Receive payment: a customer pays what they owe, oldest invoices first | `/rx/pay-in` | `rx_ui.api.payments` |
 | Pay a supplier: their open invoices, oldest due first | `/rx/pay-out` | `rx_ui.api.payments` |
+| Links to Rx Home tiles (Open POS, Print label: whoever Rx Home shows them to) | Home, sidebar | `rx_ui.api.boot.LINKS` |
 | Item lookup / price check (the phones' Scan tab) | `/rx/lookup` | `rx_ui.api.stock` |
 | Stock count (the counter's sheet of an open count) | `/rx/count` | `rx_stock.api` |
 | Write off expired / damaged stock | `/rx/write-off` | `rx_ui.api.stock` (rx_stock's Expired / Damaged entries) |
