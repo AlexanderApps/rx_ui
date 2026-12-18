@@ -11,6 +11,10 @@ below 1280px. From 1280px a simple form shows its list and the open document sid
 side. Each form's typed state lives in `src/stores/` (not the page), so a change of
 frame or pane keeps it; leaving with unsaved changes asks Save draft / Leave / Stay.
 
+**Theme.** Light, dark or system, the same setting as the desk's (User → Desk Theme,
+which the POS follows too): read at page load (set on `<html>` before the first
+paint), saved back to the desk when changed here (sidebar menu → Theme; Me on phones).
+
 Two kinds of screen, both thin: the document is always built on the server with
 ERPNext's own functions, so permissions, validation and the other apps' hooks apply.
 

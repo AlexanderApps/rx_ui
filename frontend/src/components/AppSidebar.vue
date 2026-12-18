@@ -41,6 +41,16 @@ import { bootNow, logout } from "@/boot";
 import { ICONS, icon } from "@/icons";
 import { isWide } from "@/screen";
 import { groupActions } from "@/sections";
+import { THEMES, setTheme, theme } from "@/theme";
+import { toast } from "frappe-ui";
+
+async function pick(v) {
+	try {
+		await setTheme(v);
+	} catch (e) {
+		toast.error(e.message);
+	}
+}
 
 const route = useRoute();
 const b = computed(() => bootNow());
@@ -50,6 +60,11 @@ const collapsed = ref(!isWide.value);
 watch(isWide, (w) => (collapsed.value = !w));
 
 const menu = computed(() => [
+	{
+		label: "Theme",
+		icon: "lucide-sun-moon",
+		submenu: THEMES.map((t) => ({ label: t.label, icon: t.icon, selected: theme.value === t.value, onClick: () => pick(t.value) })),
+	},
 	{ label: "Rx Home", icon: "lucide-layout-grid", onClick: () => (window.location.href = b.value?.home || "/app") },
 	...(b.value?.desk ? [{ label: "Desk", icon: "lucide-external-link", onClick: () => (window.location.href = "/app") }] : []),
 	{ label: "Log out", icon: "lucide-log-out", onClick: logout },

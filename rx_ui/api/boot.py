@@ -62,6 +62,7 @@ def boot() -> dict:
 		or frappe.db.get_single_value("Global Defaults", "default_company"),
 		"currency": frappe.defaults.get_user_default("Currency")
 		or frappe.db.get_single_value("Global Defaults", "default_currency"),
+		"theme": theme(),
 		"actions": actions(user),
 		"sections": ["Sell", "Buy", "Stock", "Accounts"],
 		"branch": _branch(),
@@ -69,6 +70,29 @@ def boot() -> dict:
 		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
+
+
+# the desk's theme (User → Desk Theme) and frappe-ui's names for the same three choices
+THEMES = {"Light": "light", "Dark": "dark", "Automatic": "system"}
+
+
+def theme(user: str | None = None) -> str:
+	"""light, dark or system: the person's desk theme, so /rx, the desk and the POS
+	(rx_setup.pos_ui.user_theme) look the same."""
+	value = frappe.db.get_value("User", user or frappe.session.user, "desk_theme")
+	return THEMES.get(value, "light")
+
+
+@frappe.whitelist(methods=["POST"])
+def set_theme(theme: str) -> str:
+	"""Save the theme chosen in /rx as the desk theme (light / dark / system)."""
+	desk = {v: k for k, v in THEMES.items()}.get(theme)
+	if not desk:
+		frappe.throw(frappe._("Unknown theme: {0}").format(theme))
+	from frappe.core.doctype.user.user import switch_theme
+
+	switch_theme(desk)
+	return theme
 
 
 def _branch() -> str | None:

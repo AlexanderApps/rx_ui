@@ -13,6 +13,10 @@ body,
 body {
 	@apply bg-surface-gray-1 text-ink-gray-8 antialiased;
 }
+/* native controls (date pickers, selects, scrollbars) follow the theme too */
+[data-theme="dark"] {
+	color-scheme: dark;
+}
 input[type="number"]::-webkit-inner-spin-button {
 	-webkit-appearance: none;
 }
