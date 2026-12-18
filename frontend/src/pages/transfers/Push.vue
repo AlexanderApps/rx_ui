@@ -4,7 +4,7 @@
 	<PageTop title="Send stock" subtitle="To another branch, without a request" back="/transfers?tab=sent">
 		<template v-if="ctx && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
 	</PageTop>
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!ctx && !error" />
 		<SentDone v-if="done" :done="done" :to="toLabel" />

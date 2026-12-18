@@ -9,7 +9,7 @@
 		</template>
 	</PageTop>
 
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div v-if="mode === 'pane'" class="mb-3 flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				<div class="truncate text-base font-semibold text-ink-gray-9">{{ heading }}</div>

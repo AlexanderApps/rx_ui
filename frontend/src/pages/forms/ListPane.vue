@@ -1,6 +1,7 @@
 <!-- A simple form's documents: search, Draft / Submitted, rows that open the document. -->
 <template>
-	<div class="flex h-full flex-col">
+	<!-- on its own (no document beside it): centred, as wide as the other pages -->
+	<div class="flex h-full flex-col" :class="{ 'mx-auto w-full max-w-[1000px]': !compact }">
 		<div class="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2" :class="{ 'sm:px-5': !compact }">
 			<div class="flex h-9 min-w-0 flex-1 basis-40 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
 				<span class="lucide-search size-4 text-ink-gray-5" />

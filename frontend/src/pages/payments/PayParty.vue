@@ -2,7 +2,7 @@
      invoices it settles (all of them, oldest due first, unless some are unticked). What
      doesn't fit stays on the account. -->
 <template>
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<template v-if="!ctx || !p"><RxLoader v-if="!error" /></template>
 

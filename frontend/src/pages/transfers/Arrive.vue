@@ -10,7 +10,7 @@
 			<Button variant="solid" size="sm" icon-left="lucide-package-check" :loading="busy" :disabled="!ok" @click="receive">Receive</Button>
 		</template>
 	</PageTop>
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!a && !error" />
 

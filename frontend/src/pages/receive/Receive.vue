@@ -2,7 +2,7 @@
 	<PageTop :title="title" :subtitle="subtitle" back="/" :on-back="onBack">
 		<template v-if="r.s.step === 'lines'" #actions><LinesFooter :r="r" compact /></template>
 	</PageTop>
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<RxLoader v-if="!r.s.ctx && r.s.loading" />
 		<ErrorNote v-if="r.s.error" :text="r.s.error" class="mb-4" />
 		<template v-if="r.s.ctx">

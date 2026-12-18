@@ -1,7 +1,7 @@
 <!-- Search by name, ID or phone; recently changed customers before anything is typed.
      The search box is kept between visits (going back to the list finds the same people). -->
 <template>
-	<div :class="compact ? 'p-3' : 'px-4 py-4 sm:px-5'">
+	<div :class="compact ? 'p-3' : 'mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5'">
 		<label class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
 			<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
 			<input

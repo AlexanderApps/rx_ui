@@ -1,6 +1,6 @@
 <template>
 	<PageTop :title="greeting" :subtitle="b?.company" />
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div v-if="isMobile" class="mb-4 text-sm text-ink-gray-5">{{ b?.company }}</div>
 		<div v-if="b && !b.actions.length" class="rounded-6 border border-outline-gray-2 bg-surface-base p-5 text-sm text-ink-gray-6">
 			Nothing here for you yet. Use the desk for now.

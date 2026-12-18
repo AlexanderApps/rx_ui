@@ -2,7 +2,7 @@
      expiry, its shelf, and which branches have it (to ask them). The phones' Scan tab. -->
 <template>
 	<PageTop title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="isMobile ? undefined : '/'" />
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScanBox ref="scanBox" autofocus @scan="scan" @search="search" />
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
 		<div v-if="busy" class="mt-3 text-sm text-ink-gray-5">Looking…</div>

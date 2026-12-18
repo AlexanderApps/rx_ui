@@ -11,7 +11,7 @@
 			<Button variant="ghost" size="md" icon="lucide-list-todo" :label="showLeft ? 'My count' : 'Not counted yet'" @click="showLeft = !showLeft" />
 		</template>
 	</PageTop>
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!s && !error" />
 		<template v-if="s">

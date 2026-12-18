@@ -1,7 +1,7 @@
 <!-- A customer's card: contact, what they owe or have in credit, medication and the last
      health check (Rx Care), and recent sales with a return to the account from each. -->
 <template>
-	<div class="@container max-w-[1440px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" />
 		<RxLoader v-else-if="!c" />
 		<template v-else>
