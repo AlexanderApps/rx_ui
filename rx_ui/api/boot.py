@@ -194,6 +194,7 @@ def boot() -> dict:
 		"branches": _branch_choices(),
 		"pins": _pins(user, acts),
 		"todo": _todo_count(),
+		"chat": _chat(user),
 		"drafts": _drafts(),
 		"badges": badges(user),
 		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
@@ -274,6 +275,20 @@ def _pins(user: str, acts: list[dict]) -> list[str]:
 	from rx_ui.api.nav import pins
 
 	return pins([a["key"] for a in acts], user)
+
+
+def _chat(user: str) -> str | None:
+	"""Rx Home's Chat button (rx_setup.home.page.chat_url): Raven, at the person's branch
+	channel, when Raven is installed, Chat is on in Rx Setup Settings and they may use it."""
+	if "rx_setup" not in frappe.get_installed_apps():
+		return None
+	try:
+		from rx_setup.home.page import chat_url
+
+		return chat_url(user)
+	except Exception:  # noqa: BLE001 -- the button is an extra
+		frappe.log_error(title="Rx UI: chat link")
+		return None
 
 
 def _todo_count() -> int:
