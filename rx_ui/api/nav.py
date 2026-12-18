@@ -177,3 +177,36 @@ def todo() -> dict:
 	except Exception:  # noqa: BLE001 -- Rx Home's badges are extras here
 		frappe.log_error(title="Rx UI: Rx Home badges for To do")
 	return {"items": items, "count": sum(i["count"] for i in items)}
+
+
+# ---- search -------------------------------------------------------------------------------------
+@frappe.whitelist()
+def rx_home() -> list[dict]:
+	"""Rx Home's tiles this person sees, for search: what rx_ui doesn't already have. A tile
+	rx_ui took over (it points at /rx/...) and the ones brought over as links are left out:
+	search finds those among the actions."""
+	if "rx_setup" not in frappe.get_installed_apps():
+		return []
+	from rx_setup.home.page import visible
+
+	from rx_ui.api.boot import LINKS, _href
+
+	out = []
+	for t in visible(frappe.session.user):
+		if t["key"] in LINKS:
+			continue
+		href = _href(t)
+		if not href or href.startswith("/rx/"):
+			continue
+		out.append(
+			{
+				"key": f"home/{t['key']}",
+				"label": _(t["label"]),
+				"section": t.get("section"),
+				"icon": t.get("icon"),
+				"url": href,
+				"new_tab": bool(t.get("new_tab")),
+				"desk": not t.get("new_tab"),
+			}
+		)
+	return out

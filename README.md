@@ -74,6 +74,10 @@ Home). Staff with more than one branch choose the one they're **working at** in 
 menu: rx_ui's defaults (warehouse, cost center, company) follow it; what they may see
 doesn't change. `rx_ui.api.nav`.
 
+**Find an action** (top of the sidebar, Ctrl K / ⌘K anywhere; the phone's + sheet too):
+type to find any action, rx_ui's screens and the rest of Rx Home's tiles (those open in
+the desk, `rx_ui.api.nav.rx_home`). Arrow keys move, Enter opens.
+
 ## Phones
 
 Tabs: Home, Scan (item lookup), **+** (a sheet: the person's pinned actions, a box to find

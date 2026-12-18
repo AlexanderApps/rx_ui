@@ -1,5 +1,6 @@
 <!-- The desktop sidebar: where people go back to, not every action (that's Home).
        header   RxPharm · the branch they're working at (switch it in the menu)
+       Find an action (Ctrl K): search rx_ui's screens and Rx Home's tiles
        Home, To do (work waiting, one count), Drafts
        Pinned   their daily actions (pin from a Home tile; defaults by what they do)
        Sell / Buy / Stock / Accounts   everything else, folded (open/closed remembered)
@@ -10,6 +11,11 @@
 	<Sidebar v-model:collapsed="collapsed" width="15rem">
 		<SidebarHeader title="RxPharm" :subtitle="b?.branch || b?.company" :menu-items="menu" />
 		<div class="flex-1 overflow-y-auto px-2 pb-2">
+			<SidebarItem label="Find an action" icon="lucide-search" @click="searchOpen = true">
+				<template #suffix>
+					<kbd class="rounded-4 border border-outline-gray-2 px-1 text-[11px] text-ink-gray-5">{{ mac ? "⌘K" : "Ctrl K" }}</kbd>
+				</template>
+			</SidebarItem>
 			<SidebarItem label="Home" :icon="ICONS.house" :route="{ name: 'home' }" :active="route.name === 'home'" />
 			<SidebarItem label="To do" icon="lucide-list-todo" :route="{ name: 'todo' }" :active="route.name === 'todo'">
 				<template v-if="b?.todo" #suffix>
@@ -71,10 +77,12 @@ import { Avatar, Sidebar, SidebarCollapseToggle, SidebarHeader, SidebarItem, Sid
 import { bootNow, logout, resetPins, setBranch } from "@/boot";
 import { ICONS, icon } from "@/icons";
 import { isWide } from "@/screen";
+import { searchOpen } from "@/search";
 import { groupActions } from "@/sections";
 import { THEMES, setTheme, theme } from "@/theme";
 
 const route = useRoute();
+const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const b = computed(() => bootNow());
 const all = computed(() => b.value?.actions || []);
 const byKey = computed(() => Object.fromEntries(all.value.map((a) => [a.key, a])));

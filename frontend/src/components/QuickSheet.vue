@@ -1,6 +1,7 @@
 <!-- The phone's + : a sheet to start something. The person's pinned actions as tiles (in
-     their section's colour), a box to find any other action by name, and the way to the
-     full list (Home). Picking one closes the sheet and opens it. -->
+     their section's colour), a box to find any action by name (rx_ui's and Rx Home's,
+     search.js), and the way to the full list (Home). Picking one closes the sheet and
+     opens it. -->
 <template>
 	<BottomSheet v-model:open="open" title="Start">
 		<div class="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -39,9 +40,9 @@
 							<span class="rx-home-icon size-8 shrink-0 grid place-items-center rounded-4"><span :class="[icon(a.icon), 'size-4']" /></span>
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-sm text-ink-gray-9">{{ a.label }}</span>
-								<span class="block truncate text-xs text-ink-gray-5">{{ a.section }}</span>
+								<span class="block truncate text-xs text-ink-gray-5">{{ [a.section, a.desk ? "In the desk" : null].filter(Boolean).join(" · ") }}</span>
 							</span>
-							<span v-if="a.new_tab" class="lucide-external-link size-4 text-ink-gray-4" aria-hidden="true" />
+							<span v-if="a.url" class="lucide-external-link size-4 text-ink-gray-4" aria-hidden="true" />
 						</button>
 					</li>
 				</ul>
@@ -57,31 +58,22 @@ import { useRouter } from "vue-router";
 import { BottomSheet } from "frappe-ui";
 import { bootNow } from "@/boot";
 import { icon } from "@/icons";
+import { loadRxHome, openAction, search } from "@/search";
 
 const open = defineModel("open", { type: Boolean, default: false });
 const router = useRouter();
 const txt = ref("");
-watch(open, (o) => !o && (txt.value = ""));
+watch(open, (o) => (o ? loadRxHome() : (txt.value = "")));
 
 const b = computed(() => bootNow());
 const all = computed(() => b.value?.actions || []);
 const pinned = computed(() => (b.value?.pins || []).map((k) => all.value.find((a) => a.key === k)).filter(Boolean));
-// every word typed must appear in the name, the description or the area
-const found = computed(() => {
-	const words = txt.value.toLowerCase().split(/\s+/).filter(Boolean);
-	return all.value.filter((a) => {
-		const hay = `${a.label} ${a.description || ""} ${a.section || ""}`.toLowerCase();
-		return words.every((w) => hay.includes(w));
-	});
-});
+// rx_ui's screens and the rest of Rx Home's tiles (search.js)
+const found = computed(() => search(txt.value));
 
 function go(a) {
 	open.value = false;
-	if (a.url) {
-		if (a.new_tab) window.open(a.url, "_blank", "noopener");
-		else window.location.href = a.url;
-		return;
-	}
-	router.push("/" + a.key);
+	if (a.key === "") router.push("/");
+	else openAction(a, router);
 }
 </script>
