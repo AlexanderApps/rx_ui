@@ -153,7 +153,8 @@ def _view(d, doc) -> dict:
 		"totals": d.totals(doc),
 		"complex": why,
 		"can_edit": can_write and not why,
-		"can_submit": doc.docstatus == 0 and bool(frappe.has_permission(d.doctype, "submit", doc=doc)) and not why,
+		"can_submit": doc.docstatus == 0 and d.can_submit(doc) and not why,
+		"state": doc.get("workflow_state") if doc.meta.has_field("workflow_state") else None,
 		"desk_url": f"/app/{slug}/{frappe.utils.quote(doc.name)}",
 		"print_url": f"/printview?{q}&trigger_print=1",
 		"pdf_url": f"/api/method/frappe.utils.print_format.download_pdf?{q}",
@@ -194,7 +195,7 @@ def save(key: str, data, name: str | None = None, submit: int = 0) -> dict:
 	doc = _build(d, _json(data), name)
 	doc.save() if not doc.is_new() else doc.insert()
 	if cint(submit):
-		doc.submit()
+		d.submit(doc)
 	return _view(d, doc)
 
 

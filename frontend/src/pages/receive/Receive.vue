@@ -18,7 +18,7 @@
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
@@ -31,8 +31,22 @@ import StepSupplier from "./StepSupplier.vue";
 
 const r = receiveState(); // kept outside the page: survives a change of frame
 const router = useRouter();
-onMounted(() => {
-	if (!r.s.ctx) r.load();
+const route = useRoute();
+// /receive?supplier=…&order=… (Purchase orders → Receive): straight to that order's lines,
+// unless a delivery is already being received here (that work is kept)
+onMounted(async () => {
+	if (!r.s.ctx) await r.load();
+	const { supplier, order, supplier_name } = route.query;
+	if (supplier && order) {
+		if (r.s.step === "supplier" || r.s.step === "done" || r.s.order?.name === order) {
+			if (r.s.step === "done") r.again?.();
+			if (r.s.order?.name !== order) {
+				await r.pickSupplier({ name: String(supplier), supplier_name: String(supplier_name || supplier) });
+				await r.pickOrder({ name: String(order) });
+			}
+		}
+		router.replace({ query: {} });
+	}
 });
 
 const STEPS = { supplier: 1, order: 2, lines: 3 };

@@ -105,6 +105,7 @@ class Definition:
 	submit_label: str = "Submit"
 	new_label: str = "New"
 	skip_extras: tuple = ()  # Quick View fields this form never offers
+	listed: bool = True  # an action of its own (boot); False when another screen leads to it
 
 	# ---- what the screen shows -----------------------------------------------------------
 	def fields(self) -> list[Field]:
@@ -175,11 +176,22 @@ class Definition:
 			"list_fields": [{"fieldname": f, "label": _(l), "type": t} for f, l, t in self.list_fields],
 			"submit_label": _(self.submit_label),
 			"new_label": _(self.new_label),
-			"can_submit": bool(frappe.has_permission(self.doctype, "submit")),
+			"can_submit": self.can_submit_new(),
 			"desk_new_url": f"/app/{slug}/new",
 			"desk_list_url": f"/app/{slug}",
 			"context": self.context(),
 		}
+
+	# ---- submitting ------------------------------------------------------------------------------------
+	def can_submit_new(self) -> bool:
+		return bool(frappe.has_permission(self.doctype, "submit"))
+
+	def can_submit(self, doc) -> bool:
+		return bool(frappe.has_permission(self.doctype, "submit", doc=doc))
+
+	def submit(self, doc) -> None:
+		"""The submit button (a definition may go through a workflow instead)."""
+		doc.submit()
 
 	# ---- reading a document ---------------------------------------------------------------------
 	def values_of(self, doc) -> dict:

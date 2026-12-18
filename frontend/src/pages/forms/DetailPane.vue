@@ -138,7 +138,7 @@ const heading = computed(() => (view.value ? view.value.title || view.value.name
 const sub = computed(() => {
 	if (!f.s.def) return "";
 	if (!view.value) return f.s.def.label;
-	const st = view.value.docstatus === 0 ? "Draft" : view.value.docstatus === 2 ? "Cancelled" : view.value.status;
+	const st = view.value.docstatus === 0 ? view.value.state || "Draft" : view.value.docstatus === 2 ? "Cancelled" : view.value.status;
 	return `${f.s.def.label} · ${view.value.name} · ${st}`;
 });
 

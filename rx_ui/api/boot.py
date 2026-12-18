@@ -20,6 +20,20 @@ ACTIONS = [
 		"home": {"key": "todays_sales", "section": "Sell", "label": "Today's sales", "order": 30},
 	},
 	{
+		"key": "purchase-orders",
+		"label": "Purchase orders",
+		"description": "What to order, new orders, and orders on their way",
+		"icon": "file-plus",
+		"section": "Buy",
+		"check": "rx_ui.api.purchasing.can_use",
+		"badge": "rx_ui.api.purchasing.badge",
+		"tone": "red",
+		"home": [
+			{"key": "new_purchase_order", "section": "Buy", "label": "New purchase order", "order": 32, "query": "?new=1"},
+			{"key": "orders_to_receive", "section": "Buy", "label": "Orders to receive", "order": 34, "query": "?tab=orders"},
+		],
+	},
+	{
 		"key": "deliveries",
 		"label": "Deliveries",
 		"description": "Send orders out with a courier, record what happened",
@@ -233,6 +247,8 @@ def actions(user: str | None = None) -> list[dict]:
 		if _allowed(a, user)
 	]
 	for d in REGISTRY.values():
+		if not d.listed:
+			continue
 		try:
 			ok = d.can_use(user)
 		except Exception:  # noqa: BLE001
@@ -240,6 +256,23 @@ def actions(user: str | None = None) -> list[dict]:
 			ok = False
 		if ok:
 			out.append({"key": f"f/{d.key}", "icon": d.icon, "section": d.section, "label": _(d.label), "description": _(d.description)})
+	return out
+
+
+def _hidden_forms(user: str) -> list[str]:
+	"""Simple forms with no action of their own (another screen leads to them) this person
+	may open."""
+	from rx_ui.forms import REGISTRY
+
+	out = []
+	for d in REGISTRY.values():
+		if d.listed:
+			continue
+		try:
+			if d.can_use(user):
+				out.append(d.key)
+		except Exception:  # noqa: BLE001
+			frappe.log_error(title=f"Rx UI: check for form {d.key}")
 	return out
 
 
@@ -257,6 +290,7 @@ def boot() -> dict:
 		or frappe.db.get_single_value("Global Defaults", "default_currency"),
 		"theme": theme(),
 		"actions": acts,
+		"forms": _hidden_forms(user),
 		"sections": ["Sell", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order
 		"branch": _branch(),
 		"branches": _branch_choices(),

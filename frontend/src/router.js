@@ -20,6 +20,7 @@ const routes = [
 	{ path: "/stock-health", name: "stock-health", component: () => import("./pages/stock/Health.vue"), meta: { action: "stock-health" } },
 	{ path: "/write-off", name: "write-off", component: () => import("./pages/stock/WriteOff.vue"), meta: { action: "write-off" } },
 	{ path: "/sales", name: "sales", component: () => import("./pages/sales/Sales.vue"), meta: { action: "sales" } },
+	{ path: "/purchase-orders", name: "purchase-orders", component: () => import("./pages/purchasing/PurchaseOrders.vue"), meta: { action: "purchase-orders" } },
 	{ path: "/deliveries", name: "deliveries", component: () => import("./pages/deliveries/Deliveries.vue"), meta: { action: "deliveries" } },
 	{ path: "/refills", name: "refills", component: () => import("./pages/care/Refills.vue"), meta: { action: "refills" } },
 	{ path: "/vitals", name: "vitals", component: () => import("./pages/care/Vitals.vue"), meta: { action: "vitals" } },
@@ -45,6 +46,7 @@ router.beforeEach(async (to) => {
 	const action = to.meta.form ? `f/${to.params.key}` : to.meta.action;
 	if (!action) return true;
 	const b = await boot();
+	if (to.meta.form && (b.forms || []).includes(to.params.key)) return true; // reached from another screen
 	return b.actions.some((a) => a.key === action) ? true : { name: "home" };
 });
 
