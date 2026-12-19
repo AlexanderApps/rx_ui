@@ -182,6 +182,14 @@ ACTIONS = [
 		"check": "rx_ui.api.shelves.can_use",
 	},
 	{
+		"key": "branches",
+		"label": "Branches",
+		"description": "Shops, stores and their tills",
+		"icon": "store",
+		"section": "Manage",
+		"check": "rx_ui.api.branches.can_use",
+	},
+	{
 		"key": "staff",
 		"label": "Staff",
 		"description": "Who works here: roles, branches, sign-in",

@@ -26,6 +26,7 @@ export const ICONS = {
 	package: "lucide-package",
 	"package-open": "lucide-package-open",
 	"layout-grid": "lucide-layout-grid",
+	store: "lucide-store",
 	// Rx Home's tiles with a count (they show in To do)
 	pill: "lucide-pill",
 	"badge-check": "lucide-badge-check",
