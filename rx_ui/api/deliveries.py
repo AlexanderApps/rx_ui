@@ -7,7 +7,7 @@
   Out             by trip: each stop recorded Delivered (who received it, what was
                   collected) or Not delivered (why), for couriers without the driver page.
   Not delivered   Try again (back to waiting) or Returned (a draft return of the sale).
-  Delivered today and the cash couriers hold (cash-up stays in the desk).
+  Delivered today and what couriers hold: each opens their cash-up (rx_ui.api.cashup).
 
 Only the person's branches' deliveries (sent from their warehouses). rx_delivery's own
 functions do the work and check the permissions; this module picks and shapes.
@@ -130,7 +130,7 @@ def board() -> dict:
 		for r in frappe.db.sql(
 			"""select courier, count(*) n, sum(case when collected_method in ('Cash','MoMo') then collected_amount else 0 end) amount
 			from `tabRx Delivery` where status = 'Delivered' and ifnull(courier, '') != '' and ifnull(cashup, '') = ''
-			and warehouse in %(whs)s group by courier having amount > 0 order by amount desc""",
+			and warehouse in %(whs)s group by courier order by amount desc""",
 			{"whs": tuple(_mine()) or ("",)},
 			as_dict=True,
 		):

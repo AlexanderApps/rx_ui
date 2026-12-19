@@ -30,6 +30,7 @@ const routes = [
 	{ path: "/customers", name: "customers", component: () => import("./pages/customers/Customers.vue"), meta: { action: "customers", split: true, view: "customers" } },
 	{ path: "/customers/:name", name: "customer", component: () => import("./pages/customers/Customers.vue"), meta: { action: "customers", split: true, view: "customers" } },
 	{ path: "/return/:invoice", name: "return", component: () => import("./pages/customers/Return.vue"), meta: { action: "customers" } },
+	{ path: "/deliveries/cash-up/:courier", name: "cash-up", component: () => import("./pages/deliveries/CashUp.vue"), props: true, meta: { action: "deliveries" } },
 	{ path: "/advice", name: "advice", component: () => import("./pages/stock/Advice.vue"), meta: { action: "advice" } },
 	{ path: "/shifts", name: "shifts", component: () => import("./pages/manage/Shifts.vue"), meta: { action: "shifts" } },
 	{ path: "/shifts/:name", name: "closing", component: () => import("./pages/manage/Closing.vue"), props: true, meta: { action: "shifts" } },

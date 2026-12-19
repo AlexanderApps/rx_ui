@@ -1,8 +1,8 @@
 <!-- /deliveries: rx_delivery's dispatch made simple (rx_ui.api.deliveries), for the person's
      branches. Waiting (by zone: pack, check controlled ones, tick, pick a courier, Send out),
      Out (by trip: record each stop delivered / not delivered), Not delivered (try again /
-     returned), Delivered today, and the cash couriers hold. The dispatch board, trips and
-     cash-up stay in the desk for the rest. -->
+     returned), Delivered today, and what couriers hold (each opens their cash-up). The
+     dispatch board and trips in full stay in the desk. -->
 <template>
 	<PageTop title="Deliveries" :subtitle="subtitle" back="/">
 		<template #actions>
@@ -31,9 +31,9 @@
 
 			<!-- the cash couriers hold -->
 			<div v-if="b.held.length && tab !== 'waiting'" class="mb-3 flex flex-wrap gap-2">
-				<a v-for="h in b.held" :key="h.courier" :href="`/app/rx-courier-cash-up/new?courier=${encodeURIComponent(h.courier)}`" class="inline-flex items-center gap-1.5 rounded-full border border-outline-gray-2 bg-surface-base px-3 py-1 text-xs text-ink-gray-7 hover:border-outline-gray-3">
-					<span class="lucide-wallet size-3.5" />{{ h.courier_name }} holds {{ m(h.amount) }} · cash up
-				</a>
+				<RouterLink v-for="h in b.held" :key="h.courier" :to="`/deliveries/cash-up/${encodeURIComponent(h.courier)}`" class="inline-flex items-center gap-1.5 rounded-full border border-outline-gray-2 bg-surface-base px-3 py-1 text-xs text-ink-gray-7 hover:border-outline-gray-3">
+					<span class="lucide-wallet size-3.5" />{{ h.amount ? `${h.courier_name} holds ${m(h.amount)}` : `${h.courier_name}: ${h.count} to settle` }} · cash up
+				</RouterLink>
 			</div>
 
 			<!-- WAITING -->
