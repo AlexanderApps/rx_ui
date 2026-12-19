@@ -46,7 +46,7 @@
 						<RouterLink :to="`/customers/${encodeURIComponent(p.patient)}`" class="block truncate text-sm font-medium text-ink-gray-9 hover:underline">{{ p.patient_name }}</RouterLink>
 						<div class="truncate text-xs text-ink-gray-5">{{ [p.phone, where === "all" ? p.branch : null].filter(Boolean).join(" · ") || "No phone number" }}</div>
 					</div>
-					<Badge :theme="p.worst < 0 ? 'red' : p.worst <= 2 ? 'orange' : 'gray'" :label="due(p.worst)" />
+					<Badge :theme="p.worst < 0 ? 'red' : p.worst <= 2 ? 'amber' : 'gray'" :label="due(p.worst)" />
 				</div>
 				<ul class="mt-2 divide-y divide-outline-gray-1 border-y border-outline-gray-1">
 					<li v-for="m in p.meds" :key="m.name" class="flex items-center gap-3 px-4 py-2">

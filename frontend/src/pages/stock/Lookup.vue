@@ -60,7 +60,7 @@
 								<li v-for="b in shown(w)" :key="b.batch_no" class="flex items-center gap-3 px-4 py-2 text-sm" :class="{ 'bg-surface-gray-1': b.batch_no === it.scanned_batch }">
 									<span class="min-w-0 flex-1 truncate text-ink-gray-8">{{ b.batch_no }}<span v-if="b.batch_no === it.scanned_batch" class="text-ink-gray-5"> (scanned)</span></span>
 									<Badge v-if="b.expired" theme="red" label="Expired" />
-									<Badge v-else-if="b.soon" theme="orange" label="Expires soon" />
+									<Badge v-else-if="b.soon" theme="amber" label="Expires soon" />
 									<span class="w-28 text-right text-xs text-ink-gray-5">{{ b.expiry_date ? date(b.expiry_date) : "no expiry" }}</span>
 									<span class="w-14 text-right tabular-nums text-ink-gray-9">{{ qty(b.qty) }}</span>
 								</li>

@@ -104,10 +104,26 @@ function cell(r, f) {
 	return v;
 }
 
+// a status's colour, as the desk's lists show it: red stopped / overdue / rejected, amber
+// waiting on someone (pending, to receive, unpaid, waiting for approval), green done, gray
+// neutral (a draft, a return)
+const TONES = {
+	red: ["stopped", "cancelled", "overdue", "rejected", "expired"],
+	amber: ["pending", "pending approval", "partially ordered", "partially received", "partly paid", "unpaid", "to receive and bill", "to receive", "to bill", "to deliver", "on hold", "not started", "open"],
+	blue: ["approved", "ordered", "in transit", "issued"],
+	green: ["transferred", "received", "completed", "paid", "delivered", "closed", "manufactured", "done", "submitted"],
+	gray: ["draft", "return", "debit note issued", "credit note issued", "internal transfer"],
+};
+const toneOf = (status) => Object.keys(TONES).find((t) => TONES[t].includes(String(status || "").toLowerCase())) || "gray";
+
 function badge(r) {
 	if (r.docstatus === 2) return { theme: "red", label: "Cancelled" };
-	if (r.docstatus === 0) return { theme: "orange", label: "Draft" };
-	return { theme: "green", label: r.status && r.status !== "Submitted" ? r.status : "Done" };
+	if (r.docstatus === 0) {
+		const st = r.workflow_state && r.workflow_state !== "Draft" ? r.workflow_state : "Draft"; // e.g. waiting for approval
+		return { theme: toneOf(st), label: st };
+	}
+	const label = r.status && r.status !== "Submitted" ? r.status : "Done";
+	return { theme: toneOf(label), label };
 }
 
 watch(() => props.formKey, () => fetchRows(0), { immediate: true });

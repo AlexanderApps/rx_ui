@@ -36,7 +36,7 @@
 					<div class="min-w-0 flex-1">
 						<div class="flex items-center gap-2">
 							<span class="truncate text-sm font-medium text-ink-gray-9">{{ r.party_name }}</span>
-							<Badge v-if="data.kinds.length > 1" :theme="r.kind === 'po' ? 'orange' : 'green'" :label="r.kind === 'po' ? 'Purchase' : 'Sales'" size="sm" />
+							<Badge v-if="data.kinds.length > 1" :theme="r.kind === 'po' ? 'blue' : 'violet'" :label="r.kind === 'po' ? 'Purchase' : 'Sales'" size="sm" />
 						</div>
 						<div class="truncate text-xs text-ink-gray-5">
 							{{ r.name }} · {{ r.lines }} {{ r.lines === 1 ? "line" : "lines" }} · by {{ r.by }}

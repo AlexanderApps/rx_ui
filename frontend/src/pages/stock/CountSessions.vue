@@ -17,7 +17,7 @@
 						<div class="truncate text-sm font-medium text-ink-gray-9">{{ r.title || r.name }}</div>
 						<div class="truncate text-xs text-ink-gray-5">{{ r.warehouse }} · {{ r.count_type }}<span v-if="r.blind"> · blind</span> · {{ date(r.posting_date) }}</div>
 					</div>
-					<Badge v-if="r.pending_count" theme="orange" :label="`${r.pending_count} to count`" />
+					<Badge v-if="r.pending_count" theme="amber" :label="`${r.pending_count} to count`" />
 					<span class="lucide-chevron-right size-4 text-ink-gray-4" />
 				</RouterLink>
 			</li>

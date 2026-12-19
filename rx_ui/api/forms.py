@@ -122,6 +122,10 @@ def list(key: str, txt: str = "", status: str = "", start: int = 0) -> dict:  # 
 			fields.append(fn)
 	if meta.has_field("currency") and "currency" not in fields:
 		fields.append("currency")
+	if meta.has_field("workflow_state"):  # a draft waiting for approval shows as that
+		fields.append("workflow_state")
+	if meta.has_field("status") and "status" not in fields:  # the badge's colour
+		fields.append("status")
 	rows = frappe.get_list(
 		d.doctype, filters=filters, or_filters=or_f, fields=fields, order_by="modified desc",
 		limit_start=cint(start), limit_page_length=21,

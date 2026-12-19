@@ -16,7 +16,7 @@
 					<div class="mt-2 flex flex-wrap gap-1.5">
 						<Badge v-if="c.walk_in" theme="gray" label="Walk-in: pays at the till" />
 						<Badge v-if="c.insurer" theme="blue" :label="`Insurer: ${c.insurer}`" />
-						<Badge v-if="c.approved === false" theme="orange" label="Not approved for credit" />
+						<Badge v-if="c.approved === false" theme="amber" label="Not approved for credit" />
 					</div>
 				</div>
 				<div class="flex shrink-0 gap-1">
@@ -66,7 +66,7 @@
 							<div class="truncate text-sm text-ink-gray-9">{{ m.medicine }}</div>
 							<div class="truncate text-xs text-ink-gray-5">{{ [m.dose, m.condition].filter(Boolean).join(" · ") }}</div>
 						</div>
-						<Badge v-if="m.days != null" :theme="m.days < 0 ? 'red' : m.days <= 7 ? 'orange' : 'gray'" :label="due(m.days)" />
+						<Badge v-if="m.days != null" :theme="m.days < 0 ? 'red' : m.days <= 7 ? 'amber' : 'gray'" :label="due(m.days)" />
 					</li>
 				</ul>
 				<div v-if="c.care.check" class="mt-2 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-2.5 text-sm">

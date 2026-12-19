@@ -46,7 +46,7 @@
 								<div class="flex items-center gap-2">
 									<RouterLink :to="{ path: '/lookup', query: { item: r.item } }" class="truncate text-sm text-ink-gray-9 hover:underline">{{ r.item_name || r.item }}</RouterLink>
 									<Badge v-if="r.priority === 'Urgent'" theme="red" label="Urgent" />
-									<Badge v-else-if="r.priority === 'High'" theme="orange" label="Soon" />
+									<Badge v-else-if="r.priority === 'High'" theme="amber" label="Soon" />
 								</div>
 								<div class="truncate text-xs text-ink-gray-5" :title="r.reason">{{ [`${qty(r.position)} in stock`, `${Math.round(r.days_cover)} days left`, multiWh ? wh(r.warehouse) : null].filter(Boolean).join(" · ") }}</div>
 							</div>

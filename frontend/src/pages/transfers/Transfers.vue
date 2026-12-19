@@ -51,7 +51,7 @@
 							</div>
 						</div>
 						<Badge v-if="r.overdue" theme="red" :label="tab === 'to_send' ? 'Late' : 'Overdue'" />
-						<Badge v-else-if="r.part_sent" theme="orange" label="Part sent" />
+						<Badge v-else-if="r.part_sent" theme="amber" label="Part sent" />
 						<Badge v-else-if="tab === 'arriving' && !r.can_receive" theme="gray" label="View" />
 						<span class="lucide-chevron-right size-4 text-ink-gray-4" />
 					</RouterLink>

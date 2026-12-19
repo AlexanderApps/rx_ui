@@ -19,7 +19,7 @@
 				<div class="min-w-0 flex-1">
 					<div class="flex flex-wrap items-center gap-2">
 						<h2 class="text-lg font-semibold text-ink-gray-9">{{ o.party_name }}</h2>
-						<Badge :theme="o.kind === 'po' ? 'orange' : 'green'" :label="o.kind_label" />
+						<Badge :theme="o.kind === 'po' ? 'blue' : 'violet'" :label="o.kind_label" />
 					</div>
 					<div class="mt-0.5 text-sm text-ink-gray-6">
 						{{ o.name }} · raised by {{ o.by }} on {{ date(o.date) }}{{ o.branch ? ` · ${o.branch}` : "" }}

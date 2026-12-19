@@ -66,7 +66,7 @@
 											<Badge v-else theme="red" label="Needs a pharmacist's check" />
 										</template>
 										<Badge v-if="d.cold_chain" theme="blue" label="Cold chain" />
-										<Badge v-if="!d.address" theme="orange" label="No address" />
+										<Badge v-if="!d.address" theme="amber" label="No address" />
 									</div>
 								</div>
 							</li>

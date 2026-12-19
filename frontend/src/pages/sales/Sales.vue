@@ -130,7 +130,7 @@
 								<span class="block truncate text-xs text-ink-gray-5">{{ [r.name, r.paid_by || (r.on_account ? "on account" : null), r.by].filter(Boolean).join(" · ") }}</span>
 							</span>
 							<Badge v-if="r.return" theme="red" label="Return" />
-							<Badge v-else-if="r.on_account" theme="orange" label="On account" />
+							<Badge v-else-if="r.on_account" theme="amber" label="On account" />
 							<span class="w-24 shrink-0 text-right text-sm tabular-nums" :class="r.return ? 'text-ink-red-7' : 'text-ink-gray-9'">{{ m(r.amount) }}</span>
 							<a :href="print(r.name)" target="_blank" rel="noopener" class="size-8 grid shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:text-ink-gray-9" :aria-label="`Print ${r.name}`"><span class="lucide-printer size-4" /></a>
 						</li>
