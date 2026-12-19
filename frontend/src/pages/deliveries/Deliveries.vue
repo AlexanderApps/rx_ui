@@ -6,6 +6,7 @@
 <template>
 	<PageTop title="Deliveries" :subtitle="subtitle" back="/">
 		<template #actions>
+			<RouterLink v-if="canCouriers" to="/couriers"><Button variant="ghost" size="sm" icon-left="lucide-bike">Couriers and zones</Button></RouterLink>
 			<a href="/app/rx-dispatch" class="hidden sm:block"><Button variant="ghost" size="sm" icon-left="lucide-external-link">Dispatch board</Button></a>
 		</template>
 	</PageTop>
@@ -198,6 +199,7 @@
 </template>
 
 <script setup>
+import { bootNow } from "@/boot";
 import Choice from "@/components/Choice.vue";
 import { computed, h, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -400,4 +402,5 @@ const saveDelivered = () =>
 const saveFailed = () => record("rx_delivery.driver.failed", { name: cur.value.name, reason: form.reason, note: form.note || null }, "failed", `Not delivered: ${cur.value.customer_name}`);
 
 load();
+const canCouriers = (bootNow()?.actions || []).some((a) => a.key === "couriers");
 </script>

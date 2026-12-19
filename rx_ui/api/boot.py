@@ -71,6 +71,14 @@ ACTIONS = [
 		"home": {"key": "deliveries", "section": "Sell", "label": "Deliveries", "order": 128, "badge": "rx_delivery.delivery.badge"},
 	},
 	{
+		"key": "couriers",
+		"label": "Couriers and zones",
+		"description": "Who delivers, where, for how much; delivery settings",
+		"icon": "bike",
+		"section": "Sell",
+		"check": "rx_ui.api.couriers.can_use",
+	},
+	{
 		"key": "refills",
 		"label": "Refills due",
 		"description": "Patients whose medication is due: call, sell at the till, vitals",

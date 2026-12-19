@@ -41,6 +41,7 @@ CALLS = [
 	("Patients' medication", "rx_ui.api.care_more.medication_list", {}),
 	("Referrals", "rx_ui.api.care_more.referral_list", {}),
 	("Pricing", "rx_ui.api.pricing.overview", {}),
+	("Couriers and zones", "rx_ui.api.couriers.overview", {}),
 	("Shelves", "rx_ui.api.shelves.overview", {}),
 	("Generics", "rx_ui.api.generics.overview", {}),
 	("Generics to code", "rx_ui.api.generics.to_fill", {}),
