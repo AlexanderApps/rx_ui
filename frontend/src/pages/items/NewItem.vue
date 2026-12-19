@@ -73,7 +73,7 @@
 
 <script setup>
 import { computed, reactive, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Button, Checkbox, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -85,12 +85,13 @@ import { useLeaveGuard } from "@/leave";
 import { bootNow } from "@/boot";
 
 const router = useRouter();
+const route = useRoute();
 const ctx = ref(null);
 const codeInfo = ref(null);
 const error = ref("");
 const busy = ref(false);
 const done = ref(false);
-const v = reactive({ item_name: "", item_group: null, item_code: "", rx_generic_name: null, rx_dosage_form: null, stock_uom: null, price: "", barcode: "", rx_storage: null, rx_controlled: false, rx_controlled_schedule: null, service: false });
+const v = reactive({ item_name: typeof route.query.name === "string" ? route.query.name : "", item_group: null, item_code: "", rx_generic_name: null, rx_dosage_form: null, stock_uom: null, price: "", barcode: "", rx_storage: null, rx_controlled: false, rx_controlled_schedule: null, service: false });
 
 const typed = computed(() => codeInfo.value?.mode === "Typed");
 const ready = computed(() => v.item_name.trim() && v.item_group && v.stock_uom && (!typed.value || v.item_code.trim()) && !busy.value);

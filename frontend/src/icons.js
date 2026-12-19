@@ -39,7 +39,7 @@ export const ICONS = {
 	"wifi-off": "lucide-wifi-off",
 	"triangle-alert": "lucide-triangle-alert",
 	radar: "lucide-radar",
-	"message-circle-question-mark": "lucide-message-circle-question-mark",
+	"message-circle-question": "lucide-message-circle-question-mark",
 	lightbulb: "lucide-lightbulb",
 	user: "lucide-circle-user",
 	// the rest of Rx Home's tiles (search finds them)
