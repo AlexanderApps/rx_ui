@@ -30,6 +30,7 @@ const routes = [
 	{ path: "/customers", name: "customers", component: () => import("./pages/customers/Customers.vue"), meta: { action: "customers", split: true, view: "customers" } },
 	{ path: "/customers/:name", name: "customer", component: () => import("./pages/customers/Customers.vue"), meta: { action: "customers", split: true, view: "customers" } },
 	{ path: "/return/:invoice", name: "return", component: () => import("./pages/customers/Return.vue"), meta: { action: "customers" } },
+	{ path: "/items/new", name: "new-item", component: () => import("./pages/items/NewItem.vue"), meta: { action: "new-item" } },
 	{ path: "/suppliers", name: "suppliers", component: () => import("./pages/suppliers/Suppliers.vue"), meta: { action: "suppliers", split: true, view: "suppliers" } },
 	{ path: "/suppliers/:name", name: "supplier", component: () => import("./pages/suppliers/Suppliers.vue"), meta: { action: "suppliers", split: true, view: "suppliers" } },
 	{ path: "/pay-in", name: "pay-in", component: () => import("./pages/payments/Payments.vue"), props: { kind: "in" }, meta: { action: "pay-in", split: true, view: "pay-in" } },

@@ -167,6 +167,20 @@ def _branches_holding(item_code: str, mine: set[str]) -> list[dict]:
 	return sorted(({"branch": b, "label": names.get(b) or b, "qty": q} for b, q in by.items()), key=lambda x: -x["qty"])
 
 
+def _item_rights(item_code: str, listed: set[str]) -> dict:
+	"""Change price / Set shelf on the card. home: the person's own warehouse, for a shelf
+	when it isn't among the ones holding stock (a new item)."""
+	from rx_ui.api import items
+
+	out = {"can_price": items.can_price(), "can_shelf": items.can_shelf(), "home": None}
+	if out["can_shelf"]:
+		wh = scope.default_warehouse([w["name"] for w in scope.my_warehouses()])
+		if wh and wh not in listed:
+			label = next((w["label"] for w in scope.my_warehouses() if w["name"] == wh), wh)
+			out["home"] = {"warehouse": wh, "label": label, "shelf": _shelf(wh, item_code)}
+	return out
+
+
 @frappe.whitelist()
 def lookup(code: str) -> dict:
 	"""A scan or typed text: one item (its card), or several to choose from."""
@@ -208,6 +222,7 @@ def card(item_code: str, batch_no: str | None = None) -> dict:
 		"warehouses": whs,
 		"other_branches": _branches_holding(item_code, mine),
 		"can_request": bool(frappe.has_permission("Material Request", "create")),
+		**_item_rights(it.name, {w["warehouse"] for w in whs}),
 		"desk_url": f"/app/item/{frappe.utils.quote(it.name)}",
 	}
 

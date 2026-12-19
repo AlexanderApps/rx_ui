@@ -42,17 +42,25 @@
 							</div>
 							<div v-if="!it.prices.length" class="text-sm text-ink-gray-5">No selling price set for your tills.</div>
 						</div>
+						<Button v-if="it.can_price" variant="subtle" size="sm" icon-left="lucide-tag" class="mt-3" @click="priceOpen = true">{{ it.prices.length ? "Change price" : "Set a price" }}</Button>
 					</section>
 				</div>
 				<div class="min-w-0 @3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1">
 					<section>
 						<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Here</h2>
 						<div v-if="!it.warehouses.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-4 text-sm text-ink-gray-6">None in your branch.</div>
+						<div v-if="it.home" class="mb-2 flex items-center gap-2 rounded-6 border border-dashed border-outline-gray-2 px-4 py-2.5 text-sm">
+							<span class="flex-1 text-ink-gray-7">{{ it.home.shelf ? `Shelf ${it.home.shelf}` : "No shelf" }} at {{ it.home.label }}</span>
+							<button class="text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9" @click="openShelf(it.home)">{{ it.home.shelf ? "Change" : "Set the shelf" }}</button>
+						</div>
 						<div v-for="w in it.warehouses" :key="w.warehouse" class="mb-2 rounded-6 border border-outline-gray-1 bg-surface-base">
 							<div class="flex items-center justify-between px-4 py-3">
 								<div>
 									<div class="text-sm font-medium text-ink-gray-9">{{ w.label }}</div>
-									<div v-if="w.shelf" class="text-xs text-ink-gray-5">Shelf {{ w.shelf }}</div>
+									<div v-if="w.shelf || it.can_shelf" class="text-xs text-ink-gray-5">
+										{{ w.shelf ? `Shelf ${w.shelf}` : "No shelf" }}
+										<button v-if="it.can_shelf" class="ms-1 font-medium text-ink-gray-7 hover:text-ink-gray-9" @click="openShelf(w)">{{ w.shelf ? "Change" : "Set" }}</button>
+									</div>
 								</div>
 								<div class="text-lg font-semibold tabular-nums text-ink-gray-9">{{ qty(w.qty) }} <span class="text-xs font-normal text-ink-gray-5">{{ it.stock_uom }}</span></div>
 							</div>
@@ -91,6 +99,8 @@
 			</div>
 		</template>
 	</div>
+	<PriceDialog v-if="it" v-model:open="priceOpen" :item-code="it.item_code" @saved="open(it.item_code)" />
+	<ShelfDialog v-if="it && shelfAt" v-model:open="shelfOpen" :item-code="it.item_code" :warehouse="shelfAt.warehouse" :label="shelfAt.label" @saved="open(it.item_code)" />
 </template>
 
 <script setup>
@@ -99,12 +109,21 @@ import { useRoute } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
+import PriceDialog from "@/components/PriceDialog.vue";
 import ScanBox from "@/components/ScanBox.vue";
+import ShelfDialog from "@/components/ShelfDialog.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 import { isMobile } from "@/screen";
 
 const it = ref(null);
+const priceOpen = ref(false);
+const shelfOpen = ref(false);
+const shelfAt = ref(null);
+function openShelf(w) {
+	shelfAt.value = { warehouse: w.warehouse, label: w.label };
+	shelfOpen.value = true;
+}
 const matches = ref([]);
 const busy = ref(false);
 const error = ref("");

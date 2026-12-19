@@ -34,6 +34,15 @@ ACTIONS = [
 		],
 	},
 	{
+		"key": "new-item",
+		"label": "New item",
+		"description": "Add an item: name, group, generic, unit, price",
+		"icon": "package-plus",
+		"section": "Items",
+		"check": "rx_ui.api.items.can_create",
+		"home": {"key": "new_item", "section": "Items", "label": "New item", "order": 80},
+	},
+	{
 		"key": "suppliers",
 		"label": "Suppliers",
 		"description": "What we owe, open orders, deliveries and their prices",

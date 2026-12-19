@@ -31,6 +31,7 @@ CALLS = [
 	("Refills", "rx_ui.api.care.refills", {}),
 	("Transfers", "rx_ui.api.transfers.overview", {}),
 	("Payments", "rx_ui.api.payments.context", {}),
+	("New item", "rx_ui.api.items.new_context", {}),
 ]
 
 

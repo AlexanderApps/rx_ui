@@ -38,6 +38,7 @@ export const ICONS = {
 	activity: "lucide-activity",
 	"heart-pulse": "lucide-heart-pulse",
 	factory: "lucide-factory",
+	"package-plus": "lucide-package-plus",
 	"arrow-down-left": "lucide-arrow-down-left",
 	"arrow-right-left": "lucide-arrow-right-left",
 	"arrow-up-right": "lucide-arrow-up-right",
