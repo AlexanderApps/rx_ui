@@ -8,7 +8,7 @@
 			type="number"
 			inputmode="decimal"
 			min="0"
-			class="h-8 w-14 rounded-4 border border-outline-gray-2 bg-surface-base text-center text-sm tabular-nums focus:border-outline-gray-4 focus:outline-none"
+			class="h-8 w-16 rounded-4 border border-outline-gray-2 bg-surface-base px-1 text-center text-sm tabular-nums focus:border-outline-gray-4 focus:outline-none"
 			:aria-label="label"
 			@input="set($event.target.value === '' ? 0 : Number($event.target.value))"
 		/>

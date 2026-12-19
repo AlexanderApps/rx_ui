@@ -67,6 +67,17 @@ function pick(v) {
 .rx-choice {
 	width: 100%;
 }
+/* text the size of the plain inputs beside it (base on phones, sm from 640px) */
+.rx-choice,
+.rx-choice input {
+	font-size: 1rem;
+}
+@media (min-width: 640px) {
+	.rx-choice,
+	.rx-choice input {
+		font-size: 0.875rem;
+	}
+}
 .rx-choice.rx-choice-9 {
 	min-height: 2.25rem;
 }

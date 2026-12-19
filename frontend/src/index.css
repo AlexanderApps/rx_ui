@@ -22,8 +22,16 @@ body {
 [data-theme="dark"] {
 	color-scheme: dark;
 }
-input[type="number"]::-webkit-inner-spin-button {
+/* no browser arrows on number boxes: rx_ui has its own − / + where a stepper helps, and the
+   arrows ate the room for the number in narrow boxes (a quantity of 100 showed as "1(") */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
 	-webkit-appearance: none;
+	margin: 0;
+}
+input[type="number"] {
+	-moz-appearance: textfield;
+	appearance: textfield;
 }
 
 /* Scrollbars as in the desk (frappe scss/desk/scrollbar.scss): a thin outline-gray-3 thumb
