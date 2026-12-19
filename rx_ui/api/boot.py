@@ -310,9 +310,17 @@ def boot() -> dict:
 		"chat": _chat(user),
 		"drafts": _drafts(),
 		"badges": badges(user),
-		"desk": "/app" if frappe.get_cached_value("User", user, "user_type") == "System User" else None,
+		"desk": _desk_link(user),
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
+
+
+def _desk_link(user: str) -> str | None:
+	if frappe.get_cached_value("User", user, "user_type") != "System User":
+		return None
+	from rx_ui.landing import desk_link
+
+	return desk_link(user)
 
 
 # the desk's theme (User → Desk Theme) and frappe-ui's names for the same three choices

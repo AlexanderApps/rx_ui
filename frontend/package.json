@@ -5,7 +5,8 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "vite build"
+		"build": "vite build && node scripts/budget.mjs",
+		"budget": "node scripts/budget.mjs"
 	},
 	"dependencies": {
 		"@vueuse/core": "^14.1.0",

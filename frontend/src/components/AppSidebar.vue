@@ -60,13 +60,14 @@
 			</SidebarItem>
 		</div>
 		<div class="border-t border-outline-gray-1 px-2 py-2">
-			<SidebarItem :label="b?.full_name || ''" :title="b?.user">
+			<SidebarItem :label="b?.full_name || ''" :title="`${b?.user}: my account`" :on-click="() => openAccount('profile')">
 				<template #prefix>
 					<Avatar :label="b?.full_name" :image="b?.user_image" size="sm" />
 				</template>
 			</SidebarItem>
 			<SidebarCollapseToggle />
 		</div>
+		<AccountDialog v-model:open="accountOpen" :start="accountTab" />
 	</Sidebar>
 </template>
 
@@ -74,12 +75,20 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Avatar, Sidebar, SidebarCollapseToggle, SidebarHeader, SidebarItem, SidebarLabel, SidebarSection, toast } from "frappe-ui";
+import AccountDialog from "@/components/AccountDialog.vue";
 import { bootNow, logout, resetPins, setBranch } from "@/boot";
 import { ICONS, icon } from "@/icons";
 import { isWide } from "@/screen";
 import { searchOpen } from "@/search";
 import { groupActions } from "@/sections";
 import { THEMES, setTheme, theme } from "@/theme";
+
+const accountOpen = ref(false);
+const accountTab = ref("profile");
+function openAccount(t) {
+	accountTab.value = t;
+	accountOpen.value = true;
+}
 
 const route = useRoute();
 const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -168,8 +177,10 @@ const menu = computed(() => [
 		icon: "lucide-sun-moon",
 		submenu: THEMES.map((t) => ({ label: t.label, icon: t.icon, selected: theme.value === t.value, onClick: () => run(() => setTheme(t.value)) })),
 	},
+	{ label: "My account", icon: "lucide-user-pen", onClick: () => openAccount("profile") },
+	{ label: "Change password", icon: "lucide-key-round", onClick: () => openAccount("password") },
 	{ label: "Reset pinned", icon: "lucide-pin-off", onClick: () => run(resetPins, "Pinned reset to the default") },
-	...(b.value?.desk ? [{ label: "Desk", icon: "lucide-external-link", onClick: () => (window.location.href = "/app") }] : []),
+	...(b.value?.desk ? [{ label: "Desk", icon: "lucide-external-link", onClick: () => (window.location.href = b.value.desk) }] : []),
 	{ label: "Log out", icon: "lucide-log-out", onClick: logout },
 ]);
 </script>

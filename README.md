@@ -73,6 +73,37 @@ Dev server with the bench behind it (proxies /api, /assets to the site):
 
 Install on a bench: `bench get-app <repo>`, `bench --site <site> install-app rx_ui`.
 
+
+## The default view
+
+rx_ui is where regular staff work; the desk is for power users (more actions, full lists and
+reports).
+
+- **Who lands where.** After logging in, staff land in `/rx`, and the desk's front door (`/desk`,
+  `/app`, the site's root) takes them there too (a 302, so nothing sticks in browsers). System
+  Managers and anyone with the **Rx Power User** role keep the desk. Give the role in the desk:
+  User → Roles.
+- **The desk stays reachable.** Links to a desk page (a sales invoice, a report) work as before;
+  the Desk link in /rx's menu opens Rx Home in the desk; `/desk?desk=1` opens the front door.
+- **Keeping the desk as everyone's landing:** `bench --site <site> set-config rx_ui_default 0`.
+- **To do** also has the desk's assignments (Done closes one) and notifications (opening one marks
+  it read); **My account** (Me, or the account menu) edits name and phone and changes the
+  password.
+
+## Staying fast
+
+The one rule: rx_ui stays instant. Heavy lists and reports stay in the desk; rx_ui shows a
+summary and links there.
+
+- **Size**: `yarn build` checks the files after building (`frontend/scripts/budget.mjs`): the main
+  bundle ≤ 200 KB gzipped, styles ≤ 60 KB, any other chunk (a page) ≤ 30 KB. Over budget, the
+  build fails.
+- **Server**: `bench --site <site> execute rx_ui.perf.run --kwargs "{'user': '<email>'}"` times
+  each screen's call as that person (median of 5); any over 300 ms fails. Run it on a site with
+  real-sized data before a release.
+- **Lists**: capped (20–50 rows) and searched on the server, with the rest in the desk.
+- **One call per screen**: each page gets what it shows in one request.
+
 ## Sidebar
 
 Home, To do and Drafts; the person's **pinned** actions (pin from a Home tile; until they

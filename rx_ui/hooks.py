@@ -13,3 +13,9 @@ website_route_rules = [
 
 # Rx Home (rx_setup): a tile for each screen the person may use
 rx_home_tiles = "rx_ui.api.boot.home_tiles"
+
+# rx_ui is the default view (rx_ui.landing): regular staff land in /rx after logging in and at
+# the desk's front door; System Managers and the Rx Power User role keep the desk
+on_session_creation = "rx_ui.landing.on_session_creation"
+update_website_context = "rx_ui.landing.update_website_context"
+after_migrate = "rx_ui.landing.after_migrate"

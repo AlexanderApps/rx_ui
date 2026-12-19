@@ -185,6 +185,78 @@ def _rx_home(user: str) -> list[dict]:
 	return out
 
 
+# a document's page in rx_ui, where there is one; else the desk's form
+DOC_ROUTES = {
+	"Purchase Order": "/f/purchase_order/{}",
+	"Material Request": "/f/material_request/{}",
+	"Purchase Invoice": "/f/supplier_invoice/{}",
+	"Customer": "/customers/{}",
+	"Supplier": "/suppliers/{}",
+}
+ASSIGNED_MAX = 20
+NOTES_MAX = 15
+
+
+def doc_link(doctype: str | None, name: str | None) -> dict:
+	"""{to} for a page in rx_ui, {url} for the desk's form, or {} without a document."""
+	if not doctype or not name:
+		return {}
+	from urllib.parse import quote
+
+	if doctype in DOC_ROUTES:
+		return {"to": DOC_ROUTES[doctype].format(quote(name, safe=""))}
+	return {"url": f"/desk/{frappe.scrub(doctype).replace('_', '-')}/{quote(name, safe='')}"}
+
+
+def _text(html: str | None, n: int = 140) -> str:
+	t = frappe.utils.strip_html(html or "").strip()
+	return t if len(t) <= n else t[: n - 1].rstrip() + "…"
+
+
+def _assigned(user: str) -> dict:
+	"""Open assignments (the desk's ToDo) for the person, soonest due first."""
+	f = {"allocated_to": user, "status": "Open"}
+	fields = ["name", "description", "reference_type", "reference_name", "date", "priority", "assigned_by", "assigned_by_full_name"]
+	# the ones with a due date first, soonest first; then the undated, newest first
+	rows = frappe.get_all("ToDo", {**f, "date": ("is", "set")}, fields, order_by="date asc", limit=ASSIGNED_MAX)
+	if len(rows) < ASSIGNED_MAX:
+		rows += frappe.get_all("ToDo", {**f, "date": ("is", "not set")}, fields, order_by="creation desc", limit=ASSIGNED_MAX - len(rows))
+	today = frappe.utils.getdate()
+	return {
+		"count": frappe.db.count("ToDo", f),
+		"rows": [
+			{
+				"name": r.name, "text": _text(r.description) or r.reference_name or _("A task"),
+				"doc": f"{_(r.reference_type)} {r.reference_name}" if r.reference_type and r.reference_name else None,
+				"due": str(r.date) if r.date else None, "late": bool(r.date and frappe.utils.getdate(r.date) < today),
+				"high": r.priority == "High",
+				"by": r.assigned_by_full_name if r.assigned_by and r.assigned_by != user else None,
+				**doc_link(r.reference_type, r.reference_name),
+			}
+			for r in rows
+		],
+	}
+
+
+def _notifications(user: str) -> dict:
+	f = {"for_user": user}
+	rows = frappe.get_all(
+		"Notification Log", f, ["name", "subject", "document_type", "document_name", "read", "creation", "from_user", "link"],
+		order_by="creation desc", limit=NOTES_MAX,
+	)
+	return {
+		"unread": frappe.db.count("Notification Log", {**f, "read": 0}),
+		"rows": [
+			{
+				"name": r.name, "text": _text(r.subject) or _("A notification"), "read": bool(r.read), "when": str(r.creation),
+				"from": frappe.utils.get_fullname(r.from_user) if r.from_user and r.from_user != user else None,
+				**(doc_link(r.document_type, r.document_name) or ({"url": r.link} if r.link else {})),
+			}
+			for r in rows
+		],
+	}
+
+
 @frappe.whitelist()
 def todo() -> dict:
 	user = frappe.session.user
@@ -193,7 +265,32 @@ def todo() -> dict:
 		items += _rx_home(user)
 	except Exception:  # noqa: BLE001 -- Rx Home's badges are extras here
 		frappe.log_error(title="Rx UI: Rx Home badges for To do")
-	return {"items": items, "count": sum(i["count"] for i in items)}
+	assigned = _assigned(user)
+	notes = _notifications(user)
+	return {
+		"items": items,
+		"assigned": assigned,
+		"notifications": notes,
+		"count": sum(i["count"] for i in items) + assigned["count"] + notes["unread"],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def task_done(name: str) -> None:
+	"""An assignment done (the ToDo closed), the person's own only."""
+	t = frappe.get_doc("ToDo", name)
+	if t.allocated_to != frappe.session.user:
+		frappe.throw(_("That task isn't yours."), frappe.PermissionError)
+	t.status = "Closed"
+	t.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def notifications_read(name: str | None = None) -> None:
+	"""One notification read, or all of them."""
+	from frappe.desk.doctype.notification_log.notification_log import mark_all_as_read, mark_as_read
+
+	mark_as_read(name) if name else mark_all_as_read()
 
 
 # ---- search -------------------------------------------------------------------------------------

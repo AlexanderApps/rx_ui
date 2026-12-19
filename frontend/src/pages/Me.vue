@@ -101,6 +101,19 @@
 			</div>
 		</section>
 
+		<section class="mt-6">
+			<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Account</h2>
+			<div class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<button class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-ink-gray-8" @click="account('profile')">
+					<span class="lucide-user-pen size-4 text-ink-gray-6" /><span class="flex-1">Name and phone</span><span class="lucide-chevron-right size-4 text-ink-gray-4" />
+				</button>
+				<button class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-ink-gray-8" @click="account('password')">
+					<span class="lucide-key-round size-4 text-ink-gray-6" /><span class="flex-1">Change password</span><span class="lucide-chevron-right size-4 text-ink-gray-4" />
+				</button>
+			</div>
+		</section>
+		<AccountDialog v-model:open="accountOpen" :start="accountTab" />
+
 		<div class="mt-6 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<button class="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-ink-red-7" @click="logout">
 				<span class="lucide-log-out size-4" />Log out
@@ -112,6 +125,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { Avatar, Button, toast } from "frappe-ui";
+import AccountDialog from "@/components/AccountDialog.vue";
 import PageTop from "@/components/PageTop.vue";
 import { bootNow, logout, resetPins, savePins, setBranch } from "@/boot";
 import { icon } from "@/icons";
@@ -125,9 +139,15 @@ const others = computed(() => all.value.filter((a) => !a.url && !(b.value?.pins 
 const apps = computed(() => [
 	...all.value.filter((a) => a.url),
 	...(b.value?.home ? [{ key: "rx-home", label: "Rx Home", icon: "layout-grid", url: b.value.home }] : []),
-	...(b.value?.desk ? [{ key: "desk", label: "Desk", icon: "layout-grid", url: "/app" }] : []),
+	...(b.value?.desk ? [{ key: "desk", label: "Desk", icon: "layout-grid", url: b.value.desk }] : []),
 ]);
 const adding = ref(false);
+const accountOpen = ref(false);
+const accountTab = ref("profile");
+function account(t) {
+	accountTab.value = t;
+	accountOpen.value = true;
+}
 const busy = ref(false);
 
 async function run(fn, done) {
