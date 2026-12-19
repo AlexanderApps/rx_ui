@@ -101,6 +101,17 @@ def search(kind: str, txt: str = "") -> list[dict]:
 	if kind == "uom":
 		rows = frappe.get_all("UOM", {"enabled": 1, "name": ("like", like)}, pluck="name", order_by="name", limit=20)
 		return [{"value": r, "label": r} for r in rows]
+	if kind == "component":  # what a product bundle can hold: items for sale, not bundles themselves
+		bundles = frappe.get_all("Product Bundle", pluck="new_item_code")
+		rows = frappe.get_list(
+			"Item",
+			{"disabled": 0, "is_sales_item": 1, "has_variants": 0, "name": ("not in", bundles or [""])},
+			["name", "item_name"],
+			or_filters=[["name", "like", like], ["item_name", "like", like]] if txt else None,
+			order_by="item_name",
+			limit_page_length=20,
+		)
+		return [{"value": r.name, "label": r.item_name, "description": r.name} for r in rows]
 	if kind == "generic" and frappe.db.exists("DocType", "Rx Generic"):
 		rows = frappe.get_list("Rx Generic", or_filters=[["name", "like", like]], pluck="name", order_by="name", limit_page_length=20)
 		return [{"value": r, "label": r} for r in rows]
@@ -121,7 +132,7 @@ def create(values) -> dict:
 	doc = frappe.new_doc("Item")
 	doc.update({
 		"item_name": name,
-		"item_code": (v.item_code or "").strip() or None,
+		"item_code": (v.item_code or "").strip().upper() or None,
 		"item_group": v.item_group,
 		"stock_uom": v.stock_uom or frappe.db.get_single_value("Stock Settings", "stock_uom") or "Nos",
 		"is_stock_item": 1 if v.is_stock_item is None else cint(v.is_stock_item),

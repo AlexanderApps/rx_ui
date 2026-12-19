@@ -14,6 +14,7 @@ export const ICONS = {
 	users: "lucide-users",
 	"shopping-cart": "lucide-shopping-cart",
 	briefcase: "lucide-briefcase",
+	boxes: "lucide-boxes",
 	tag: "lucide-tag",
 	"hand-coins": "lucide-hand-coins",
 	banknote: "lucide-banknote",

@@ -43,6 +43,14 @@ ACTIONS = [
 		"home": {"key": "new_item", "section": "Items", "label": "New item", "order": 80},
 	},
 	{
+		"key": "bundles",
+		"label": "Product bundles",
+		"description": "Items sold together as one: kits and packs",
+		"icon": "boxes",
+		"section": "Items",
+		"check": "rx_ui.api.bundles.can_use",
+	},
+	{
 		"key": "suppliers",
 		"label": "Suppliers",
 		"description": "What we owe, open orders, deliveries and their prices",
@@ -385,6 +393,9 @@ def boot() -> dict:
 		"drafts": _drafts(),
 		"badges": badges(user),
 		"desk": _desk_link(user),
+		"can": {
+			"customer": bool(frappe.has_permission("Customer", "create")),
+		},
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
 

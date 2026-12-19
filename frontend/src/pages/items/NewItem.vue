@@ -64,6 +64,7 @@
 			</section>
 
 			<div class="flex justify-end gap-2 border-t border-outline-gray-1 pt-4 @3xl:col-span-2">
+				<p v-if="why" class="me-auto self-center text-sm text-ink-gray-5">{{ why }}</p>
 				<Button variant="solid" size="md" icon-left="lucide-check" type="submit" :loading="busy" :disabled="!ready">Add the item</Button>
 			</div>
 		</form>
@@ -81,6 +82,7 @@ import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { api, errorText } from "@/api";
 import { useLeaveGuard } from "@/leave";
+import { bootNow } from "@/boot";
 
 const router = useRouter();
 const ctx = ref(null);
@@ -92,6 +94,15 @@ const v = reactive({ item_name: "", item_group: null, item_code: "", rx_generic_
 
 const typed = computed(() => codeInfo.value?.mode === "Typed");
 const ready = computed(() => v.item_name.trim() && v.item_group && v.stock_uom && (!typed.value || v.item_code.trim()) && !busy.value);
+// why "Add the item" can't be pressed yet, in words
+const why = computed(() => {
+	if (busy.value) return "";
+	if (!v.item_name.trim()) return "Give the item a name.";
+	if (!v.item_group) return "Choose its group.";
+	if (typed.value && !v.item_code.trim()) return "Type its code: this site types item codes.";
+	if (!v.stock_uom) return "Choose what it's sold per.";
+	return "";
+});
 const dirty = computed(() => !done.value && !!(v.item_name || v.barcode || v.price));
 
 async function code() {
@@ -110,7 +121,13 @@ async function save() {
 		const r = await api("rx_ui.api.items.create", { values: { ...v, is_stock_item: v.service ? 0 : 1 } });
 		done.value = true;
 		toast.success(`${r.item_code}: ${r.item_name} added`);
-		router.replace({ path: "/lookup", query: { item: r.item_code } });
+		// the item's card, where they may look items up; else the form again for the next one
+		if ((bootNow()?.actions || []).some((a) => a.key === "lookup")) router.replace({ path: "/lookup", query: { item: r.item_code } });
+		else {
+			Object.assign(v, { item_name: "", item_code: "", rx_generic_name: null, price: "", barcode: "", rx_controlled: false, rx_controlled_schedule: null, service: false });
+			done.value = false;
+			code();
+		}
 	} catch (e) {
 		error.value = errorText(e);
 		window.scrollTo({ top: 0 });

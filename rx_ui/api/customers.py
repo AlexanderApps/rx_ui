@@ -71,10 +71,10 @@ def search(txt: str = "") -> list[dict]:
 		like = f"%{txt}%"
 		or_filters = [["customer_name", "like", like], ["name", "like", like], ["mobile_no", "like", like]]
 		digits = "".join(c for c in txt if c.isdigit())
-		if len(digits) >= 4 and digits != txt:
-			or_filters.append(["mobile_no", "like", f"%{digits}%"])
-		if len(digits) >= 4 and digits.startswith("0"):  # 024… typed, +233 24… stored
-			or_filters.append(["mobile_no", "like", f"%{digits[1:]}%"])
+		if len(digits) >= 4:  # the phone as digits, however it was typed or stored (spaces, +233, 0…)
+			names = by_phone(digits)
+			if names:
+				or_filters.append(["name", "in", names])
 		rows = frappe.get_list(
 			"Customer", filters={"disabled": 0}, or_filters=or_filters, fields=fields, order_by="customer_name asc", limit_page_length=20
 		)
@@ -279,3 +279,86 @@ def set_credit(customer: str, allow: int, credit_limit: float | None = None, pay
 		frappe.clear_messages()
 		frappe.log_error(title="Rx UI: apply credit terms")
 	return {"record": doc.name, "allow": bool(doc.allow_credit), "applying": applying}
+
+
+# ---- a new customer ------------------------------------------------------------------------------
+def can_create(user: str | None = None) -> bool:
+	return bool(frappe.has_permission("Customer", "create", user=user or frappe.session.user))
+
+
+def _default_group() -> str | None:
+	g = frappe.db.get_single_value("Selling Settings", "customer_group")
+	if g and not frappe.db.get_value("Customer Group", g, "is_group"):
+		return g
+	for name in ("Individual", "Commercial"):
+		if frappe.db.exists("Customer Group", {"name": name, "is_group": 0}):
+			return name
+	return frappe.db.get_value("Customer Group", {"is_group": 0}, "name", order_by="name")
+
+
+@frappe.whitelist()
+def new_customer_context() -> dict:
+	if not can_create():
+		frappe.throw(_("You can't add customers."), frappe.PermissionError)
+	meta = frappe.get_meta("Customer")
+	return {
+		"groups": frappe.get_all("Customer Group", {"is_group": 0}, pluck="name", order_by="name"),
+		"group": _default_group(),
+		"has": {f: meta.has_field(f) for f in ("rx_date_of_birth", "rx_allergies", "gender")},
+		"genders": frappe.get_all("Gender", pluck="name", order_by="name") if meta.has_field("gender") else [],
+	}
+
+
+def by_phone(digits: str, limit: int = 20) -> list[str]:
+	"""Customers whose phone holds these digits, spaces, dashes and + ignored; a leading 0
+	(024…) also matches the number stored with the country code (+233 24…)."""
+	tail = digits[1:] if digits.startswith("0") and len(digits) > 4 else digits
+	return frappe.db.sql_list(
+		"""select name from `tabCustomer` where disabled = 0 and ifnull(mobile_no, '') != ''
+		and replace(replace(replace(replace(replace(mobile_no, ' ', ''), '-', ''), '+', ''), '(', ''), ')', '') like %s
+		limit %s""",
+		(f"%{tail}%", limit),
+	)
+
+
+@frappe.whitelist(methods=["POST"])
+def create_customer(values, allow_same_phone: int = 0) -> dict:
+	"""A new customer (Individual or Company) with their phone and email as the primary
+	contact (ERPNext makes it), date of birth and allergies with Rx Care. A phone another
+	customer already has is refused unless confirmed (people come back under a new name)."""
+	if not can_create():
+		frappe.throw(_("You can't add customers."), frappe.PermissionError)
+	v = frappe._dict(frappe.parse_json(values) if isinstance(values, str) else values)
+	name = (v.customer_name or "").strip()
+	if not name:
+		frappe.throw(_("Give the customer's name."))
+	phone = (v.mobile_no or "").strip()
+	if phone and not cint(allow_same_phone):
+		digits = "".join(c for c in phone if c.isdigit())
+		if len(digits) >= 7:
+			names = by_phone(digits[-9:], 3)  # the last nine: 024 123 4567 = +233 24 123 4567
+			if names:
+				same = frappe.get_all("Customer", {"name": ("in", names)}, ["name", "customer_name"])
+				return {"same_phone": [{"name": x.name, "customer_name": x.customer_name} for x in same]}
+	doc = frappe.new_doc("Customer")
+	doc.update(
+		{
+			"customer_name": name[:140],
+			"customer_type": v.customer_type if v.customer_type in ("Individual", "Company") else "Individual",
+			"customer_group": v.customer_group or _default_group(),
+			"territory": frappe.db.get_single_value("Selling Settings", "territory") or None,
+			"mobile_no": phone or None,
+			"email_id": (v.email_id or "").strip() or None,
+		}
+	)
+	meta = doc.meta
+	if v.gender and meta.has_field("gender"):
+		doc.gender = v.gender
+	if v.rx_date_of_birth and meta.has_field("rx_date_of_birth"):
+		if getdate(v.rx_date_of_birth) > getdate(nowdate()):
+			frappe.throw(_("The date of birth can't be in the future."))
+		doc.rx_date_of_birth = v.rx_date_of_birth
+	if (v.rx_allergies or "").strip() and meta.has_field("rx_allergies"):
+		doc.rx_allergies = v.rx_allergies.strip()
+	doc.insert()
+	return {"name": doc.name, "customer_name": doc.customer_name}
