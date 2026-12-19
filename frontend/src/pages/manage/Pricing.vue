@@ -6,9 +6,11 @@
 <template>
 	<PageTop title="Pricing" :subtitle="o ? (o.enabled ? 'Prices are set from cost when stock comes in' : 'Prices from cost are off (Setup)') : 'Markups, price rules, price lists'" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<div class="mb-4 flex gap-1 overflow-x-auto rounded-4 bg-surface-gray-2 p-0.5 text-sm [scrollbar-width:none]" role="tablist" aria-label="Pricing">
-			<button v-for="t in TABS" :key="t.k" role="tab" :aria-selected="tab === t.k" class="shrink-0 rounded-3 px-3 py-1" :class="tab === t.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="go(t.k)">{{ t.l }}</button>
-		</div>
+		<Tabs :model-value="tab" class="mb-4" @update:model-value="go">
+			<TabList class="overflow-x-auto [scrollbar-width:none]">
+				<TabTrigger v-for="t in TABS" :key="t.k" :value="t.k" :label="t.l" :icon-left="t.icon" />
+			</TabList>
+		</Tabs>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!o && !error" />
 
@@ -177,7 +179,7 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Badge, Button, Checkbox, toast } from "frappe-ui";
+import { Badge, Button, Checkbox, TabList, Tabs, TabTrigger, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
@@ -190,11 +192,11 @@ import { money } from "@/format";
 import { confirmAction } from "@/leave";
 
 const TABS = [
-	{ k: "prices", l: "Prices" },
-	{ k: "markups", l: "Markups" },
-	{ k: "rules", l: "Rules" },
-	{ k: "lists", l: "Price lists" },
-	{ k: "setup", l: "Setup" },
+	{ k: "prices", l: "Prices", icon: "lucide-tag" },
+	{ k: "markups", l: "Markups", icon: "lucide-percent" },
+	{ k: "rules", l: "Rules", icon: "lucide-list-checks" },
+	{ k: "lists", l: "Price lists", icon: "lucide-list" },
+	{ k: "setup", l: "Setup", icon: "lucide-settings" },
 ];
 const STATUSES = [
 	{ k: "all", l: "All" },
