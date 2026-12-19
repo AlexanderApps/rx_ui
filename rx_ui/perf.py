@@ -40,6 +40,9 @@ CALLS = [
 	("Stock advice", "rx_ui.api.advice.board", {}),
 	("Patients' medication", "rx_ui.api.care_more.medication_list", {}),
 	("Referrals", "rx_ui.api.care_more.referral_list", {}),
+	("Pricing", "rx_ui.api.pricing.overview", {}),
+	("Settings index", "rx_ui.api.settings.index", {}),
+	("Settings section", "rx_ui.api.settings.section", {"key": "sb_printing_receipts"}),
 	("Sales order form", "rx_ui.api.forms.definition", {"key": "sales_order"}),
 ]
 

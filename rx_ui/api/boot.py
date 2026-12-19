@@ -165,6 +165,23 @@ ACTIONS = [
 		"check": "rx_ui.api.care_more.can_refer",
 	},
 	{
+		"key": "pricing",
+		"label": "Pricing",
+		"description": "Prices from cost: markups, price rules, price lists",
+		"icon": "tag",
+		"section": "Manage",
+		"check": "rx_ui.api.pricing.can_use",
+		"home": {"key": "pricing", "section": "Manage", "label": "Pricing", "order": 125},
+	},
+	{
+		"key": "settings",
+		"label": "Settings",
+		"description": "The till, receipts, items, credit, taxes: what the pharmacy sets for itself",
+		"icon": "settings-2",
+		"section": "Manage",
+		"check": "rx_ui.api.settings.can_use",
+	},
+	{
 		"key": "approvals",
 		"label": "Approvals",
 		"description": "Purchase and sales orders waiting for your approval",

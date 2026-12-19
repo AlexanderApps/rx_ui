@@ -1,0 +1,355 @@
+<!-- /pricing: prices from cost (rx_setup.pricing, through rx_ui.api.pricing for the rules and
+     lists). Prices: items with cost, current price, the rule's price and margin, by what needs
+     doing (to raise, no price, above the rule, no cost…); tick and set them. Markups: the
+     default, by item group, how a price is updated. Rules: Rx Setup's price rules. Price
+     lists: ERPNext's. Setup: Settings' Pricing sections. Each tab loads when opened. -->
+<template>
+	<PageTop title="Pricing" :subtitle="o ? (o.enabled ? 'Prices are set from cost when stock comes in' : 'Prices from cost are off (Setup)') : 'Markups, price rules, price lists'" back="/" />
+	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+		<div class="mb-4 flex gap-1 overflow-x-auto rounded-4 bg-surface-gray-2 p-0.5 text-sm [scrollbar-width:none]" role="tablist" aria-label="Pricing">
+			<button v-for="t in TABS" :key="t.k" role="tab" :aria-selected="tab === t.k" class="shrink-0 rounded-3 px-3 py-1" :class="tab === t.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="go(t.k)">{{ t.l }}</button>
+		</div>
+		<ErrorNote v-if="error" :text="error" class="mb-3" />
+		<RxLoader v-if="!o && !error" />
+
+		<!-- PRICES -->
+		<template v-else-if="o && tab === 'prices'">
+			<div class="mb-3 flex flex-wrap items-center gap-2">
+				<div v-if="o.rules.length > 1 || rulesInfo?.rules?.length > 1" class="w-56"><Choice v-model="rule" :options="(rulesInfo?.rules || []).map((r) => ({ value: r.key, label: r.label }))" label="Rule" @change="loadPrices(0)" /></div>
+				<div class="w-48"><Choice v-model="group" :options="[{ value: '', label: 'All item groups' }, ...(rulesInfo?.item_groups || [])]" label="Item group" @change="loadPrices(0)" /></div>
+				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="search" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="later" />
+				</label>
+			</div>
+			<div v-if="p" class="mb-3 flex flex-wrap gap-1.5">
+				<button v-for="s in STATUSES" :key="s.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; loadPrices(0)">
+					{{ s.l }}<span v-if="s.k !== 'all'" class="tabular-nums opacity-70">{{ p.counts[s.k] || 0 }}</span>
+				</button>
+			</div>
+			<RxLoader v-if="!p" />
+			<template v-else>
+				<div v-if="!p.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing here.</div>
+				<div v-else class="relative overflow-x-auto rounded-6 border border-outline-gray-1 bg-surface-base">
+					<RxLoader cover :show="loading" compact />
+					<table class="w-full text-sm">
+						<thead class="border-b border-outline-gray-1 text-xs text-ink-gray-5">
+							<tr>
+								<th class="w-8 px-3 py-2"><Checkbox :model-value="changeable.length > 0 && changeable.every((r) => picked.has(r.item_code))" size="sm" aria-label="Pick all that change" @update:model-value="(v) => changeable.forEach((r) => (v ? picked.add(r.item_code) : picked.delete(r.item_code)))" /></th>
+								<th class="px-2 py-2 text-start font-normal">Item</th>
+								<th class="px-2 py-2 text-end font-normal">Cost</th>
+								<th class="px-2 py-2 text-end font-normal">Markup</th>
+								<th class="px-2 py-2 text-end font-normal">Now</th>
+								<th class="px-2 py-2 text-end font-normal">By the rule</th>
+								<th class="px-3 py-2 text-end font-normal">Margin</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-outline-gray-1">
+							<tr v-for="r in p.rows" :key="r.item_code">
+								<td class="px-3 py-2"><Checkbox v-if="r.changes" :model-value="picked.has(r.item_code)" size="sm" :aria-label="`Pick ${r.item_name}`" @update:model-value="(v) => (v ? picked.add(r.item_code) : picked.delete(r.item_code))" /></td>
+								<td class="max-w-[16rem] px-2 py-2">
+									<RouterLink :to="{ path: '/lookup', query: { item: r.item_code } }" class="block truncate text-ink-gray-9 hover:underline">{{ r.item_name }}</RouterLink>
+									<div class="truncate text-xs text-ink-gray-5">{{ [r.item_group, STATUS[r.status]].filter(Boolean).join(" · ") }}</div>
+								</td>
+								<td class="px-2 py-2 text-end tabular-nums text-ink-gray-7" :title="r.cost_from || ''">{{ r.cost ? m(r.cost) : "—" }}</td>
+								<td class="px-2 py-2 text-end tabular-nums text-ink-gray-6" :title="r.markup_from || ''">×{{ r.markup }}</td>
+								<td class="px-2 py-2 text-end tabular-nums text-ink-gray-9">{{ r.current ? m(r.current) : "—" }}</td>
+								<td class="px-2 py-2 text-end tabular-nums" :class="r.changes ? 'font-medium text-ink-amber-7' : 'text-ink-gray-6'">{{ r.final ? m(r.final) : "—" }}</td>
+								<td class="px-3 py-2 text-end tabular-nums" :class="r.margin !== null && r.margin < 15 ? 'text-ink-red-7' : 'text-ink-gray-6'">{{ r.margin !== null ? `${r.margin}%` : "—" }}</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<div class="mt-3 flex flex-wrap items-center gap-2">
+					<span class="me-auto text-xs text-ink-gray-5">{{ p.rows.length }} of {{ p.total }}{{ p.rule?.price_list ? ` · ${p.rule.price_list}` : "" }}</span>
+					<Button v-if="p.rows.length < p.total" variant="ghost" size="sm" @click="loadPrices(p.rows.length, true)">Show more</Button>
+					<Button variant="solid" size="sm" icon-left="lucide-check" :loading="busy === 'apply'" :disabled="!picked.size" @click="apply">Set {{ picked.size || "" }} {{ picked.size === 1 ? "price" : "prices" }}</Button>
+				</div>
+			</template>
+		</template>
+
+		<!-- MARKUPS -->
+		<template v-else-if="o && tab === 'markups'">
+			<RxLoader v-if="!rulesInfo" />
+			<div v-else class="grid items-start gap-5 @3xl:grid-cols-2">
+				<section class="space-y-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Default markup (× cost)</span>
+						<input v-model.number="mk.markup" type="number" min="1" max="10" step="0.01" class="h-9 w-32 rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm tabular-nums" />
+						<span v-if="mk.markup >= 1" class="ms-2 text-xs text-ink-gray-5">{{ gp(mk.markup) }}% gross profit</span>
+					</label>
+					<label class="block">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">When an item already has a price</span>
+						<Choice v-model="mk.update" :options="UPDATES" label="Update" />
+					</label>
+					<p class="text-xs text-ink-gray-5">Prices round up to {{ m(rulesInfo.round_to) }}. An item's own markup wins over its group's, a group's over the default.</p>
+				</section>
+				<section class="rounded-6 border border-outline-gray-1 bg-surface-base p-4">
+					<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">By item group</h3>
+					<ul v-if="mk.groups.length" class="mb-2 divide-y divide-outline-gray-1">
+						<li v-for="(g, i) in mk.groups" :key="g.item_group" class="flex items-center gap-2 py-1.5">
+							<span class="min-w-0 flex-1 truncate text-sm text-ink-gray-8">{{ g.item_group }}</span>
+							<input v-model.number="g.markup" type="number" min="1" max="10" step="0.01" class="h-8 w-20 rounded-4 border border-outline-gray-2 bg-surface-base px-2 text-end text-sm tabular-nums" :aria-label="`Markup for ${g.item_group}`" />
+							<span class="w-12 text-xs tabular-nums text-ink-gray-5">{{ gp(g.markup) }}%</span>
+							<Button variant="ghost" size="sm" icon="lucide-x" :label="`Remove ${g.item_group}`" @click="mk.groups.splice(i, 1)" />
+						</li>
+					</ul>
+					<Choice :model-value="null" :options="rulesInfo.item_groups.filter((x) => !mk.groups.some((g) => g.item_group === x))" label="Add an item group" placeholder="Add an item group" :searchable="true" @change="(x) => x && mk.groups.push({ item_group: x, markup: mk.markup })" />
+				</section>
+				<div class="flex justify-end @3xl:col-span-2">
+					<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy === 'markups'" @click="saveMarkups">Save markups</Button>
+				</div>
+			</div>
+		</template>
+
+		<!-- RULES -->
+		<template v-else-if="o && tab === 'rules'">
+			<div class="mb-3 flex items-center">
+				<p class="me-auto text-sm text-ink-gray-6">{{ o.rules.length ? "Which lists are priced, from what." : "No rules: purchases price the Setup's price list from cost." }}</p>
+				<Button v-if="o.can_rules" variant="solid" size="sm" icon-left="lucide-plus" @click="editRule(null)">New rule</Button>
+			</div>
+			<ul v-if="o.rules.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="r in o.rules" :key="r.idx" class="flex items-center gap-3 px-4 py-2.5" :class="r.disabled ? 'opacity-60' : ''">
+					<span class="lucide-tag size-4 shrink-0 text-ink-gray-5" />
+					<div class="min-w-0 flex-1">
+						<div class="flex items-center gap-2 text-sm text-ink-gray-9">{{ r.price_list }}<Badge v-if="r.disabled" theme="gray" label="Off" /></div>
+						<div class="truncate text-xs text-ink-gray-5">{{ describe(r) }}</div>
+					</div>
+					<template v-if="o.can_rules">
+						<Button variant="ghost" size="sm" icon="lucide-pencil" :label="`Change ${r.price_list}`" @click="editRule(r)" />
+						<Button variant="ghost" size="sm" icon="lucide-trash-2" :label="`Remove ${r.price_list}`" @click="removeRule(r)" />
+					</template>
+				</li>
+			</ul>
+			<PriceRuleDialog v-model:open="ruleOpen" :rule="ruleEdit" :price-lists="o.price_lists" :kinds="o.warehouse_kinds" @saved="(x) => (o = { ...o, ...x }, (rulesInfo = null))" />
+		</template>
+
+		<!-- PRICE LISTS -->
+		<template v-else-if="o && tab === 'lists'">
+			<section v-if="o.can_lists" class="mb-4 flex flex-wrap items-end gap-2 rounded-6 border border-outline-gray-1 bg-surface-base p-3">
+				<label class="block min-w-[12rem] flex-1">
+					<span class="mb-1 block text-xs font-medium text-ink-gray-6">New price list</span>
+					<input v-model="nl.name" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="e.g. Wholesale, NHIS" />
+				</label>
+				<Checkbox v-model="nl.selling" size="sm" label="Selling" class="mb-2" />
+				<Checkbox v-model="nl.buying" size="sm" label="Buying" class="mb-2" />
+				<Button variant="solid" size="md" icon-left="lucide-plus" :loading="busy === 'list'" :disabled="!nl.name.trim() || !(nl.selling || nl.buying)" @click="addList">Add</Button>
+			</section>
+			<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="l in o.price_lists" :key="l.name" class="flex items-center gap-3 px-4 py-2.5" :class="l.enabled ? '' : 'opacity-60'">
+					<div class="min-w-0 flex-1">
+						<div class="truncate text-sm text-ink-gray-9">{{ l.name }}</div>
+						<div class="truncate text-xs text-ink-gray-5">{{ [l.selling && "Selling", l.buying && "Buying", l.currency, `${l.prices} ${l.prices === 1 ? "price" : "prices"}`].filter(Boolean).join(" · ") }}</div>
+					</div>
+					<Button variant="subtle" size="sm" :loading="busy === l.name" @click="toggleList(l)">{{ l.enabled ? "Turn off" : "Turn on" }}</Button>
+				</li>
+			</ul>
+		</template>
+
+		<!-- SETUP -->
+		<template v-else-if="o && tab === 'setup'">
+			<RxLoader v-if="!setup" />
+			<p v-else-if="!setup.length" class="text-sm text-ink-gray-5">Only the owner sets this up.</p>
+			<div v-else class="space-y-2">
+				<SettingsSection v-for="s in setup" :key="s.key" :meta="s" :start-open="true" />
+			</div>
+		</template>
+	</div>
+</template>
+
+<script setup>
+import { computed, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { Badge, Button, Checkbox, toast } from "frappe-ui";
+import Choice from "@/components/Choice.vue";
+import ErrorNote from "@/components/ErrorNote.vue";
+import PageTop from "@/components/PageTop.vue";
+import PriceRuleDialog from "@/components/PriceRuleDialog.vue";
+import RxLoader from "@/components/RxLoader.vue";
+import SettingsSection from "@/components/settings/SettingsSection.vue";
+import { api, errorText } from "@/api";
+import { bootNow } from "@/boot";
+import { money } from "@/format";
+import { confirmAction } from "@/leave";
+
+const TABS = [
+	{ k: "prices", l: "Prices" },
+	{ k: "markups", l: "Markups" },
+	{ k: "rules", l: "Rules" },
+	{ k: "lists", l: "Price lists" },
+	{ k: "setup", l: "Setup" },
+];
+const STATUSES = [
+	{ k: "all", l: "All" },
+	{ k: "raise", l: "To raise" },
+	{ k: "no_price", l: "No price" },
+	{ k: "above_rule", l: "Above the rule" },
+	{ k: "no_cost", l: "No cost yet" },
+	{ k: "ok", l: "As the rule" },
+	{ k: "fixed", l: "Kept fixed" },
+];
+const STATUS = Object.fromEntries(STATUSES.map((s) => [s.k, s.l]));
+const UPDATES = [
+	{ value: "max", label: "The higher of the two (never goes down by itself)" },
+	{ value: "min", label: "The lower of the two" },
+	{ value: "avg", label: "Half way" },
+	{ value: "new", label: "The new one" },
+];
+
+const route = useRoute();
+const router = useRouter();
+const tab = ref(TABS.some((t) => t.k === route.query.tab) ? route.query.tab : "prices");
+const o = ref(null);
+const error = ref("");
+const busy = ref("");
+const rulesInfo = ref(null);
+const p = ref(null);
+const loading = ref(false);
+const rule = ref(null);
+const group = ref("");
+const search = ref("");
+const show = ref("raise");
+const picked = reactive(new Set());
+const mk = reactive({ markup: 1.4, update: "max", groups: [] });
+const ruleOpen = ref(false);
+const ruleEdit = ref(null);
+const nl = reactive({ name: "", selling: true, buying: false });
+const setup = ref(null);
+
+const m = (v) => money(v, bootNow()?.currency);
+const gp = (x) => (x >= 1 ? Math.round((1 - 1 / x) * 1000) / 10 : "—");
+const changeable = computed(() => (p.value?.rows || []).filter((r) => r.changes));
+
+function go(k) {
+	tab.value = k;
+	router.replace({ query: k === "prices" ? {} : { tab: k } });
+	enter();
+}
+
+async function getRules() {
+	if (rulesInfo.value) return;
+	rulesInfo.value = await api("rx_setup.pricing.get_rules");
+	rule.value = rule.value || rulesInfo.value.rules?.[0]?.key || null;
+	Object.assign(mk, { markup: rulesInfo.value.markup, update: rulesInfo.value.update, groups: rulesInfo.value.groups.map((g) => ({ ...g })) });
+}
+
+async function loadPrices(start = 0, more = false) {
+	loading.value = true;
+	error.value = "";
+	try {
+		const r = await api("rx_setup.pricing.preview", { item_group: group.value || null, search: search.value || null, show: show.value, start, limit: 50, rule: rule.value });
+		if (more && p.value) p.value = { ...r, rows: [...p.value.rows, ...r.rows] };
+		else {
+			p.value = r;
+			picked.clear();
+		}
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		loading.value = false;
+	}
+}
+let timer = null;
+function later() {
+	clearTimeout(timer);
+	timer = setTimeout(() => loadPrices(0), 350);
+}
+
+async function apply() {
+	busy.value = "apply";
+	try {
+		const r = await api("rx_setup.pricing.apply", { items: [...picked], rule: rule.value });
+		toast.success(`${r.changed} ${r.changed === 1 ? "price" : "prices"} set`);
+		await loadPrices(0);
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		busy.value = "";
+	}
+}
+
+async function saveMarkups() {
+	busy.value = "markups";
+	error.value = "";
+	try {
+		rulesInfo.value = await api("rx_setup.pricing.save_rules", { markup: mk.markup, groups: mk.groups, update: mk.update });
+		toast.success("Markups saved");
+		p.value = null;
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		busy.value = "";
+	}
+}
+
+function describe(r) {
+	const from = r.based_on === "Price List" ? `from ${r.base_price_list}` : `from cost on ${[r.on_purchase && "purchase", r.on_transfer && "transfer in", r.on_material_receipt && "material receipt", r.on_landed_cost && "landed cost"].filter(Boolean).join(", ") || "nothing"}`;
+	const where = r.based_on !== "Price List" && r.inbound_to && r.inbound_to !== "Anywhere" ? ` into ${[r.warehouse_kind, r.warehouse, r.branch].filter(Boolean).join(" ") || r.inbound_to}` : "";
+	return [from + where, r.markup ? `×${r.markup}` : "default markup", r.exclude_vat ? "without VAT" : null, r.update || null].filter(Boolean).join(" · ");
+}
+function editRule(r) {
+	ruleEdit.value = r;
+	ruleOpen.value = true;
+}
+async function removeRule(r) {
+	if (!(await confirmAction(`Remove the rule for ${r.price_list}?`, "Prices already set stay as they are.", "Remove"))) return;
+	try {
+		o.value = { ...o.value, ...(await api("rx_ui.api.pricing.remove_rule", { idx: r.idx })) };
+		rulesInfo.value = null;
+		toast.success("Rule removed");
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+
+async function addList() {
+	busy.value = "list";
+	error.value = "";
+	try {
+		const r = await api("rx_ui.api.pricing.new_price_list", { name: nl.name, selling: nl.selling ? 1 : 0, buying: nl.buying ? 1 : 0 });
+		o.value = { ...o.value, price_lists: r.price_lists };
+		toast.success(`${nl.name} added`);
+		nl.name = "";
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		busy.value = "";
+	}
+}
+async function toggleList(l) {
+	busy.value = l.name;
+	error.value = "";
+	try {
+		o.value = { ...o.value, price_lists: (await api("rx_ui.api.pricing.set_price_list_enabled", { name: l.name, enabled: l.enabled ? 0 : 1 })).price_lists };
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		busy.value = "";
+	}
+}
+
+async function enter() {
+	error.value = "";
+	try {
+		if (tab.value === "prices") {
+			await getRules();
+			if (!p.value) await loadPrices(0);
+		} else if (tab.value === "markups") await getRules();
+		else if (tab.value === "setup" && !setup.value) {
+			const can = (bootNow()?.actions || []).some((a) => a.key === "settings");
+			setup.value = can ? ((await api("rx_ui.api.settings.index")).groups.find((g) => g.sections.some((s) => s.key === "sb_pricing"))?.sections || []) : [];
+		}
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+
+(async () => {
+	try {
+		o.value = await api("rx_ui.api.pricing.overview");
+		await enter();
+	} catch (e) {
+		error.value = errorText(e);
+	}
+})();
+</script>
