@@ -46,3 +46,18 @@ class TestStart(unittest.TestCase):
 	def test_unknown_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			W.set_workspace("nowhere")
+
+
+class TestRoutes(unittest.TestCase):
+	def test_every_screen_has_a_page(self):
+		"""The sidebar and Home open /rx/<key>: each screen needs that route (else the app's
+		catch-all sends people Home)."""
+		import os
+		import re
+
+		router = os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "src", "router.js")
+		if not os.path.exists(router):
+			self.skipTest("no frontend source here")
+		paths = set(re.findall(r'(?:path|alias): "([^"]+)"', open(router).read()))
+		for a in ACTIONS:
+			self.assertIn("/" + a["key"], paths, a["key"])

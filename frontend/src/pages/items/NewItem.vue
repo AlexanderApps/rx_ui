@@ -1,4 +1,4 @@
-<!-- /items/new: a new item in one short form (rx_ui.api.items.create): name, group,
+<!-- /new-item (and /items/new): a new item in one short form (rx_ui.api.items.create): name, group,
      generic, dosage form, unit, storage, controlled, barcode and a selling price. The code
      comes from the group (rx_setup's item codes) unless the site types codes. Saved, the
      item's card opens (Item lookup). The rest of an item (unit conversions, suppliers,
