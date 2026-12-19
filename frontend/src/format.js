@@ -18,3 +18,13 @@ export function date(d) {
 export function qty(v) {
 	return (Math.round((Number(v) || 0) * 1000) / 1000).toLocaleString(lang);
 }
+
+/** "Dec 19, 2:05 PM" (the year when it isn't this year), from a server datetime. */
+export function dateTime(d) {
+	if (!d) return "";
+	const t = new Date(String(d).replace(" ", "T"));
+	if (Number.isNaN(+t)) return d;
+	const opts = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+	if (t.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+	return t.toLocaleString(lang, opts);
+}

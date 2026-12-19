@@ -35,6 +35,8 @@ CALLS = [
 	("Quote from a request", "rx_ui.api.quotes.listing", {}),
 	("Adverse reactions", "rx_ui.api.adr.listing", {}),
 	("New ADR report", "rx_ui.api.adr.new", {}),
+	("Tills and shifts", "rx_ui.api.shifts.overview", {}),
+	("Offline sales", "rx_ui.api.offline.listing", {}),
 ]
 
 
