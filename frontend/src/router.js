@@ -39,6 +39,7 @@ const routes = [
 	{ path: "/shelves", name: "shelves", component: () => import("./pages/stock/Shelves.vue"), meta: { action: "shelves" } },
 	{ path: "/branches", name: "branches", component: () => import("./pages/manage/Branches.vue"), meta: { action: "branches" } },
 	{ path: "/branches/:name", name: "branch", component: () => import("./pages/manage/Branch.vue"), props: true, meta: { action: "branches" } },
+	{ path: "/payment-methods", name: "payment-methods", component: () => import("./pages/manage/PaymentMethods.vue"), meta: { action: "payment-methods" } },
 	{ path: "/staff", name: "staff", component: () => import("./pages/manage/Staff.vue"), meta: { action: "staff" } },
 	{ path: "/credit", name: "credit", component: () => import("./pages/credit/Credit.vue"), meta: { action: "credit" } },
 	{ path: "/insurers", name: "insurers", component: () => import("./pages/credit/Insurers.vue"), meta: { action: "insurers" } },

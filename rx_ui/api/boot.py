@@ -230,6 +230,14 @@ ACTIONS = [
 		"check": "rx_ui.api.insurers.can_use",
 	},
 	{
+		"key": "payment-methods",
+		"label": "Payment methods",
+		"description": "The ways to pay at the till, their accounts and balances",
+		"icon": "wallet",
+		"section": "Manage",
+		"check": "rx_ui.api.payment_methods.can_use",
+	},
+	{
 		"key": "settings",
 		"label": "Settings",
 		"description": "The till, receipts, items, credit, taxes: what the pharmacy sets for itself",

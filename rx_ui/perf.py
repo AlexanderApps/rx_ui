@@ -49,6 +49,7 @@ CALLS = [
 	("Branches", "rx_ui.api.branches.overview", {}),
 	("A branch", "rx_ui.api.branches.branch", {"name": "Adenta"}),
 	("Staff", "rx_ui.api.staff.overview", {}),
+	("Payment methods", "rx_ui.api.payment_methods.overview", {}),
 	("Credit customers", "rx_ui.api.credit.overview", {}),
 	("Insurers", "rx_ui.api.insurers.overview", {}),
 	("Settings index", "rx_ui.api.settings.index", {}),
