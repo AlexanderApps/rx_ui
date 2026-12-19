@@ -36,6 +36,7 @@
 						<span class="min-w-0 flex-1 text-sm font-medium text-ink-gray-9">{{ g.supplier_name || "No supplier set" }}<span class="font-normal text-ink-gray-5"> · {{ g.rows.length }} {{ g.rows.length === 1 ? "item" : "items" }}{{ g.value ? ` · about ${m(g.value)}` : "" }}</span></span>
 						<template v-if="b.can_decide && chosen(g).length">
 							<div v-if="!g.supplier" class="w-48"><LinkInput v-model="otherSupplier" :search="suppliers" label="Supplier" placeholder="Supplier…" /></div>
+							<Button variant="ghost" size="sm" icon-left="lucide-bell-off" @click="dismissing = chosen(g).map((r) => r.name)">Dismiss</Button>
 							<Button variant="solid" size="sm" icon-left="lucide-file-plus" :disabled="!g.supplier && !otherSupplier" :loading="busy === (g.supplier || '-')" @click="orderFrom(g)">Order {{ chosen(g).length }}</Button>
 						</template>
 					</header>
@@ -58,7 +59,7 @@
 						</li>
 					</ul>
 				</section>
-				<a v-if="b.advice && b.suggestions.length" href="/app/stock-advice" class="inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Dismiss or snooze suggestions in Stock advice (desk)</a>
+				<RouterLink v-if="b.advice_page" to="/advice" class="inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-lightbulb size-4" />Transfers and batches at risk of expiry: Stock advice</RouterLink>
 			</template>
 
 			<!-- ORDERS -->
@@ -86,6 +87,7 @@
 				</section>
 			</template>
 		</div>
+		<DismissAdviceDialog v-if="b?.can_decide" :open="!!dismissing" :names="dismissing || []" :reasons="b.reasons" :snooze-days="b.snooze_days" @update:open="(v) => !v && (dismissing = null)" @done="dismissed" />
 	</div>
 </template>
 
@@ -93,6 +95,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, toast } from "frappe-ui";
+import DismissAdviceDialog from "@/components/DismissAdviceDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
@@ -110,6 +113,13 @@ const busy = ref("");
 const picked = ref(new Set());
 const qtys = reactive({});
 const otherSupplier = ref(null);
+const dismissing = ref(null);
+
+function dismissed() {
+	dismissing.value = null;
+	picked.value = new Set();
+	load();
+}
 const tab = ref(route.query.tab === "orders" ? "orders" : "order");
 watch(tab, (t) => router.replace({ query: { tab: t } }));
 

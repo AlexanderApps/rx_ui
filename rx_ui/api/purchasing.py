@@ -65,6 +65,20 @@ def _late(whs) -> list[str]:
 	)
 
 
+def _advice_page() -> bool:
+	from rx_ui.api.advice import can_use
+
+	return can_use()
+
+
+def _dismiss_options() -> dict:
+	if not _advice_on():
+		return {"reasons": [], "snooze_days": 14}
+	from rx_stock.demand.advice import DISMISS_REASONS, SNOOZE_DAYS
+
+	return {"reasons": list(DISMISS_REASONS), "snooze_days": SNOOZE_DAYS}
+
+
 # ---- to order ------------------------------------------------------------------------------------
 def _suggestions(whs: list[str]) -> list[dict]:
 	if not _advice_on() or not whs:
@@ -105,6 +119,8 @@ def board() -> dict:
 		"suggestions": groups,
 		"can_decide": _may_decide(),
 		"advice": _advice_on() and bool(frappe.has_permission(ADVICE, "read")),
+		"advice_page": _advice_page(),
+		**_dismiss_options(),
 		"orders": _orders(whs, wh_label),
 		"warehouses": [{"value": w, "label": wh_label[w]} for w in whs],
 		"workflow": PO_FORM.context()["workflow"],

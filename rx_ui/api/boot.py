@@ -105,6 +105,20 @@ ACTIONS = [
 		"home": {"key": "adr_reports", "section": "Sell", "label": "ADR reports", "order": 39, "badge": "rx_care.adr.home_badge"},
 	},
 	{
+		"key": "advice",
+		"label": "Stock advice",
+		"description": "Move stock between branches, batches at risk of expiry",
+		"icon": "lightbulb",
+		"section": "Stock",
+		"check": "rx_ui.api.advice.can_use",
+		"badge": "rx_ui.api.advice.badge",
+		"tone": "red",
+		"home": [
+			{"key": "stock_advice", "section": "Stock", "label": "Stock advice", "order": 42, "badge": "rx_stock.demand.advice.badge_open"},
+			{"key": "expiry_risk", "section": "Stock", "label": "At risk of expiry", "order": 46, "badge": "rx_stock.demand.advice.badge_expiry", "query": "?tab=expiry"},
+		],
+	},
+	{
 		"key": "shifts",
 		"label": "Tills and shifts",
 		"description": "Tills open now and closings: short, over or balanced",

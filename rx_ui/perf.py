@@ -37,6 +37,7 @@ CALLS = [
 	("New ADR report", "rx_ui.api.adr.new", {}),
 	("Tills and shifts", "rx_ui.api.shifts.overview", {}),
 	("Offline sales", "rx_ui.api.offline.listing", {}),
+	("Stock advice", "rx_ui.api.advice.board", {}),
 ]
 
 
