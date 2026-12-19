@@ -83,3 +83,26 @@ class TestPricing(unittest.TestCase):
 		self.assertTrue(names["_RxUI Test List"]["enabled"])
 		P.set_price_list_enabled("_RxUI Test List", 0)
 		self.assertFalse({l["name"]: l for l in P.price_lists()}["_RxUI Test List"]["enabled"])
+
+
+class TestMarkups(unittest.TestCase):
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+
+	def _group(self):
+		return frappe.get_all("Item Group", {"is_group": 0}, pluck="name", limit=1)[0]
+
+	def test_rows_for_one_price_list_shown_and_saved(self):
+		g = self._group()
+		pl = frappe.get_all("Price List", filters={"selling": 1}, pluck="name", limit=1)[0]
+		out = P.save_markups(1.4, json.dumps([{"item_group": g, "price_list": pl, "markup": 1.2}, {"item_group": g, "price_list": "", "markup": 1.5}]), "max")
+		self.assertIn({"item_group": g, "price_list": pl, "markup": 1.2}, out["rows"])
+		self.assertIn({"item_group": g, "price_list": "", "markup": 1.5}, out["rows"])
+		gp = {(r.item_group, r.price_list or ""): r.gross_profit for r in frappe.get_single("Rx Setup Settings").pricing_groups}
+		self.assertAlmostEqual(gp[(g, pl)], 16.67, places=1)
+
+	def test_same_group_twice_for_a_list_refused(self):
+		g = self._group()
+		with self.assertRaises(frappe.ValidationError):
+			P.save_markups(1.4, json.dumps([{"item_group": g, "price_list": "", "markup": 1.2}] * 2))

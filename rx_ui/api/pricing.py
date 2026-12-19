@@ -2,8 +2,9 @@
 
 Prices      items with their cost, current price, the rule's price and margin; set the ones
             that should go up (rx_setup.pricing.preview / apply, called from the page)
-Markups     the default markup, markups by item group and how a price is updated
-            (rx_setup.pricing.get_rules / save_rules, called from the page)
+Markups     the default markup, Markup by Item Group (every row: for every price list or one
+            price list, the one for a list winning) and how a price is updated; saved through
+            Rx Setup Settings, so its checks apply
 Rules       Rx Setup's Price Rules (which list is priced, from what, where stock comes in, its
             markup and rounding): listed, added, changed, turned off, removed here; saved
             through Rx Setup Settings, so its checks apply (rx_setup.levels: business)
@@ -119,6 +120,58 @@ def remove_rule(idx: int) -> dict:
 	s.save()
 	frappe.clear_document_cache(SETTINGS, SETTINGS)
 	return overview()
+
+
+# ---- markups --------------------------------------------------------------------------------
+
+MODES = {"Max": "max", "Min": "min", "Average": "avg", "New": "new"}  # rx_setup.pricing.MODES
+
+
+@frappe.whitelist()
+def markups() -> dict:
+	"""The default markup, every Markup by Item Group row, how prices are updated."""
+	_need()
+	s = frappe.get_cached_doc(SETTINGS)
+	groups = frappe.get_all("Item Group", {"name": ["!=", "All Item Groups"]}, ["name"], order_by="lft", pluck="name")
+	return {
+		"markup": flt(s.get("pricing_markup")) or None,
+		"update": MODES.get(s.get("pricing_update") or "Max", "max"),
+		"round_to": flt(s.get("pricing_round_to")) or 0.1,
+		"rows": [
+			{"item_group": r.item_group, "price_list": r.get("price_list") or "", "markup": flt(r.markup)}
+			for r in s.get("pricing_groups") or []
+			if r.item_group
+		],
+		"item_groups": groups,
+		"price_lists": frappe.get_all("Price List", {"selling": 1, "enabled": 1}, pluck="name", order_by="name"),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_markups(markup, rows, update: str | None = None) -> dict:
+	"""Replace the default markup and every Markup by Item Group row; Rx Setup checks them
+	(1 to 10, a group listed once per price list) and works out the gross profit."""
+	_need()
+	rows = json.loads(rows) if isinstance(rows, str) else (rows or [])
+	s = frappe.get_single(SETTINGS)
+	s.pricing_markup = flt(markup) or None
+	if update:
+		label = {v: k for k, v in MODES.items()}.get(update)
+		if not label:
+			frappe.throw(_("Update must be one of {0}.").format(", ".join(MODES.values())))
+		s.pricing_update = label
+	s.set(
+		"pricing_groups",
+		[
+			{"item_group": r["item_group"], "price_list": r.get("price_list") or None, "markup": flt(r.get("markup"))}
+			for r in rows
+			if r.get("item_group")
+		],
+	)
+	s.flags.ignore_mandatory = True
+	s.save(ignore_permissions=True)  # as rx_setup.pricing.save_rules: the page roles decide
+	frappe.clear_document_cache(SETTINGS, SETTINGS)
+	return markups()
 
 
 # ---- price lists ---------------------------------------------------------------------------------

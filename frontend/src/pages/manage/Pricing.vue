@@ -70,34 +70,51 @@
 
 		<!-- MARKUPS -->
 		<template v-else-if="o && tab === 'markups'">
-			<RxLoader v-if="!rulesInfo" />
-			<div v-else class="grid items-start gap-5 @3xl:grid-cols-2">
-				<section class="space-y-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">
+			<RxLoader v-if="!mkInfo" />
+			<div v-else class="space-y-4">
+				<section class="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">
 					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Default markup (× cost)</span>
-						<input v-model.number="mk.markup" type="number" min="1" max="10" step="0.01" class="h-9 w-32 rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm tabular-nums" />
-						<span v-if="mk.markup >= 1" class="ms-2 text-xs text-ink-gray-5">{{ gp(mk.markup) }}% gross profit</span>
+						<span class="flex items-center gap-2">
+							<input v-model.number="mk.markup" type="number" min="1" max="10" step="0.01" placeholder="1.40" class="h-9 w-28 rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-end text-sm tabular-nums" />
+							<span class="text-xs tabular-nums text-ink-gray-5">{{ gp(mk.markup) }}% gross profit</span>
+						</span>
 					</label>
-					<label class="block">
+					<label class="block w-56">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">When an item already has a price</span>
 						<Choice v-model="mk.update" :options="UPDATES" label="Update" />
 					</label>
-					<p class="text-xs text-ink-gray-5">Prices round up to {{ m(rulesInfo.round_to) }}. An item's own markup wins over its group's, a group's over the default.</p>
+					<p class="basis-full text-xs text-ink-gray-5">Prices round up to {{ m(mkInfo.round_to) }}. An item's own markup wins over its group's, a group's over the default.</p>
 				</section>
-				<section class="rounded-6 border border-outline-gray-1 bg-surface-base p-4">
-					<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">By item group</h3>
-					<ul v-if="mk.groups.length" class="mb-2 divide-y divide-outline-gray-1">
-						<li v-for="(g, i) in mk.groups" :key="g.item_group" class="flex items-center gap-2 py-1.5">
-							<span class="min-w-0 flex-1 truncate text-sm text-ink-gray-8">{{ g.item_group }}</span>
-							<input v-model.number="g.markup" type="number" min="1" max="10" step="0.01" class="h-8 w-20 rounded-4 border border-outline-gray-2 bg-surface-base px-2 text-end text-sm tabular-nums" :aria-label="`Markup for ${g.item_group}`" />
-							<span class="w-12 text-xs tabular-nums text-ink-gray-5">{{ gp(g.markup) }}%</span>
-							<Button variant="ghost" size="sm" icon="lucide-x" :label="`Remove ${g.item_group}`" @click="mk.groups.splice(i, 1)" />
+				<section class="rounded-6 border border-outline-gray-1 bg-surface-base">
+					<div class="border-b border-outline-gray-1 px-4 py-3">
+						<h3 class="text-sm font-medium text-ink-gray-8">Markup by item group</h3>
+						<p class="mt-0.5 text-xs text-ink-gray-5">"Every price list" applies to all of them; a row for one price list wins over it for the same group.</p>
+					</div>
+					<div class="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_5.5rem_2.5rem] gap-2 border-b border-outline-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @2xl:grid">
+						<span>Item group</span><span>Price list</span><span class="text-end">Markup (× cost)</span><span class="text-end">Gross profit</span><span />
+					</div>
+					<ul class="divide-y divide-outline-gray-1">
+						<li v-for="(g, i) in mk.rows" :key="g._k" class="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-2 @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_5.5rem_2.5rem]" :class="dupes.has(i) ? 'bg-surface-red-2' : ''">
+							<div class="col-span-3 @2xl:col-span-1"><Choice v-model="g.item_group" :options="mkInfo.item_groups" label="Item group" placeholder="Item group" :searchable="true" /></div>
+							<div class="col-span-3 @2xl:col-span-1"><Choice v-model="g.price_list" :options="[{ value: '', label: 'Every price list' }, ...mkInfo.price_lists]" label="Price list" :searchable="true" /></div>
+							<div class="flex items-center gap-2 @2xl:justify-end">
+								<span class="text-xs text-ink-gray-5 @2xl:hidden">Markup ×</span>
+								<input v-model.number="g.markup" type="number" min="1" max="10" step="0.01" class="h-8 w-24 rounded-4 border border-outline-gray-2 bg-surface-base px-2 text-end text-sm tabular-nums" :aria-label="`Markup for ${g.item_group || 'row ' + (i + 1)}`" />
+							</div>
+							<span class="text-end text-sm tabular-nums text-ink-gray-6">{{ gp(g.markup) }}%<span class="text-xs text-ink-gray-5 @2xl:hidden"> GP</span></span>
+							<Button variant="ghost" size="sm" icon="lucide-x" :label="`Remove ${g.item_group || 'row'}`" @click="mk.rows.splice(i, 1)" />
 						</li>
+						<li v-if="!mk.rows.length" class="px-4 py-6 text-center text-sm text-ink-gray-5">No markups by group: every item uses the default.</li>
 					</ul>
-					<Choice :model-value="null" :options="rulesInfo.item_groups.filter((x) => !mk.groups.some((g) => g.item_group === x))" label="Add an item group" placeholder="Add an item group" :searchable="true" @change="(x) => x && mk.groups.push({ item_group: x, markup: mk.markup })" />
+					<div class="flex items-center justify-between gap-3 border-t border-outline-gray-1 px-4 py-3">
+						<Button variant="subtle" size="sm" icon-left="lucide-plus" @click="addMarkupRow">Add row</Button>
+						<span v-if="dupes.size" class="text-xs text-ink-red-6">A group is listed twice for the same price list.</span>
+					</div>
 				</section>
-				<div class="flex justify-end @3xl:col-span-2">
-					<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy === 'markups'" @click="saveMarkups">Save markups</Button>
+				<div class="flex justify-end gap-2">
+					<Button v-if="mkDirty" variant="ghost" size="md" @click="resetMarkups">Undo</Button>
+					<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy === 'markups'" :disabled="!mkDirty || dupes.size > 0 || mk.rows.some((r) => !r.item_group || !(r.markup >= 1 && r.markup <= 10))" @click="saveMarkups">Save markups</Button>
 				</div>
 			</div>
 		</template>
@@ -210,7 +227,22 @@ const group = ref("");
 const search = ref("");
 const show = ref("raise");
 const picked = reactive(new Set());
-const mk = reactive({ markup: 1.4, update: "max", groups: [] });
+const mkInfo = ref(null);
+const mk = reactive({ markup: null, update: "max", rows: [] });
+let mkKey = 0;
+const mkSnap = (x) => JSON.stringify([x.markup || null, x.update, x.rows.map((r) => [r.item_group, r.price_list || "", +r.markup || 0])]);
+const mkDirty = computed(() => !!mkInfo.value && mkSnap(mk) !== mkSnap(mkInfo.value));
+const dupes = computed(() => {
+	const seen = new Map();
+	const out = new Set();
+	mk.rows.forEach((r, i) => {
+		if (!r.item_group) return;
+		const k = `${r.item_group}\u0000${r.price_list || ""}`;
+		if (seen.has(k)) out.add(i).add(seen.get(k));
+		else seen.set(k, i);
+	});
+	return out;
+});
 const ruleOpen = ref(false);
 const ruleEdit = ref(null);
 const nl = reactive({ name: "", selling: true, buying: false });
@@ -226,11 +258,25 @@ function go(k) {
 	enter();
 }
 
+function resetMarkups() {
+	const x = mkInfo.value;
+	Object.assign(mk, { markup: x.markup, update: x.update, rows: x.rows.map((r) => ({ ...r, _k: ++mkKey })) });
+}
+
+async function getMarkups() {
+	if (mkInfo.value) return;
+	mkInfo.value = await api("rx_ui.api.pricing.markups");
+	resetMarkups();
+}
+
+function addMarkupRow() {
+	mk.rows.push({ item_group: "", price_list: "", markup: mk.markup || 1.4, _k: ++mkKey });
+}
+
 async function getRules() {
 	if (rulesInfo.value) return;
 	rulesInfo.value = await api("rx_setup.pricing.get_rules");
 	rule.value = rule.value || rulesInfo.value.rules?.[0]?.key || null;
-	Object.assign(mk, { markup: rulesInfo.value.markup, update: rulesInfo.value.update, groups: rulesInfo.value.groups.map((g) => ({ ...g })) });
 }
 
 async function loadPrices(start = 0, more = false) {
@@ -272,7 +318,8 @@ async function saveMarkups() {
 	busy.value = "markups";
 	error.value = "";
 	try {
-		rulesInfo.value = await api("rx_setup.pricing.save_rules", { markup: mk.markup, groups: mk.groups, update: mk.update });
+		mkInfo.value = await api("rx_ui.api.pricing.save_markups", { markup: mk.markup || null, rows: mk.rows.map(({ _k, ...r }) => r), update: mk.update });
+		resetMarkups();
 		toast.success("Markups saved");
 		p.value = null;
 	} catch (e) {
@@ -334,7 +381,7 @@ async function enter() {
 		if (tab.value === "prices") {
 			await getRules();
 			if (!p.value) await loadPrices(0);
-		} else if (tab.value === "markups") await getRules();
+		} else if (tab.value === "markups") await getMarkups();
 		else if (tab.value === "setup" && !setup.value) {
 			const can = (bootNow()?.actions || []).some((a) => a.key === "settings");
 			setup.value = can ? ((await api("rx_ui.api.settings.index")).groups.find((g) => g.sections.some((s) => s.key === "sb_pricing"))?.sections || []) : [];
