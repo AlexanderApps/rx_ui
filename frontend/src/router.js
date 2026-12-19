@@ -8,6 +8,7 @@ const routes = [
 	{ path: "/", name: "home", component: () => import("./pages/Home.vue"), meta: { tab: true } },
 	{ path: "/todo", name: "todo", component: () => import("./pages/Todo.vue"), meta: { tab: true } },
 	{ path: "/drafts", name: "drafts", component: () => import("./pages/Drafts.vue"), meta: { tab: true } },
+	{ path: "/doc/:doctype/:name", name: "doc", component: () => import("./pages/DocView.vue"), props: true },
 	{ path: "/me", name: "me", component: () => import("./pages/Me.vue"), meta: { tab: true } },
 	{ path: "/receive", name: "receive", component: () => import("./pages/receive/Receive.vue"), meta: { action: "receive" } },
 	{ path: "/transfers", name: "transfers", component: () => import("./pages/transfers/Transfers.vue"), meta: { action: "transfers" } },

@@ -192,6 +192,14 @@ DOC_ROUTES = {
 	"Purchase Invoice": "/f/supplier_invoice/{}",
 	"Customer": "/customers/{}",
 	"Supplier": "/suppliers/{}",
+	"Sales Invoice": "/doc/sales-invoice/{}",
+	"Purchase Receipt": "/doc/purchase-receipt/{}",
+	"Payment Entry": "/doc/payment-entry/{}",
+	"Stock Entry": "/doc/stock-entry/{}",
+	"Rx ADR Report": "/adr/{}",
+	"Rx Quotation Import": "/quotes/{}",
+	"Rx POS Offline Issue": "/offline/{}",
+	"POS Closing Shift": "/shifts/{}",
 }
 ASSIGNED_MAX = 20
 NOTES_MAX = 15

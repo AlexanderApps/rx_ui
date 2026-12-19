@@ -76,13 +76,13 @@
 					<div v-if="!c.invoices.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing owed.</div>
 					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 						<li v-for="i in more.inv ? c.invoices : c.invoices.slice(0, CAP)" :key="i.name">
-							<a :href="`/app/purchase-invoice/${encodeURIComponent(i.name)}`" class="flex items-center gap-3 px-4 py-2 hover:bg-surface-gray-1">
+							<RouterLink :to="`/doc/purchase-invoice/${encodeURIComponent(i.name)}`" class="flex items-center gap-3 px-4 py-2 hover:bg-surface-gray-1">
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-sm text-ink-gray-9">{{ i.bill_no || i.name }}</span>
 									<span class="block truncate text-xs" :class="i.overdue ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ i.due ? (i.overdue ? `${i.overdue} ${i.overdue === 1 ? 'day' : 'days'} overdue` : `due ${date(i.due)}`) : date(i.date) }}</span>
 								</span>
 								<span class="text-sm tabular-nums text-ink-gray-9">{{ money(i.left) }}</span>
-							</a>
+							</RouterLink>
 						</li>
 						<li v-if="c.invoices.length > CAP && !more.inv"><button class="w-full px-4 py-2 text-left text-sm text-ink-gray-6 hover:text-ink-gray-9" @click="more.inv = true">{{ c.invoices.length - CAP }} more</button></li>
 					</ul>
@@ -112,13 +112,13 @@
 					<div v-if="!c.deliveries.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">No deliveries at your branches yet.</div>
 					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 						<li v-for="d in c.deliveries" :key="d.name">
-							<a :href="`/app/purchase-receipt/${encodeURIComponent(d.name)}`" class="flex items-center gap-3 px-4 py-2 hover:bg-surface-gray-1">
+							<RouterLink :to="`/doc/purchase-receipt/${encodeURIComponent(d.name)}`" class="flex items-center gap-3 px-4 py-2 hover:bg-surface-gray-1">
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-sm text-ink-gray-9">{{ date(d.date) }}{{ d.note ? ` · ${d.note}` : "" }}</span>
 									<span class="block truncate text-xs text-ink-gray-5">{{ [d.name, d.return ? "return" : null, d.billed >= 100 ? "billed" : "not billed yet"].filter(Boolean).join(" · ") }}</span>
 								</span>
 								<span class="text-sm tabular-nums" :class="d.return ? 'text-ink-red-7' : 'text-ink-gray-9'">{{ money(d.total) }}</span>
-							</a>
+							</RouterLink>
 						</li>
 					</ul>
 				</section>

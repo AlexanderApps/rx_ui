@@ -107,14 +107,14 @@
 				<Card v-if="data.returns.count" :title="`Returns (${data.returns.count})`">
 					<ul class="divide-y divide-outline-gray-1">
 						<li v-for="r in data.returns.rows" :key="r.name">
-							<a :href="desk(r.name)" class="flex items-center gap-3 px-4 py-2 hover:bg-surface-gray-1">
+							<RouterLink :to="view(r.name)" class="flex items-center gap-3 px-4 py-2 hover:bg-surface-gray-1">
 								<span class="w-10 shrink-0 text-xs tabular-nums text-ink-gray-5">{{ r.time }}</span>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-sm text-ink-gray-9">{{ r.customer }}</span>
 									<span class="block truncate text-xs text-ink-gray-5">{{ r.name }}{{ r.against ? ` · for ${r.against}` : "" }}</span>
 								</span>
 								<span class="text-sm tabular-nums text-ink-red-7">−{{ m(r.amount) }}</span>
-							</a>
+							</RouterLink>
 						</li>
 					</ul>
 				</Card>
@@ -127,7 +127,7 @@
 							<span class="min-w-0 flex-1">
 								<RouterLink v-if="r.customer && !walkIn(r)" :to="`/customers/${encodeURIComponent(r.customer)}`" class="block truncate text-sm text-ink-gray-9 hover:underline">{{ r.customer_name }}</RouterLink>
 								<span v-else class="block truncate text-sm text-ink-gray-9">{{ r.customer_name }}</span>
-								<span class="block truncate text-xs text-ink-gray-5">{{ [r.name, r.paid_by || (r.on_account ? "on account" : null), r.by].filter(Boolean).join(" · ") }}</span>
+								<span class="block truncate text-xs text-ink-gray-5"><RouterLink :to="view(r.name)" class="hover:text-ink-gray-8 hover:underline">{{ r.name }}</RouterLink>{{ [r.paid_by || (r.on_account ? "on account" : null), r.by].filter(Boolean).map((x) => ` · ${x}`).join("") }}</span>
 							</span>
 							<Badge v-if="r.return" theme="red" label="Return" />
 							<Badge v-else-if="r.on_account" theme="amber" label="On account" />
@@ -204,7 +204,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const lastWeek = computed(() => (data.value ? `last ${dayName(data.value.before)}` : ""));
 const time = (s) => new Date(s.replace(" ", "T")).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 const walkIn = (r) => /walk-?in/i.test(r.customer || "");
-const desk = (n) => `/app/sales-invoice/${encodeURIComponent(n)}`;
+const view = (n) => `/doc/sales-invoice/${encodeURIComponent(n)}`;
 const print = (n) => `/printview?doctype=Sales%20Invoice&name=${encodeURIComponent(n)}&trigger_print=1`;
 const listUrl = computed(() => `/app/sales-invoice?posting_date=${data.value?.date}&docstatus=1`);
 const subtitle = computed(() => {

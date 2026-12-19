@@ -104,9 +104,9 @@
 							<Button v-if="isMobile" variant="subtle" size="md" icon="lucide-undo-2" label="Return" />
 							<Button v-else variant="subtle" size="sm" icon-left="lucide-undo-2">Return</Button>
 						</RouterLink>
-						<a v-else :href="`/app/sales-invoice/${encodeURIComponent(s.name)}`" class="size-8 grid shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:text-ink-gray-9" :aria-label="`Open ${s.name} in the desk`">
-							<span class="lucide-external-link size-4" />
-						</a>
+						<RouterLink v-else :to="`/doc/sales-invoice/${encodeURIComponent(s.name)}`" class="size-8 grid shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:text-ink-gray-9" :aria-label="`View ${s.name}`">
+							<span class="lucide-chevron-right size-4" />
+						</RouterLink>
 					</li>
 				</ul>
 			</section>

@@ -16,7 +16,7 @@
 			<div class="mt-6 flex flex-col gap-2">
 				<RouterLink :to="`/${kind === 'in' ? 'pay-in' : 'pay-out'}`"><Button variant="solid" size="md" class="w-full" icon-left="lucide-check">Done</Button></RouterLink>
 				<a :href="`/printview?doctype=Payment%20Entry&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Print the {{ kind === "in" ? "receipt" : "payment voucher" }}</a>
-				<a :href="`/app/payment-entry/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ done.name }} in the desk</a>
+				<RouterLink :to="`/doc/payment-entry/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-file-text size-4" />View {{ done.name }}</RouterLink>
 			</div>
 		</section>
 

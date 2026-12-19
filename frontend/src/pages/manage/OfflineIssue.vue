@@ -18,7 +18,7 @@
 					<Badge v-else-if="d.kind === 'Sync Failed'" theme="red" label="Not saved" />
 					<Badge v-else theme="amber" label="Saved with another batch" />
 					<span class="text-sm text-ink-gray-6">{{ money(d.total) }}{{ d.customer ? ` · ${d.customer}` : "" }} · {{ dateTime(d.sold_on) }}</span>
-					<a v-if="d.sales_invoice" :href="`/app/sales-invoice/${encodeURIComponent(d.sales_invoice)}`" class="text-sm font-medium text-ink-gray-8 underline underline-offset-2">{{ d.sales_invoice }}</a>
+					<RouterLink v-if="d.sales_invoice" :to="`/doc/sales-invoice/${encodeURIComponent(d.sales_invoice)}`" class="text-sm font-medium text-ink-gray-8 underline underline-offset-2">{{ d.sales_invoice }}</RouterLink>
 				</div>
 				<template v-if="d.kind === 'Sync Failed' && d.status === 'Open'">
 					<p class="mt-2 text-sm text-ink-red-7">{{ d.error }}</p>

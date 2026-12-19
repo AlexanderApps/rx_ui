@@ -22,7 +22,7 @@
 			<p class="mt-1 text-sm text-ink-gray-6">{{ finished.text }}</p>
 			<div class="mt-6 flex flex-col gap-2">
 				<RouterLink to="/transfers?tab=arriving"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to transfers</Button></RouterLink>
-				<a v-if="finished.entry" :href="`/app/stock-entry/${encodeURIComponent(finished.entry)}`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ finished.entry }} in the desk</a>
+				<RouterLink v-if="finished.entry" :to="`/doc/stock-entry/${encodeURIComponent(finished.entry)}`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-file-text size-4" />View {{ finished.entry }}</RouterLink>
 			</div>
 		</section>
 

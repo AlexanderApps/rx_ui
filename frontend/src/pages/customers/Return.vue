@@ -24,7 +24,7 @@
 			<div class="mt-6 flex flex-col gap-2">
 				<RouterLink :to="`/customers/${encodeURIComponent(inv.customer)}`"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to {{ inv.customer_name }}</Button></RouterLink>
 				<a :href="`/printview?doctype=Sales%20Invoice&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Print the credit note</a>
-				<a :href="`/app/sales-invoice/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ done.name }} in the desk</a>
+				<RouterLink :to="`/doc/sales-invoice/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-file-text size-4" />View {{ done.name }}</RouterLink>
 			</div>
 		</section>
 
@@ -37,7 +37,7 @@
 
 			<div v-if="inv.why_not" class="mt-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-4 py-3 text-sm text-ink-amber-7">
 				{{ inv.why_not }}
-				<a :href="`/app/sales-invoice/${encodeURIComponent(inv.name)}`" class="mt-1 block font-medium">Open {{ inv.name }} in the desk →</a>
+				<RouterLink :to="`/doc/sales-invoice/${encodeURIComponent(inv.name)}`" class="mt-1 block font-medium">View {{ inv.name }} →</RouterLink>
 			</div>
 
 			<template v-else>
