@@ -182,6 +182,14 @@ ACTIONS = [
 		"check": "rx_ui.api.shelves.can_use",
 	},
 	{
+		"key": "staff",
+		"label": "Staff",
+		"description": "Who works here: roles, branches, sign-in",
+		"icon": "users",
+		"section": "Manage",
+		"check": "rx_ui.api.staff.can_use",
+	},
+	{
 		"key": "credit",
 		"label": "Credit customers",
 		"description": "Who buys on account, their limits, what they owe",

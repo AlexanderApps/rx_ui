@@ -42,6 +42,7 @@ CALLS = [
 	("Referrals", "rx_ui.api.care_more.referral_list", {}),
 	("Pricing", "rx_ui.api.pricing.overview", {}),
 	("Shelves", "rx_ui.api.shelves.overview", {}),
+	("Staff", "rx_ui.api.staff.overview", {}),
 	("Credit customers", "rx_ui.api.credit.overview", {}),
 	("Insurers", "rx_ui.api.insurers.overview", {}),
 	("Settings index", "rx_ui.api.settings.index", {}),

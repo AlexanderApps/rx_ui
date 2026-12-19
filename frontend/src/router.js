@@ -35,6 +35,7 @@ const routes = [
 	{ path: "/advice", name: "advice", component: () => import("./pages/stock/Advice.vue"), meta: { action: "advice" } },
 	{ path: "/pricing", name: "pricing", component: () => import("./pages/manage/Pricing.vue"), meta: { action: "pricing" } },
 	{ path: "/shelves", name: "shelves", component: () => import("./pages/stock/Shelves.vue"), meta: { action: "shelves" } },
+	{ path: "/staff", name: "staff", component: () => import("./pages/manage/Staff.vue"), meta: { action: "staff" } },
 	{ path: "/credit", name: "credit", component: () => import("./pages/credit/Credit.vue"), meta: { action: "credit" } },
 	{ path: "/insurers", name: "insurers", component: () => import("./pages/credit/Insurers.vue"), meta: { action: "insurers" } },
 	{ path: "/settings", name: "settings", component: () => import("./pages/manage/Settings.vue"), meta: { action: "settings" } },
