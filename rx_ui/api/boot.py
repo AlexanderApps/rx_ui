@@ -174,6 +174,14 @@ ACTIONS = [
 		"home": {"key": "pricing", "section": "Manage", "label": "Pricing", "order": 125},
 	},
 	{
+		"key": "generics",
+		"label": "Generics and ATC",
+		"description": "Active ingredients, strengths and WHO ATC codes",
+		"icon": "pill",
+		"section": "Items",
+		"check": "rx_ui.api.generics.can_use",
+	},
+	{
 		"key": "shelves",
 		"label": "Shelves and areas",
 		"description": "Shelf locations, items not on a shelf, logistic areas",
