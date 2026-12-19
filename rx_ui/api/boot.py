@@ -60,6 +60,14 @@ ACTIONS = [
 		"home": {"key": "suppliers", "section": "Buy", "label": "Suppliers", "order": 43},
 	},
 	{
+		"key": "item-names",
+		"label": "Item names",
+		"description": "How suppliers and customers name our items on invoices and requests",
+		"icon": "tags",
+		"section": "Buy",
+		"check": "rx_ui.api.item_names.can_use",
+	},
+	{
 		"key": "deliveries",
 		"label": "Deliveries",
 		"description": "Send orders out with a courier, record what happened",
