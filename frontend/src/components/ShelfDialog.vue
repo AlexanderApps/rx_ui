@@ -4,7 +4,7 @@
 	<Dialog v-model:open="open" :title="`Shelf at ${label || ''}`" size="sm">
 		<RxLoader v-if="!d && !error" compact />
 		<template v-else-if="d">
-			<div v-if="!d.locations.length" class="text-sm text-ink-gray-6">This warehouse has no shelf locations yet. They're set up in the desk (Rx Shelf Location).</div>
+			<div v-if="!d.locations.length" class="text-sm text-ink-gray-6">This warehouse has no shelf locations yet. Set them up in Stock → Shelves and areas.</div>
 			<Choice v-else v-model="loc" :options="d.locations" placeholder="Choose the shelf" label="Shelf" :searchable="true" />
 		</template>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />

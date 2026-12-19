@@ -174,6 +174,14 @@ ACTIONS = [
 		"home": {"key": "pricing", "section": "Manage", "label": "Pricing", "order": 125},
 	},
 	{
+		"key": "shelves",
+		"label": "Shelves and areas",
+		"description": "Shelf locations, items not on a shelf, logistic areas",
+		"icon": "layout-grid",
+		"section": "Stock",
+		"check": "rx_ui.api.shelves.can_use",
+	},
+	{
 		"key": "credit",
 		"label": "Credit customers",
 		"description": "Who buys on account, their limits, what they owe",
