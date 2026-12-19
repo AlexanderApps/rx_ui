@@ -34,6 +34,8 @@ ALSO = {
 	"pay-in": ["sell"],
 	"customers": ["care"],
 	"pay-out": ["buy"],
+	"credit": ["manage"],
+	"insurers": ["sell"],
 }
 # a new person's first workspace: the first rule their roles match (and that they have)
 START = [

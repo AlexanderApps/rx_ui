@@ -55,7 +55,7 @@ import { shown } from "@/components/settings/depends";
 import { api, errorText } from "@/api";
 
 const props = defineProps({ meta: Object, query: String, startOpen: Boolean });
-const emit = defineEmits(["dirty"]);
+const emit = defineEmits(["dirty", "saved"]);
 const open = ref(props.startOpen);
 const data = ref(null);
 const values = reactive({});
@@ -116,6 +116,7 @@ async function save() {
 	try {
 		show(await api("rx_ui.api.settings.save", { key: props.meta.key, values: { ...values } }));
 		toast.success(`${props.meta.label} saved`);
+		emit("saved", props.meta.key);
 	} catch (e) {
 		error.value = errorText(e);
 	} finally {

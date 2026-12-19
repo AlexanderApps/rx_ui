@@ -174,6 +174,22 @@ ACTIONS = [
 		"home": {"key": "pricing", "section": "Manage", "label": "Pricing", "order": 125},
 	},
 	{
+		"key": "credit",
+		"label": "Credit customers",
+		"description": "Who buys on account, their limits, what they owe",
+		"icon": "credit-card",
+		"section": "Sell",
+		"check": "rx_ui.api.credit.can_use",
+	},
+	{
+		"key": "insurers",
+		"label": "Insurers",
+		"description": "NHIS and private insurers: prices, co-pay, members",
+		"icon": "shield-plus",
+		"section": "Manage",
+		"check": "rx_ui.api.insurers.can_use",
+	},
+	{
 		"key": "settings",
 		"label": "Settings",
 		"description": "The till, receipts, items, credit, taxes: what the pharmacy sets for itself",

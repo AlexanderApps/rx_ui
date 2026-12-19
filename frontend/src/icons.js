@@ -71,6 +71,7 @@ export const ICONS = {
 	"settings-2": "lucide-settings-2",
 	shield: "lucide-shield",
 	"shield-check": "lucide-shield-check",
+	"shield-plus": "lucide-shield-plus",
 	"shield-alert": "lucide-shield-alert",
 	"trending-up": "lucide-trending-up",
 	"user-plus": "lucide-user-plus",
