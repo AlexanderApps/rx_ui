@@ -214,5 +214,68 @@ def card(customer: str) -> dict:
 		"can_return": returns.can_return(),
 		"can_pay": _can_pay(),
 		**_care_links(),
+		"can_credit": can_manage_credit(),
 		"statement": _has("rx_setup") and frappe.has_permission(SI, "report"),
 	}
+
+
+# ---- credit: who may buy on account (rx_setup's Rx Credit Customer) ------------------------------
+CREDIT = "Rx Credit Customer"
+
+
+def can_manage_credit(user: str | None = None) -> bool:
+	return _has("rx_setup") and frappe.db.exists("DocType", CREDIT) and bool(frappe.has_permission(CREDIT, "write", user=user))
+
+
+def _credit_record(customer: str) -> str | None:
+	return frappe.db.get_value(CREDIT, {"customer": customer}, "name")
+
+
+@frappe.whitelist()
+def credit_context(customer: str) -> dict:
+	if not can_manage_credit():
+		frappe.throw(_("You can't change who buys on account."), frappe.PermissionError)
+	from rx_setup.credit import approved_only
+
+	name = _credit_record(customer)
+	r = frappe.db.get_value(CREDIT, name, ["allow_credit", "credit_limit", "payment_days", "enabled"], as_dict=True) if name else None
+	return {
+		"record": name,
+		"allow": bool(r and r.allow_credit and r.enabled),
+		"credit_limit": flt(r.credit_limit) if r else _credit_limit(customer),
+		"payment_days": cint(r.payment_days) if r else None,
+		"approved_only": approved_only(),
+		"currency": frappe.get_cached_value("Company", scope.default_company(), "default_currency"),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_credit(customer: str, allow: int, credit_limit: float | None = None, payment_days: int | None = None) -> dict:
+	"""Approve (or stop) buying on account. Who may buy on account takes effect at once (the
+	sale checks Rx Credit Customer); the limit and days to pay reach the Customer through
+	rx_setup's apply for this one credit customer, in the background."""
+	if not can_manage_credit():
+		frappe.throw(_("You can't change who buys on account."), frappe.PermissionError)
+	c = frappe.db.get_value("Customer", customer, ["customer_name", "customer_type"], as_dict=True)
+	if not c:
+		frappe.throw(_("No customer {0}").format(customer))
+	if flt(credit_limit) < 0 or cint(payment_days) < 0:
+		frappe.throw(_("The limit and the days can't be below zero."))
+	name = _credit_record(customer)
+	doc = frappe.get_doc(CREDIT, name) if name else frappe.get_doc({"doctype": CREDIT, "customer_name": c.customer_name, "customer": customer, "customer_type": c.customer_type or "Individual"})
+	doc.allow_credit = cint(allow)
+	doc.enabled = 1
+	if cint(allow):  # stopping credit keeps the terms, for when it's approved again
+		doc.credit_limit = flt(credit_limit) or 0
+		doc.payment_days = cint(payment_days) or 0
+	doc.save()
+	applying = False
+	try:
+		from rx_setup import api as setup_api
+
+		setup_api.apply(credit_customer=doc.name)
+		applying = True
+	except Exception:  # noqa: BLE001 -- approval stands; terms follow at the next apply
+		frappe.clear_messages()
+		frappe.log_error(title="Rx UI: apply credit terms")
+	return {"record": doc.name, "allow": bool(doc.allow_credit), "applying": applying}

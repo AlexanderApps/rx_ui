@@ -32,6 +32,9 @@ CALLS = [
 	("Transfers", "rx_ui.api.transfers.overview", {}),
 	("Payments", "rx_ui.api.payments.context", {}),
 	("New item", "rx_ui.api.items.new_context", {}),
+	("Quote from a request", "rx_ui.api.quotes.listing", {}),
+	("Adverse reactions", "rx_ui.api.adr.listing", {}),
+	("New ADR report", "rx_ui.api.adr.new", {}),
 ]
 
 

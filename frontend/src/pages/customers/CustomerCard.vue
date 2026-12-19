@@ -13,10 +13,11 @@
 						<span>{{ c.customer_group }}</span>
 						<span v-if="c.name !== c.customer_name" class="text-ink-gray-5">{{ c.name }}</span>
 					</div>
-					<div class="mt-2 flex flex-wrap gap-1.5">
+					<div class="mt-2 flex flex-wrap items-center gap-1.5">
 						<Badge v-if="c.walk_in" theme="gray" label="Walk-in: pays at the till" />
 						<Badge v-if="c.insurer" theme="blue" :label="`Insurer: ${c.insurer}`" />
 						<Badge v-if="c.approved === false" theme="amber" label="Not approved for credit" />
+						<button v-if="c.can_credit && !c.walk_in && !c.insurer" type="button" class="text-xs font-medium text-ink-gray-6 underline-offset-2 hover:text-ink-gray-9 hover:underline" @click="creditOpen = true">{{ c.approved === false ? "Approve for credit" : "Credit terms" }}</button>
 					</div>
 				</div>
 				<div class="flex shrink-0 gap-1">
@@ -111,6 +112,7 @@
 			</section>
 			</div>
 		</template>
+		<CreditDialog v-if="c?.can_credit" v-model:open="creditOpen" :customer="c.name" :label="c.customer_name" @saved="onCredit" />
 	</div>
 </template>
 
@@ -119,6 +121,7 @@ import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
+import CreditDialog from "@/components/CreditDialog.vue";
 import { api, errorText } from "@/api";
 import { date, money } from "@/format";
 import { isMobile } from "@/screen";
@@ -127,6 +130,12 @@ const props = defineProps({ name: String });
 const emit = defineEmits(["loaded"]);
 const c = ref(null);
 const error = ref("");
+const creditOpen = ref(false);
+
+function onCredit(r) {
+	c.value.approved = c.value.approved === null ? null : r.allow;
+	if (r.credit_limit) c.value.credit_limit = r.credit_limit;
+}
 
 onMounted(async () => {
 	try {
