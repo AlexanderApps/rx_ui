@@ -88,6 +88,19 @@ export function useForm(key) {
 		}
 		const f = s.def.fields.find((x) => x.fieldname === fieldname);
 		if (f?.fills_lines) fill(f, value);
+		if (f?.reprices) reprice();
+	}
+
+	// the lines' prices again (a price list switched): rates the server doesn't have stay as typed
+	async function reprice() {
+		const codes = s.lines.map((l) => l.item_code);
+		if (!codes.length) return;
+		try {
+			const got = await api(M + "rates", { key, values: s.values, items: codes });
+			for (const l of s.lines) if (!l.rate_locked && got[l.item_code] != null) l.rate = got[l.item_code];
+		} catch (e) {
+			s.error = errorText(e);
+		}
 	}
 
 	async function fill(field, value) {
@@ -101,7 +114,7 @@ export function useForm(key) {
 	}
 
 	const search = (fieldname, txt) => api(M + "search", { key, fieldname, txt, values: s.values });
-	const searchItems = (txt) => api(M + "items", { key, txt });
+	const searchItems = (txt) => api(M + "items", { key, txt, values: s.values });
 
 	function addItem(it) {
 		const same = s.lines.find((l) => l.item_code === it.item_code && !l.name && !l.pr_detail);

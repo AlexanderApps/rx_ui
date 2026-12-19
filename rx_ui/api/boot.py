@@ -75,7 +75,7 @@ ACTIONS = [
 		"label": "Refills due",
 		"description": "Patients whose medication is due: call, sell at the till, vitals",
 		"icon": "pill",
-		"section": "Sell",
+		"section": "Care",
 		"check": "rx_ui.api.care.can_refills",
 		"badge": "rx_ui.api.care.refills_badge",
 		"tone": "red",
@@ -86,7 +86,7 @@ ACTIONS = [
 		"label": "Record vitals",
 		"description": "Blood pressure, sugar and other tests for a patient",
 		"icon": "activity",
-		"section": "Sell",
+		"section": "Care",
 		"check": "rx_ui.api.care.can_vitals",
 		"home": {"key": "record_vitals", "section": "Sell", "label": "Record vitals", "order": 35},
 	},
@@ -106,7 +106,7 @@ ACTIONS = [
 		"label": "Adverse reactions",
 		"description": "Report a reaction or product problem to the FDA (Blue Form)",
 		"icon": "shield-alert",
-		"section": "Sell",
+		"section": "Care",
 		"check": "rx_ui.api.adr.can_use",
 		"badge": "rx_ui.api.adr.badge",
 		"tone": "red",
@@ -147,6 +147,22 @@ ACTIONS = [
 		"badge": "rx_ui.api.offline.badge",
 		"tone": "red",
 		"home": {"key": "offline_sales", "section": "Manage", "label": "Offline sales", "order": 112, "badge": "rx_setup.pos_offline.home_badge"},
+	},
+	{
+		"key": "medication",
+		"label": "Patients' medication",
+		"description": "Who takes what long-term: start, change, pause or stop a medicine",
+		"icon": "pill-bottle",
+		"section": "Care",
+		"check": "rx_ui.api.care_more.can_medication",
+	},
+	{
+		"key": "referrals",
+		"label": "Referrals",
+		"description": "Refer a patient to a facility or doctor, with their record",
+		"icon": "send",
+		"section": "Care",
+		"check": "rx_ui.api.care_more.can_refer",
 	},
 	{
 		"key": "approvals",
@@ -384,7 +400,7 @@ def boot() -> dict:
 		"workspaces": spaces,
 		"workspace": ws.current(user, [w["key"] for w in spaces]),
 		"forms": _hidden_forms(user),
-		"sections": ["Sell", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order
+		"sections": ["Sell", "Care", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order
 		"branch": _branch(),
 		"branches": _branch_choices(),
 		"pins": _pins(user, acts),
@@ -395,6 +411,7 @@ def boot() -> dict:
 		"desk": _desk_link(user),
 		"can": {
 			"customer": bool(frappe.has_permission("Customer", "create")),
+			"supplier": bool(frappe.has_permission("Supplier", "create")),
 		},
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}

@@ -58,6 +58,7 @@ class Field:
 	description: str = ""
 	show_if: dict | None = None  # {"field": x, "in": [...]} or {"field": x, "set": True}
 	fills_lines: bool = False  # choosing a value fills the lines (Definition.fill)
+	reprices: bool = False  # choosing a value prices the lines again (Definition.item_rate)
 	search: Callable | None = None  # f(txt, values) -> [{value, label, description}]
 	link_filters: Callable | None = None  # f(values) -> filters for the generic search
 	extra: bool = False  # from the Quick View
@@ -77,6 +78,7 @@ class Field:
 			"description": _(self.description) if self.description else "",
 			"show_if": self.show_if,
 			"fills_lines": self.fills_lines,
+			"reprices": self.reprices,
 			"extra": self.extra,
 		}
 
@@ -89,6 +91,7 @@ class Lines:
 	rate_label: str = "Rate"
 	item_filters: dict = field(default_factory=lambda: {"is_stock_item": 1})
 	link_keys: tuple = ()  # row fields carried to and from the screen (e.g. pr_detail)
+	priced: bool = False  # a new line's rate is the definition's item_rate (else the last purchase rate)
 	empty_text: str = "Scan or search the items."
 
 
@@ -236,6 +239,10 @@ class Definition:
 				"currency": doc.get("currency"),
 			}
 		return None
+
+	def item_rates(self, item_codes: list[str], values: dict) -> dict[str, float]:
+		"""{item: rate} for new lines, by the header's values (Lines.priced)."""
+		return {}
 
 	# ---- building a document ------------------------------------------------------------------------
 	def fill(self, fieldname: str, value, values: dict) -> list[dict]:

@@ -20,6 +20,7 @@
 		<RxLoader v-if="loading && !rows.length" compact />
 		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			{{ txt ? `No supplier matches “${txt}”.` : "No suppliers yet." }}
+			<div v-if="canAdd" class="mt-3"><Button variant="subtle" size="sm" icon-left="lucide-plus" @click="adding = true">Add {{ txt ? `“${txt}”` : "a supplier" }}</Button></div>
 		</div>
 		<div v-else class="relative mt-3">
 			<RxLoader cover :show="loading" compact />
@@ -43,11 +44,15 @@
 			</ul>
 		</div>
 	</div>
+	<NewSupplierDialog v-if="canAdd" v-model:open="adding" :initial-name="txt" />
 </template>
 
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { Button } from "frappe-ui";
+import { bootNow } from "@/boot";
+import NewSupplierDialog from "@/components/NewSupplierDialog.vue";
 import { useRouter } from "vue-router";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";
@@ -55,6 +60,8 @@ import { money } from "@/format";
 import { isMobile } from "@/screen";
 
 defineProps({ active: String, compact: Boolean });
+const canAdd = computed(() => !!bootNow()?.can?.supplier);
+const adding = ref(false);
 const router = useRouter();
 
 const kept = (window.__rxSuppliers ||= { txt: "" });

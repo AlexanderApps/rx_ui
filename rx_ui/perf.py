@@ -38,6 +38,9 @@ CALLS = [
 	("Tills and shifts", "rx_ui.api.shifts.overview", {}),
 	("Offline sales", "rx_ui.api.offline.listing", {}),
 	("Stock advice", "rx_ui.api.advice.board", {}),
+	("Patients' medication", "rx_ui.api.care_more.medication_list", {}),
+	("Referrals", "rx_ui.api.care_more.referral_list", {}),
+	("Sales order form", "rx_ui.api.forms.definition", {"key": "sales_order"}),
 ]
 
 

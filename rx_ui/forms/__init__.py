@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import frappe
 
-from rx_ui.forms import expense, material_request, purchase_order, supplier_invoice
+from rx_ui.forms import expense, material_request, purchase_order, sales_order, supplier_invoice
 
-REGISTRY = {d.key: d for d in (material_request.DEF, purchase_order.DEF, supplier_invoice.DEF, expense.DEF)}
+REGISTRY = {d.key: d for d in (material_request.DEF, purchase_order.DEF, sales_order.DEF, supplier_invoice.DEF, expense.DEF)}
 
 
 def get(key: str):

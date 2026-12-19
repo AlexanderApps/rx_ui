@@ -57,6 +57,10 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Quote from a request (rx_stock): upload a customer's LPO, tender list or photo (read at once, or in the background for a PDF / photo), review each line (our item, quantity, price, stock, checks; offer something instead; untick what isn't quoted), Make the quotation → a draft Quotation; add the customer read off the request | `/rx/quotes` | `rx_ui.api.quotes` (on `rx_stock.quotation_import`) |
 | Adverse reactions (Rx Care, pharmacists): the FDA Blue Form in short (what happened, how serious, the patient filled from their record, suspected products from one of their sales with batch and expiry, the reporter), due dates (7 days serious, 28 others), Ready / Sent to FDA / Closed, the FDA print and PDF | `/rx/adr` | `rx_ui.api.adr` (on `rx_care.adr`) |
 | Approve a customer for credit (rx_setup's Rx Credit Customer): from the customer card, may buy on account, limit and days to pay; approval counts at once, the terms reach the Customer through rx_setup's apply for that customer | `/rx/customers/<customer>` | `rx_ui.api.customers` |
+| Sales order (simple form): customer, price list (switching it prices every line again; a typed rate wins), from which warehouse, deliver by; Confirm order through rx_setup's sales order approval when it's on | `/rx/f/sales_order` | `rx_ui.forms.sales_order` |
+| New supplier: company or person, phone and email (the primary contact), group, tax ID; a name already there asks first. From Suppliers (and "Add …" when a search finds nobody) | `/rx/suppliers` | `rx_ui.api.suppliers` |
+| Patients' medication (Rx Care's Rx Chronic Medication): by patient, active / paused / stopped; start a medicine (condition, medicine, dose, how often, refill size and days, prescriber), change, pause, stop, restart; its refills. From the customer card too | `/rx/medication` | `rx_ui.api.care_more` |
+| Referrals (Rx Care's Rx Referral): who to, urgency, why, which readings / tests / notes / medication go with it; printed with Rx Care's health record. The customer card has Refer and Health record | `/rx/referrals` | `rx_ui.api.care_more` |
 | Product bundles (ERPNext's Product Bundle): items sold together as one (a kit, a pack): its name (an item of its own, not kept in stock, coded from its group), the items in it with quantities, its price with what the items come to beside it; edit, turn off | `/rx/bundles` | `rx_ui.api.bundles` |
 | New customer: a person or a company, phone and email (the primary contact), group, gender, date of birth and allergies (Rx Care); a phone another customer has asks first. From Customers (and "Add …" when a search finds nobody) | `/rx/customers` | `rx_ui.api.customers` |
 | Suppliers: what we owe (overdue), bought in 12 months, their prices for what we buy most (last, change, trend), unpaid invoices, open orders and recent deliveries at the person's branches; New order, Receive and Pay from the card | `/rx/suppliers` | `rx_ui.api.suppliers` |
@@ -118,9 +122,10 @@ summary and links there.
 ## Workspaces and the sidebar
 
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):
-**Sell** (counter and care), **Stock**, **Buy**, **Manage** (tills, offline sales, approvals,
-expenses, money in and out). A screen's workspace comes from its section; Receive a delivery
-is in Stock and Buy, Receive payment in Sell and Manage, Pay a supplier in Buy and Manage.
+**Sell** (the counter), **Care** (refills, vitals, patients' medication, referrals, ADR),
+**Stock**, **Buy**, **Manage** (tills, offline sales, approvals, expenses, money in and out). A screen's workspace comes from its section; Receive a delivery
+is in Stock and Buy, Receive payment in Sell and Manage, Pay a supplier in Buy and Manage, Customers in Sell and
+Care.
 People see only workspaces with screens they may use; with one, there's no switcher.
 
 Sidebar: the workspace switcher (with what's waiting in each; Alt+1…4, ⌃1…4 on a Mac),

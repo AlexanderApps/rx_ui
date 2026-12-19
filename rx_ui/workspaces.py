@@ -2,7 +2,8 @@
 phone's Home) shows one kind of work at a time. Pinned screens, Home, To do and Drafts are
 in every workspace.
 
-  sell     the counter and care: sales, customers, deliveries, refills, vitals, quotes, ADR
+  sell     the counter: sales, customers, orders, deliveries, quotes, money in
+  care     patients: refills due, vitals, their medication, referrals, ADR reports
   stock    looking items up, receiving, transfers, counts, stock health and advice, items
   buy      orders, deliveries from suppliers, supplier invoices, suppliers, paying them
   manage   tills and shifts, offline sales, approvals, expenses, money in and out
@@ -21,15 +22,17 @@ from frappe import _
 KEY = "rx_ui_workspace"
 WORKSPACES = [
 	{"key": "sell", "label": "Sell", "icon": "shopping-cart"},
+	{"key": "care", "label": "Care", "icon": "heart-pulse"},
 	{"key": "stock", "label": "Stock", "icon": "package"},
 	{"key": "buy", "label": "Buy", "icon": "truck"},
 	{"key": "manage", "label": "Manage", "icon": "briefcase"},
 ]
-SECTIONS = {"Sell": "sell", "Stock": "stock", "Items": "stock", "Buy": "buy", "Manage": "manage", "Accounts": "manage", "Reports": "manage"}
+SECTIONS = {"Sell": "sell", "Care": "care", "Stock": "stock", "Items": "stock", "Buy": "buy", "Manage": "manage", "Accounts": "manage", "Reports": "manage"}
 # screens two kinds of people use
 ALSO = {
 	"receive": ["stock"],
 	"pay-in": ["sell"],
+	"customers": ["care"],
 	"pay-out": ["buy"],
 }
 # a new person's first workspace: the first rule their roles match (and that they have)

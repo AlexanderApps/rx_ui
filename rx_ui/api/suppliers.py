@@ -202,3 +202,55 @@ def card(name: str) -> dict:
 		"can_receive": receive.can_use(),
 		"can_pay": payments.can_use(),
 	}
+
+
+# ---- a new supplier ------------------------------------------------------------------------------
+def can_create(user: str | None = None) -> bool:
+	return bool(frappe.has_permission("Supplier", "create", user=user or frappe.session.user))
+
+
+def _default_group() -> str | None:
+	g = frappe.db.get_single_value("Buying Settings", "supplier_group")
+	if g and not frappe.db.get_value("Supplier Group", g, "is_group"):
+		return g
+	for name in ("Pharmaceutical", "Distributor", "Local"):
+		if frappe.db.exists("Supplier Group", {"name": name, "is_group": 0}):
+			return name
+	return frappe.db.get_value("Supplier Group", {"is_group": 0}, "name", order_by="name")
+
+
+@frappe.whitelist()
+def new_supplier_context() -> dict:
+	if not can_create():
+		frappe.throw(_("You can't add suppliers."), frappe.PermissionError)
+	return {"groups": frappe.get_all("Supplier Group", {"is_group": 0}, pluck="name", order_by="name"), "group": _default_group()}
+
+
+@frappe.whitelist(methods=["POST"])
+def create_supplier(values, allow_same_name: int = 0) -> dict:
+	"""A new supplier (company or individual): its phone and email as the primary contact
+	(ERPNext makes it), group, tax ID (TIN). A name like one already there asks first."""
+	if not can_create():
+		frappe.throw(_("You can't add suppliers."), frappe.PermissionError)
+	v = frappe._dict(frappe.parse_json(values) if isinstance(values, str) else values)
+	name = (v.supplier_name or "").strip()
+	if not name:
+		frappe.throw(_("Give the supplier's name."))
+	if not frappe.utils.cint(allow_same_name):
+		same = frappe.get_all("Supplier", {"supplier_name": ("like", f"%{name}%")}, ["name", "supplier_name"], limit=3)
+		if same:
+			return {"same_name": same}
+	doc = frappe.new_doc("Supplier")
+	doc.update(
+		{
+			"supplier_name": name[:140],
+			"supplier_type": v.supplier_type if v.supplier_type in ("Company", "Individual") else "Company",
+			"supplier_group": v.supplier_group or _default_group(),
+			"country": frappe.db.get_default("country") or None,
+			"tax_id": (v.tax_id or "").strip().upper() or None,
+			"mobile_no": (v.mobile_no or "").strip() or None,
+			"email_id": (v.email_id or "").strip() or None,
+		}
+	)
+	doc.insert()
+	return {"name": doc.name, "supplier_name": doc.supplier_name}

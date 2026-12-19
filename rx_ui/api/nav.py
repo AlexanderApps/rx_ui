@@ -188,6 +188,7 @@ def _rx_home(user: str) -> list[dict]:
 # a document's page in rx_ui, where there is one; else the desk's form
 DOC_ROUTES = {
 	"Purchase Order": "/f/purchase_order/{}",
+	"Sales Order": "/f/sales_order/{}",
 	"Material Request": "/f/material_request/{}",
 	"Purchase Invoice": "/f/supplier_invoice/{}",
 	"Customer": "/customers/{}",

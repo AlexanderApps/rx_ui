@@ -66,7 +66,7 @@ def search(key: str, fieldname: str, txt: str = "", values=None) -> list[dict]:
 
 
 @frappe.whitelist()
-def items(key: str, txt: str = "") -> list[dict]:
+def items(key: str, txt: str = "", values=None) -> list[dict]:
 	d = _d(key)
 	if not d.lines:
 		return []
@@ -86,10 +86,26 @@ def items(key: str, txt: str = "") -> list[dict]:
 			order_by="item_name asc",
 			limit_page_length=20,
 		)
+	priced = d.item_rates([r.name for r in rows], _json(values)) if d.lines.priced else {}
 	return [
-		{"item_code": r.name, "item_name": r.item_name, "uom": r.stock_uom, "rate": flt(r.last_purchase_rate) if d.lines.rate else None}
+		{
+			"item_code": r.name,
+			"item_name": r.item_name,
+			"uom": r.stock_uom,
+			"rate": (priced.get(r.name) if d.lines.priced else flt(r.last_purchase_rate)) if d.lines.rate else None,
+		}
 		for r in rows
 	]
+
+
+@frappe.whitelist()
+def rates(key: str, values=None, items=None) -> dict:
+	"""The lines' rates again after a field that prices them changed (Field.reprices)."""
+	d = _d(key)
+	if not d.lines or not d.lines.priced:
+		return {}
+	codes = json.loads(items) if isinstance(items, str) else (items or [])
+	return d.item_rates([*dict.fromkeys(codes)], _json(values))  # (this module has its own list())
 
 
 @frappe.whitelist()

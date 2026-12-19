@@ -148,6 +148,10 @@ input[type="number"] {
 	--rx-accent: var(--green-600);
 	--rx-accent-bg: var(--green-50);
 }
+.rx-home-section[data-section="care"] {
+	--rx-accent: var(--teal-600);
+	--rx-accent-bg: var(--teal-50);
+}
 .rx-home-section[data-section="buy"] {
 	--rx-accent: var(--orange-600);
 	--rx-accent-bg: var(--orange-50);

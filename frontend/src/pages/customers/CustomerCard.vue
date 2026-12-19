@@ -55,14 +55,20 @@
 				</RouterLink>
 			</div>
 			<section v-if="hasCare">
-				<div class="mb-1.5 flex items-center justify-between">
+				<div class="mb-1.5">
 					<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
-					<RouterLink v-if="c.vitals" :to="`/vitals/${encodeURIComponent(c.name)}`" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9">
-						<span class="lucide-activity size-4" />Record vitals
-					</RouterLink>
+					<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+						<RouterLink v-if="c.can_medication" :to="{ path: '/medication/new', query: { patient: c.name } }" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9"><span class="lucide-plus size-4" />Medicine</RouterLink>
+						<RouterLink v-if="c.vitals" :to="`/vitals/${encodeURIComponent(c.name)}`" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9">
+							<span class="lucide-activity size-4" />Record vitals
+						</RouterLink>
+						<RouterLink v-if="c.can_refer" :to="{ path: '/referrals', query: { patient: c.name } }" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9"><span class="lucide-send size-4" />Refer</RouterLink>
+						<a v-if="c.record_url" :href="c.record_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Health record</a>
+					</div>
 				</div>
 				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
-					<li v-for="m in c.care.medications" :key="m.name" class="flex items-center gap-3 px-4 py-2.5">
+					<li v-for="m in c.care.medications" :key="m.name" class="relative flex items-center gap-3 px-4 py-2.5" :class="c.can_medication ? 'hover:bg-surface-gray-1' : ''">
+						<RouterLink v-if="c.can_medication" :to="`/medication/${encodeURIComponent(m.name)}`" class="absolute inset-0" :aria-label="`Open ${m.medicine}`" />
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm text-ink-gray-9">{{ m.medicine }}</div>
 							<div class="truncate text-xs text-ink-gray-5">{{ [m.dose, m.condition].filter(Boolean).join(" · ") }}</div>
@@ -148,7 +154,7 @@ onMounted(async () => {
 
 const statementUrl = computed(() => `/app/query-report/Customer Statement?customer=${encodeURIComponent(props.name)}`);
 const canReturn = (s) => c.value.can_return && !c.value.walk_in && !c.value.insurer && !s.is_return && !s.all_back;
-const hasCare = computed(() => !!(c.value?.care && (c.value.care.medications.length || c.value.care.check)));
+const hasCare = computed(() => !!(c.value?.care && !c.value.walk_in && (c.value.care.medications.length || c.value.care.check || c.value.can_medication)));
 const flagged = (f) => f && !/^(normal|ok)$/i.test(f);
 
 function due(days) {
