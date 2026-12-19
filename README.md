@@ -113,14 +113,29 @@ summary and links there.
 - **Lists**: capped (20–50 rows) and searched on the server, with the rest in the desk.
 - **One call per screen**: each page gets what it shows in one request.
 
-## Sidebar
+## Workspaces and the sidebar
 
-Home, To do and Drafts; the person's **pinned** actions (pin from a Home tile; until they
-do, a default by what they do: accounts staff the money screens, everyone else the counter
-and stock ones); every other action folded by area; **Apps** (Open POS, Print label, Rx
-Home). Staff with more than one branch choose the one they're **working at** in the header
-menu: rx_ui's defaults (warehouse, cost center, company) follow it; what they may see
-doesn't change. `rx_ui.api.nav`.
+The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):
+**Sell** (counter and care), **Stock**, **Buy**, **Manage** (tills, offline sales, approvals,
+expenses, money in and out). A screen's workspace comes from its section; Receive a delivery
+is in Stock and Buy, Receive payment in Sell and Manage, Pay a supplier in Buy and Manage.
+People see only workspaces with screens they may use; with one, there's no switcher.
+
+Sidebar: the workspace switcher (with what's waiting in each; Alt+1…4, ⌃1…4 on a Mac),
+Find an action, Home, To do and Drafts; the person's **pinned** actions, in every workspace
+(pin from a Home tile; until they do, a default by what they do); the workspace's other
+screens; **Apps** (Open POS, Print label, Rx Home). Collapsed (tablets), the switcher is the
+workspace's icon.
+
+The workspace **follows the screen opened** (from search, Home, a notification) unless it's
+pinned, and is saved for the person (a user default), so it's the same on their other
+devices. A new person starts where their roles point: managers Manage, the counter Sell,
+purchasing Buy, stock staff Stock. **Home** shows the workspace's screens (pinned first),
+the other workspaces and Everything a tab away.
+
+Staff with more than one branch choose the one they're **working at** in the header menu:
+rx_ui's defaults (warehouse, cost center, company) follow it; what they may see doesn't
+change. `rx_ui.api.nav`.
 
 **Find an action** (top of the sidebar, Ctrl K / ⌘K anywhere; the phone's + sheet too):
 type to find any action, rx_ui's screens and the rest of Rx Home's tiles (those open in
@@ -128,6 +143,8 @@ the desk, `rx_ui.api.nav.rx_home`). Arrow keys move, Enter opens.
 
 ## Phones
 
-Tabs: Home, Scan (item lookup), **+** (a sheet: the person's pinned actions, a box to find
-any action, the way to Home), To do (with its count; drafts are in it), Me (working branch,
-pinned actions to reorder / remove / add, theme, apps, log out).
+Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action
+and Chat at the top), Scan (item lookup), **+** (a sheet: the person's pinned actions, then
+the workspace's, a box to find any action, the way to Home), To do (with its count; drafts
+are in it), Me (working branch, workspace, pinned actions to reorder / remove / add, theme,
+apps, log out).

@@ -17,15 +17,20 @@ import AppSidebar from "@/components/AppSidebar.vue";
 import SearchDialog from "@/components/SearchDialog.vue";
 import { searchOpen } from "@/search";
 import { isWide } from "@/screen";
+import { followRoute, workspaceKeys } from "@/workspace";
 
 const route = useRoute();
+followRoute(route);
 const split = computed(() => !!route.meta.split && isWide.value);
 // Ctrl K / ⌘K anywhere opens search (and closes it again)
+// Alt+1…4 (⌃1…4 on a Mac) switch workspace
 function key(e) {
 	if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
 		e.preventDefault();
 		searchOpen.value = !searchOpen.value;
+		return;
 	}
+	workspaceKeys(e);
 }
 onMounted(() => window.addEventListener("keydown", key));
 onBeforeUnmount(() => window.removeEventListener("keydown", key));

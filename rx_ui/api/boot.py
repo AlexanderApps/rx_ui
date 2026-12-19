@@ -354,8 +354,13 @@ def _hidden_forms(user: str) -> list[str]:
 
 def boot() -> dict:
 	"""For www/rx.py: the signed-in person and the screens they may use."""
+	from rx_ui import workspaces as ws
+
 	user = frappe.session.user
 	acts = actions(user)
+	for a in acts:
+		a["spaces"] = ws.spaces_of(a)
+	spaces = ws.available(acts)
 	return {
 		"user": user,
 		"full_name": frappe.utils.get_fullname(user),
@@ -368,6 +373,8 @@ def boot() -> dict:
 		"date_format": (frappe.db.get_default("date_format") or "dd-mm-yyyy").upper(),  # dayjs's tokens
 		"week_start": (frappe.db.get_single_value("System Settings", "first_day_of_the_week") or "Sunday").lower(),
 		"actions": acts,
+		"workspaces": spaces,
+		"workspace": ws.current(user, [w["key"] for w in spaces]),
 		"forms": _hidden_forms(user),
 		"sections": ["Sell", "Buy", "Stock", "Items", "Accounts", "Reports", "Manage"],  # Rx Home's order
 		"branch": _branch(),

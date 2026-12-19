@@ -1,14 +1,41 @@
+<!-- Home: the screens of the workspace the person is in (workspace.js), pinned first, with
+     the other workspaces and Everything a tab away (chips on a phone, with what's waiting);
+     the other apps last. Pin a screen to the sidebar from its tile (desktop). -->
 <template>
-	<PageTop :title="greeting" :subtitle="b?.company" />
+	<PageTop :title="greeting" :subtitle="b?.company">
+		<template #mobile>
+			<div class="flex items-center">
+				<Button variant="ghost" size="md" icon="lucide-search" label="Find an action" @click="searchOpen = true" />
+				<Button v-if="b?.chat" variant="ghost" size="md" icon="lucide-message-circle" label="Chat" @click="openChat" />
+			</div>
+		</template>
+	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<div v-if="isMobile" class="mb-4 text-sm text-ink-gray-5">{{ b?.company }}</div>
+		<div v-if="isMobile" class="mb-3 text-sm text-ink-gray-5">{{ b?.company }}</div>
 		<div v-if="b && !b.actions.length" class="rounded-6 border border-outline-gray-1 bg-surface-base p-5 text-sm text-ink-gray-6">
 			Nothing here for you yet. Use the desk for now.
 		</div>
-		<section v-for="g in groups" :key="g.section" class="rx-home-section mb-6" :data-section="g.section.toLowerCase()">
-			<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ g.section }}</h2>
+
+		<!-- workspaces: tabs on a computer, chips that scroll on a phone -->
+		<div v-if="workspaces.length > 1" class="mb-4 flex gap-1.5 overflow-x-auto" :class="isMobile ? '-mx-4 px-4 pb-1 [scrollbar-width:none]' : 'flex-wrap'" role="tablist" aria-label="Workspaces">
+			<button
+				v-for="w in tabs"
+				:key="w.key"
+				role="tab"
+				:aria-selected="view === w.key"
+				class="inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm"
+				:class="[view === w.key ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 bg-surface-base text-ink-gray-7 hover:border-outline-gray-3', isMobile ? 'h-9' : 'h-8']"
+				@click="choose(w.key)"
+			>
+				<span :class="[icon(w.icon), 'size-4']" />{{ w.label }}
+				<span v-if="w.count" class="rounded-full px-1.5 text-xs tabular-nums" :class="view === w.key ? 'bg-surface-gray-7 text-ink-gray-1' : 'bg-surface-gray-3 text-ink-gray-7'">{{ w.count > 99 ? "99+" : w.count }}</span>
+			</button>
+		</div>
+
+		<section v-for="g in groups" :key="g.key" class="mb-6">
+			<h2 v-if="g.label" class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ g.label }}</h2>
 			<div class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3 @6xl:grid-cols-4">
-				<div v-for="a in g.actions" :key="a.key" class="group relative">
+				<div v-for="a in g.actions" :key="a.key" class="rx-home-section group relative" :data-section="(a.section || '').toLowerCase()">
 				<component
 					:is="a.url ? 'a' : 'RouterLink'"
 					v-bind="a.url ? { href: a.url, target: a.new_tab ? '_blank' : undefined, rel: a.new_tab ? 'noopener' : undefined } : { to: '/' + a.key }"
@@ -52,16 +79,48 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import PageTop from "@/components/PageTop.vue";
-import { toast } from "frappe-ui";
+import { Button, toast } from "frappe-ui";
 import { bootNow, isPinned, togglePin } from "@/boot";
 import { icon } from "@/icons";
 import { isMobile } from "@/screen";
-import { groupActions } from "@/sections";
+import { searchOpen } from "@/search";
+import { counts, inWorkspace, setWorkspace, workspace, workspaces } from "@/workspace";
 
 const b = computed(() => bootNow());
-const groups = computed(() => groupActions(b.value));
+const everything = ref(false);
+const view = computed(() => (everything.value || !workspaces.value.length ? "all" : workspace.value));
+const tabs = computed(() => [
+	...workspaces.value.map((w) => ({ ...w, count: counts.value[w.key] })),
+	{ key: "all", label: "Everything", icon: "layout-grid" },
+]);
+function choose(key) {
+	everything.value = key === "all";
+	if (key !== "all") setWorkspace(key);
+}
+
+const apps = computed(() => (b.value?.actions || []).filter((a) => a.url));
+const pinnedFirst = (list) => {
+	const pins = b.value?.pins || [];
+	return [...list].sort((x, y) => (pins.indexOf(x.key) + 1 || 99) - (pins.indexOf(y.key) + 1 || 99));
+};
+const groups = computed(() => {
+	const out = [];
+	if (view.value === "all") {
+		const screens = (b.value?.actions || []).filter((a) => !a.url);
+		if (!workspaces.value.length) out.push({ key: "screens", label: "", actions: screens });
+		for (const w of workspaces.value) {
+			const mine = screens.filter((a) => (a.spaces || [])[0] === w.key);
+			if (mine.length) out.push({ key: w.key, label: w.label, actions: mine });
+		}
+	} else {
+		out.push({ key: view.value, label: "", actions: pinnedFirst(inWorkspace(view.value)) });
+	}
+	if (apps.value.length) out.push({ key: "apps", label: "Apps", actions: apps.value });
+	return out;
+});
+
 async function pin(a) {
 	const was = isPinned(a.key);
 	try {
@@ -71,6 +130,7 @@ async function pin(a) {
 		toast.error(e.messages?.[0] || e.message);
 	}
 }
+const openChat = () => window.open(b.value.chat, "_blank", "noopener");
 
 const greeting = computed(() => {
 	const h = new Date().getHours();

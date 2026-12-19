@@ -1,5 +1,5 @@
-<!-- Phones: who's signed in, the branch they're working at, their pinned actions (what
-     the + sheet opens with), theme, the other apps, and the way out. -->
+<!-- Phones: who's signed in, the branch they're working at, their workspace, their pinned
+     actions (what the + sheet opens with), theme, the other apps, and the way out. -->
 <template>
 	<PageTop title="Me" />
 	<div class="mx-auto w-full max-w-[1000px] px-4 py-5">
@@ -30,6 +30,24 @@
 				</button>
 			</div>
 			<p class="mt-1.5 text-xs text-ink-gray-5">New work starts at this branch: its stock, its cost center.</p>
+		</section>
+
+		<section v-if="workspaces.length > 1" class="mt-6">
+			<h2 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Workspace</h2>
+			<div class="grid grid-cols-2 gap-1 rounded-6 bg-surface-gray-2 p-1" role="radiogroup" aria-label="Workspace">
+				<button
+					v-for="w in workspaces"
+					:key="w.key"
+					role="radio"
+					:aria-checked="workspace === w.key"
+					class="flex items-center justify-center gap-1.5 rounded-4 py-2 text-sm"
+					:class="workspace === w.key ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'"
+					@click="setWorkspace(w.key)"
+				>
+					<span :class="[icon(w.icon), 'size-4']" />{{ w.label }}
+				</button>
+			</div>
+			<p class="mt-1.5 text-xs text-ink-gray-5">What Home and the + button show first. It follows the screen you open, and your computer.</p>
 		</section>
 
 		<section class="mt-6">
@@ -130,6 +148,7 @@ import PageTop from "@/components/PageTop.vue";
 import { bootNow, logout, resetPins, savePins, setBranch } from "@/boot";
 import { icon } from "@/icons";
 import { THEMES, setTheme, theme } from "@/theme";
+import { setWorkspace, workspace, workspaces } from "@/workspace";
 
 const MAX = 8; // as rx_ui.api.nav.MAX_PINS
 const b = computed(() => bootNow());

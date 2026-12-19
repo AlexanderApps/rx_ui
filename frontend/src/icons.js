@@ -13,6 +13,7 @@ export const ICONS = {
 	scan: "lucide-scan-barcode",
 	users: "lucide-users",
 	"shopping-cart": "lucide-shopping-cart",
+	briefcase: "lucide-briefcase",
 	tag: "lucide-tag",
 	"hand-coins": "lucide-hand-coins",
 	banknote: "lucide-banknote",

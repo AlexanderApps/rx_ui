@@ -2,8 +2,9 @@
        header   RxPharm · the branch they're working at (switch it in the menu)
        Find an action (Ctrl K): search rx_ui's screens and Rx Home's tiles
        Home, To do (work waiting, one count), Drafts
-       Pinned   their daily actions (pin from a Home tile; defaults by what they do)
-       Sell / Buy / Stock / Accounts   everything else, folded (open/closed remembered)
+       workspace switcher (Sell / Stock / Buy / Manage: workspace.js), with what's waiting
+       Pinned   their daily actions, in every workspace (pin from a Home tile)
+       the workspace's screens (not pinned), flat
        Apps     Open POS, Print label (new tab), Rx Home
        footer   who's signed in, collapse
      Collapsed to icons on tablets; the person can toggle it. -->
@@ -11,6 +12,9 @@
 	<Sidebar v-model:collapsed="collapsed" width="15rem">
 		<SidebarHeader title="RxPharm" :subtitle="b?.branch || b?.company" :menu-items="menu" />
 		<div class="flex-1 overflow-y-auto px-2 pb-2">
+			<div v-if="workspaces.length > 1" class="mb-2 mt-1" :class="collapsed ? 'flex justify-center' : ''">
+				<WorkspaceSwitcher :collapsed="collapsed" />
+			</div>
 			<SidebarItem label="Find an action" icon="lucide-search" @click="searchOpen = true">
 				<template #suffix>
 					<kbd class="rounded-4 border border-outline-gray-2 px-1 text-[11px] text-ink-gray-5">{{ mac ? "⌘K" : "Ctrl K" }}</kbd>
@@ -37,20 +41,14 @@
 				</SidebarItem>
 			</template>
 
-			<SidebarSection
-				v-for="g in groups"
-				:key="g.section"
-				:label="g.section"
-				collapsible
-				:collapsed="!open[g.section]"
-				@update:collapsed="(c) => fold(g.section, c)"
-			>
-				<SidebarItem v-for="a in g.actions" :key="a.key" v-bind="item(a)">
+			<template v-if="spaceItems.length">
+				<SidebarLabel divider>{{ current?.label || "Screens" }}</SidebarLabel>
+				<SidebarItem v-for="a in spaceItems" :key="a.key" v-bind="item(a)">
 					<template v-if="b?.badges?.[a.key]" #suffix>
 						<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.badges[a.key] }}</span>
 					</template>
 				</SidebarItem>
-			</SidebarSection>
+			</template>
 
 			<SidebarLabel divider>Apps</SidebarLabel>
 			<SidebarItem v-for="a in apps" :key="a.key" v-bind="item(a)">
@@ -72,15 +70,16 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { Avatar, Sidebar, SidebarCollapseToggle, SidebarHeader, SidebarItem, SidebarLabel, SidebarSection, toast } from "frappe-ui";
+import { Avatar, Sidebar, SidebarCollapseToggle, SidebarHeader, SidebarItem, SidebarLabel, toast } from "frappe-ui";
 import AccountDialog from "@/components/AccountDialog.vue";
+import WorkspaceSwitcher from "@/components/WorkspaceSwitcher.vue";
 import { bootNow, logout, resetPins, setBranch } from "@/boot";
 import { ICONS, icon } from "@/icons";
 import { isWide } from "@/screen";
 import { searchOpen } from "@/search";
-import { groupActions } from "@/sections";
+import { current, inWorkspace, workspace, workspaces } from "@/workspace";
 import { THEMES, setTheme, theme } from "@/theme";
 
 const accountOpen = ref(false);
@@ -96,11 +95,11 @@ const b = computed(() => bootNow());
 const all = computed(() => b.value?.actions || []);
 const byKey = computed(() => Object.fromEntries(all.value.map((a) => [a.key, a])));
 const pinned = computed(() => (b.value?.pins || []).map((k) => byKey.value[k]).filter(Boolean));
-// the areas hold what isn't pinned; the apps (links) have their own group
-const groups = computed(() => {
+// the workspace's screens that aren't pinned (all of them with no workspaces); apps have their own group
+const spaceItems = computed(() => {
 	const skip = new Set(b.value?.pins || []);
-	const rest = all.value.filter((a) => !a.url && !skip.has(a.key));
-	return groupActions({ ...b.value, actions: rest });
+	const list = workspaces.value.length ? inWorkspace(workspace.value) : all.value.filter((a) => !a.url);
+	return list.filter((a) => !skip.has(a.key));
 });
 const apps = computed(() => [
 	...all.value.filter((a) => a.url),
@@ -117,33 +116,6 @@ const item = (a) => ({
 	rel: a.new_tab ? "noopener" : undefined,
 	active: isActive(a),
 });
-
-// which areas are open: remembered in this browser; the area of the page you're on opens
-const FOLD = "rx_ui.sidebar.open";
-const open = reactive(read());
-function read() {
-	try {
-		return JSON.parse(localStorage.getItem(FOLD) || "{}");
-	} catch {
-		return {};
-	}
-}
-function fold(section, collapsed) {
-	open[section] = !collapsed;
-	try {
-		localStorage.setItem(FOLD, JSON.stringify(open));
-	} catch {
-		/* private browsing: it just won't be remembered */
-	}
-}
-watch(
-	() => route.path,
-	() => {
-		const g = groups.value.find((g) => g.actions.some(isActive));
-		if (g && !open[g.section]) open[g.section] = true;
-	},
-	{ immediate: true },
-);
 
 // tablets start collapsed to icons; a wide screen starts open
 const collapsed = ref(!isWide.value);

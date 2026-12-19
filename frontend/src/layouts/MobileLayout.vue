@@ -38,8 +38,10 @@ import { MobileNav, MobileNavItem, MobileShell } from "frappe-ui";
 import QuickSheet from "@/components/QuickSheet.vue";
 import { bootNow } from "@/boot";
 import { ICONS } from "@/icons";
+import { followRoute } from "@/workspace";
 
 const route = useRoute();
+followRoute(route);
 const viewKey = computed(() => route.params.key || route.name);
 const b = computed(() => bootNow());
 const canScan = computed(() => (b.value?.actions || []).some((a) => a.key === "lookup"));
