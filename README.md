@@ -42,6 +42,8 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 |---|---|---|
 | Receive a delivery | `/rx/receive` | `rx_ui.api.receive` |
 | Transfers: send for a request, push, receive (damaged / missing), mark lost | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfers`) |
+| Transfer requests' way through (rx_setup.transfer_requests): To approve — requests waiting for the sending branch's approver (when approval is on), Approve / Decline with a reason; Decline also on a request to send; My requests — the branch's own requests with where each stands (waiting, to send, part sent, declined and why, stopped, sent), Stop / Reopen; on a transfer on its way, Recall (the sender, before any is received) or Refuse and send back (the receiver, with a reason). The approval switch is in Settings → Transfers | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfer_requests`) |
+| Page tabs: frappe-ui's Tabs, underline variant, the active tab's line 2px (PageTabs) | Transfers, Deliveries, Purchase orders, Approvals, Stock advice | — |
 | Customers: balance, credit limit, recent sales, medication (Rx Care) | `/rx/customers` | `rx_ui.api.customers` |
 | Return to a customer's account (credit note; cash refunds stay at the till) | `/rx/return/<sale>` | `rx_ui.api.returns` |
 | Receive payment: a customer pays what they owe, oldest invoices first | `/rx/pay-in` | `rx_ui.api.payments` |

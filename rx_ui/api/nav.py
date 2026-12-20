@@ -116,6 +116,8 @@ def _ours(user: str) -> list[dict]:
 		c = counts()
 		if c.get("arriving"):
 			out.append({"key": "arriving", "label": _("Transfers arriving"), "count": c["arriving"], "to": "/transfers?tab=arriving", "icon": "package-open", "tone": "orange"})
+		if c.get("to_approve"):
+			out.append({"key": "to_approve", "label": _("Transfer requests to approve"), "count": c["to_approve"], "to": "/transfers?tab=to_approve", "icon": "badge-check", "tone": "orange"})
 		if c.get("to_send"):
 			out.append({"key": "to_send", "label": _("Requests to send"), "count": c["to_send"], "to": "/transfers?tab=to_send", "icon": "package", "tone": "orange"})
 	if "refills" in ok:

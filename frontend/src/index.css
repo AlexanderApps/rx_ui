@@ -210,3 +210,8 @@ textarea::placeholder {
 [data-theme="dark"] textarea::placeholder {
 	color: var(--ink-gray-3) !important;
 }
+
+/* frappe-ui's underline tabs: the active tab's line 2px instead of 1px, easier to see */
+[data-slot="tab-list"][data-variant="underline"] > [data-slot="tab-indicator"] {
+	height: 2px;
+}

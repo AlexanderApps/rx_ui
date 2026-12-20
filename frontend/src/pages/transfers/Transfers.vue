@@ -1,4 +1,6 @@
-<!-- Transfers: requests from other branches to send, what's arriving, what I sent. -->
+<!-- Transfers: requests from other branches to approve and send, what's arriving, what I
+     sent, and my branches' own requests (where each stands; stop / reopen). Approve,
+     decline, stop and reopen are rx_setup's (rx_setup.transfer_requests). -->
 <template>
 	<PageTop title="Transfers" subtitle="Between branches, through transit" back="/">
 		<template #actions>
@@ -11,27 +13,51 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<div class="mb-3 flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist">
-			<button
-				v-for="t in tabs"
-				:key="t.key"
-				role="tab"
-				:aria-selected="tab === t.key"
-				class="flex flex-1 items-center justify-center gap-1.5 rounded-3 px-2 py-1.5"
-				:class="tab === t.key ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'"
-				@click="tab = t.key"
-			>
-				{{ t.label }}
-				<span v-if="(o?.[t.key] || []).length" class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums">{{ o[t.key].length }}</span>
-			</button>
-		</div>
+		<PageTabs v-model="tab" :tabs="tabs" label="Transfers" />
 
 		<RxLoader v-if="loading && !o" />
 		<template v-else-if="o">
 			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 				{{ empty[tab] }}
-				<div v-if="tab === 'to_send'" class="mt-2"><RouterLink to="/f/material_request/new" class="font-medium text-ink-gray-7 underline">Ask another branch for stock</RouterLink></div>
+				<div v-if="tab === 'to_send' || tab === 'asked'" class="mt-2"><RouterLink to="/f/material_request/new" class="font-medium text-ink-gray-7 underline">Ask another branch for stock</RouterLink></div>
 			</div>
+
+			<!-- requests waiting for my branch's approval -->
+			<ul v-else-if="tab === 'to_approve'" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="r in rows" :key="r.name" class="flex flex-wrap items-center gap-3 px-4 py-3">
+					<RouterLink :to="`/transfers/send/${encodeURIComponent(r.name)}`" class="flex min-w-0 flex-1 items-center gap-3">
+						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-amber-1"><span class="lucide-badge-check size-4 text-ink-amber-7" /></div>
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm font-medium text-ink-gray-9">{{ r.to_label }} asks {{ r.from_label }}</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ r.name }} · {{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}<span v-if="r.needed_by"> · needed {{ date(r.needed_by) }}</span> · asked by {{ r.asked_by }}</div>
+						</div>
+						<Badge v-if="r.overdue" theme="red" label="Late" />
+					</RouterLink>
+					<div v-if="r.can_decide" class="flex gap-2">
+						<Button variant="subtle" theme="red" size="sm" icon-left="lucide-x" @click="ask(r)">Decline</Button>
+						<Button variant="solid" size="sm" icon-left="lucide-check" :loading="busy === r.name" @click="approve(r)">Approve</Button>
+					</div>
+					<span v-else class="text-xs text-ink-gray-5">Waiting for {{ r.from_label }}'s manager</span>
+				</li>
+			</ul>
+
+			<!-- my branches' own requests -->
+			<ul v-else-if="tab === 'asked'" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="r in rows" :key="r.name" class="flex flex-wrap items-center gap-3 px-4 py-3">
+					<RouterLink :to="`/doc/material-request/${encodeURIComponent(r.name)}`" class="flex min-w-0 flex-1 items-center gap-3">
+						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2"><span class="lucide-clipboard-list size-4 text-ink-gray-7" /></div>
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm font-medium text-ink-gray-9">From {{ r.from_label }} <span class="font-normal text-ink-gray-5">for {{ r.to_label }}</span></div>
+							<div class="truncate text-xs text-ink-gray-5">{{ r.name }} · {{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}<span v-if="r.needed_by"> · needed {{ date(r.needed_by) }}</span> · asked by {{ r.asked_by }}</div>
+							<div v-if="r.reason" class="mt-0.5 text-xs text-ink-red-7">{{ r.decided_by ? `${r.decided_by}: ` : "" }}{{ r.reason }}</div>
+						</div>
+						<Badge :theme="STATES[r.state]?.theme || 'gray'" :label="r.part_sent && r.state === 'To Send' ? 'Part sent' : STATES[r.state]?.label || r.state" />
+					</RouterLink>
+					<Button v-if="r.can_stop" variant="subtle" size="sm" icon-left="lucide-circle-stop" :loading="busy === r.name" @click="stop(r)">Stop</Button>
+					<Button v-else-if="r.can_reopen" variant="subtle" size="sm" icon-left="lucide-rotate-ccw" :loading="busy === r.name" @click="reopen(r)">Reopen</Button>
+				</li>
+			</ul>
+
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink :to="link(r)" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
@@ -57,53 +83,124 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<div class="mt-3 text-right text-sm">
+			<div class="mt-3 flex flex-wrap justify-between gap-2 text-sm">
+				<span v-if="tab === 'asked'" class="text-ink-gray-5">Open requests, and those finished in the last 30 days.</span>
+				<span v-else-if="tab === 'to_send' && o.approval" class="text-ink-gray-5">Approved requests. New ones wait under To approve.</span>
+				<span v-else-if="tab === 'sent'" class="text-ink-gray-5">Open one to recall it before it's received.</span>
+				<span v-else />
 				<a href="/app/query-report/Goods in Transit" class="text-ink-gray-6 hover:text-ink-gray-9">Goods in Transit report in the desk →</a>
 			</div>
 		</template>
 	</div>
+	<ReasonDialog
+		v-model:open="reasonOpen"
+		:title="`Decline ${current?.name || ''}`"
+		:text="current ? `${current.to_label} sees why. Nothing more is sent for it; you can still approve it later.` : ''"
+		action="Decline"
+		icon="lucide-x"
+		method="rx_setup.transfer_requests.decline"
+		:args="{ name: current?.name }"
+		@done="done('Declined')"
+	/>
 </template>
 
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Badge, Button } from "frappe-ui";
+import { Badge, Button, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
+import PageTabs from "@/components/PageTabs.vue";
 import PageTop from "@/components/PageTop.vue";
+import ReasonDialog from "@/components/ReasonDialog.vue";
 import { api, errorText } from "@/api";
+import { refreshCounts } from "@/boot";
+import { confirmAction } from "@/leave";
 import { date } from "@/format";
 
+const KEYS = ["to_approve", "to_send", "arriving", "sent", "asked"];
+const STATES = {
+	"Waiting for Approval": { label: "Waiting for approval", theme: "orange" },
+	"To Send": { label: "To send", theme: "blue" },
+	Declined: { label: "Declined", theme: "red" },
+	Stopped: { label: "Stopped", theme: "gray" },
+	Done: { label: "Sent", theme: "green" },
+};
 const o = ref(null);
 const loading = ref(false);
 const error = ref("");
+const busy = ref("");
 const route = useRoute();
 const router = useRouter();
 // the tab is in the address (?tab=arriving): back and links return to it
-const tab = ref(["to_send", "arriving", "sent"].includes(route.query.tab) ? route.query.tab : "to_send");
+const tab = ref(KEYS.includes(route.query.tab) ? route.query.tab : "to_send");
 watch(tab, (t) => router.replace({ query: { ...route.query, tab: t } }));
-const tabs = [
-	{ key: "to_send", label: "To send" },
-	{ key: "arriving", label: "Arriving" },
-	{ key: "sent", label: "Sent" },
-];
+const amber = "bg-surface-amber-2 text-ink-amber-7";
+const tabs = computed(() =>
+	[
+		(o.value?.to_approve?.length || (o.value?.approval && o.value?.can_decide_any)) && { k: "to_approve", l: "To approve", n: o.value.to_approve.length, tone: amber },
+		{ k: "to_send", l: "To send", n: o.value?.to_send?.length },
+		{ k: "arriving", l: "Arriving", n: o.value?.arriving?.length },
+		{ k: "sent", l: "Sent", n: o.value?.sent?.length },
+		{ k: "asked", l: "My requests", n: o.value?.asked?.filter((r) => r.state === "Waiting for Approval" || r.state === "To Send").length },
+	].filter(Boolean)
+);
 const empty = {
+	to_approve: "No request is waiting for your approval.",
 	to_send: "No branch is waiting for stock from you.",
 	arriving: "Nothing is on its way to your branch.",
 	sent: "Nothing you sent is still on its way.",
+	asked: "Your branch hasn't asked for stock lately.",
 };
 const rows = computed(() => o.value?.[tab.value] || []);
 const link = (r) => (tab.value === "to_send" ? `/transfers/send/${encodeURIComponent(r.name)}` : `/transfers/arrive/${encodeURIComponent(r.name)}`);
 
-onMounted(async () => {
-	loading.value = true;
+async function load() {
 	try {
 		o.value = await api("rx_ui.api.transfers.overview");
-		if (!route.query.tab && !o.value.to_send.length && o.value.arriving.length) tab.value = "arriving";
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+onMounted(async () => {
+	loading.value = true;
+	await load();
+	loading.value = false;
+	if (!route.query.tab && o.value) {
+		if (o.value.to_approve.some((r) => r.can_decide)) tab.value = "to_approve";
+		else if (!o.value.to_send.length && o.value.arriving.length) tab.value = "arriving";
+	}
+});
+
+const reasonOpen = ref(false);
+const current = ref(null);
+function ask(r) {
+	current.value = r;
+	reasonOpen.value = true;
+}
+async function done(msg) {
+	toast.success(`${current.value?.name}: ${msg.toLowerCase()}`);
+	refreshCounts();
+	await load();
+}
+
+async function run(r, method, msg) {
+	busy.value = r.name;
+	error.value = "";
+	try {
+		await api(`rx_setup.transfer_requests.${method}`, { name: r.name });
+		current.value = r;
+		await done(msg);
 	} catch (e) {
 		error.value = errorText(e);
 	} finally {
-		loading.value = false;
+		busy.value = "";
 	}
-});
+}
+const approve = (r) => run(r, "approve", "Approved");
+const reopen = (r) => run(r, "reopen", "Reopened");
+async function stop(r) {
+	if (!(await confirmAction(`Stop ${r.name}?`, `${r.from_label} won't send the rest. What's already sent still arrives. You can reopen it.`, "Stop request"))) return;
+	await run(r, "stop", "Stopped");
+}
 </script>

@@ -65,6 +65,15 @@
 				Never coming? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="writeOff">Mark what's still on its way lost</button>
 				<span class="text-ink-gray-5"> (to {{ a.to_label }}'s Expired-Damaged, for writing off)</span>
 			</div>
+			<div v-if="a.can_refuse" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
+				Don't want it? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="back = 'refuse'">Refuse it and send it all back</button>
+				<span class="text-ink-gray-5"> to {{ a.from_label }}</span>
+			</div>
+			<div v-if="a.can_recall" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
+				Sent by mistake? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="back = 'recall'">Recall it</button>
+				<span class="text-ink-gray-5"> before {{ a.to_label }} receives it: the stock comes back to you{{ a.delivery ? " and the delivery is cancelled" : "" }}.</span>
+			</div>
+			<div v-else-if="a.recall_why && a.lines.length" class="mt-4 text-sm text-ink-gray-5">Can't recall it: {{ a.recall_why }}</div>
 			<a :href="a.desk_url" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ a.name }} in the desk →</a>
 		</template>
 	</div>
@@ -77,6 +86,18 @@
 			<Button variant="solid" size="md" icon-left="lucide-package-check" :loading="busy" :disabled="!ok" @click="receive">Receive</Button>
 		</div>
 	</ActionBar>
+	<ReasonDialog
+		:open="!!back"
+		:title="back === 'refuse' ? `Refuse ${name}` : `Recall ${name}`"
+		:text="back === 'refuse' ? `Everything still on its way goes back to ${a?.from_label}'s stock, and they see why.` : `It comes back to your stock, and ${a?.to_label} is told it isn't coming. A request it was sent for is open to send again.`"
+		:action="back === 'refuse' ? 'Refuse and send back' : 'Recall'"
+		icon="lucide-undo-2"
+		:required="back === 'refuse'"
+		:method="`rx_setup.transfer_requests.${back || 'recall'}`"
+		:args="{ outgoing: name }"
+		@update:open="(v) => !v && (back = '')"
+		@done="sentBack"
+	/>
 </template>
 
 <script setup>
@@ -88,6 +109,7 @@ import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import QtyStepper from "@/components/QtyStepper.vue";
+import ReasonDialog from "@/components/ReasonDialog.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { date, qty } from "@/format";
@@ -151,6 +173,18 @@ async function receive() {
 	} finally {
 		busy.value = false;
 	}
+}
+
+// recall (the sender) or refuse (the receiver): rx_setup.transfer_requests
+const back = ref("");
+function sentBack(res) {
+	const refused = back.value === "refuse";
+	back.value = "";
+	refreshCounts();
+	toast.success(refused ? `${name} refused: on its way back` : `${name} recalled`);
+	finished.value = refused
+		? { title: "Refused and sent back", text: `It's back in ${a.value.from_label}'s stock, and they've been told why.`, entry: res }
+		: { title: "Recalled", text: `The stock is back with you. ${a.value.to_label} has been told it isn't coming.`, entry: null };
 }
 
 async function writeOff() {

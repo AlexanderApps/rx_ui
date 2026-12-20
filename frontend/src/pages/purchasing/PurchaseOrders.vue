@@ -12,11 +12,7 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<div class="mb-3 flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist" aria-label="Purchase orders">
-			<button v-for="t in tabs" :key="t.k" role="tab" :aria-selected="tab === t.k" class="flex flex-1 items-center justify-center rounded-3 px-2.5 py-1 sm:flex-none" :class="tab === t.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="tab = t.k">
-				{{ t.l }}<span v-if="t.n" class="ms-1.5 rounded-full px-1.5 text-xs tabular-nums" :class="t.tone">{{ t.n }}</span>
-			</button>
-		</div>
+		<PageTabs v-model="tab" :tabs="tabs" label="Purchase orders" />
 
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!b && !error" />
@@ -92,6 +88,7 @@
 </template>
 
 <script setup>
+import PageTabs from "@/components/PageTabs.vue";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, toast } from "frappe-ui";

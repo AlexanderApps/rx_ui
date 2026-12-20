@@ -12,7 +12,14 @@
 		<SentDone v-if="done" :done="done" :to="r?.to_label" />
 
 		<template v-else-if="r">
-			<div v-if="!r.can_send" class="mb-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
+			<div v-if="r.state === 'Waiting for Approval'" class="mb-3 flex flex-wrap items-center gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
+				<span class="flex-1">{{ r.can_decide ? "Waiting for your approval: approve it to send it." : `Waiting for ${r.from_label}'s manager to approve it; it can't be sent until then.` }}</span>
+				<template v-if="r.can_decide">
+					<Button variant="subtle" theme="red" size="sm" icon-left="lucide-x" @click="declining = true">Decline</Button>
+					<Button variant="solid" size="sm" icon-left="lucide-check" :loading="approving" @click="approve">Approve</Button>
+				</template>
+			</div>
+			<div v-else-if="!r.can_send" class="mb-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
 				Only {{ r.from_label }}'s staff send this request.
 			</div>
 			<p class="mb-3 text-sm text-ink-gray-6">
@@ -41,17 +48,32 @@
 			</div>
 
 			<Checkbox v-if="r.rider && r.through_transit" v-model="rider" size="md" class="mt-3" label="A rider takes it (makes a delivery)" />
+			<div v-if="r.can_decide && r.state === 'To Send'" class="mt-4 text-sm text-ink-gray-7">
+				Can't send it? <button class="font-medium text-ink-red-7 underline" @click="declining = true">Decline {{ r.lines.length < r.asked_lines ? "the rest" : "it" }}</button>
+				<span class="text-ink-gray-5">, with a reason {{ r.to_label }} sees.</span>
+			</div>
 			<a :href="`/app/material-request/${encodeURIComponent(r.name)}`" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ r.name }} in the desk →</a>
 		</template>
 	</div>
+	<ReasonDialog
+		v-model:open="declining"
+		:title="`Decline ${name}`"
+		:text="`${r?.to_label} sees why. Nothing more is sent for it; you can still approve it later.`"
+		action="Decline"
+		icon="lucide-x"
+		method="rx_setup.transfer_requests.decline"
+		:args="{ name }"
+		@done="decided('declined')"
+	/>
 	<ActionBar v-if="r && !done"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide @go="send" /></ActionBar>
 </template>
 
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
-import { useRoute } from "vue-router";
-import { Checkbox, toast } from "frappe-ui";
+import { useRoute, useRouter } from "vue-router";
+import { Button, Checkbox, toast } from "frappe-ui";
+import ReasonDialog from "@/components/ReasonDialog.vue";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -78,7 +100,7 @@ let initial = "";
 
 const sub = computed(() => (r.value ? `${name} · from ${r.value.from_label}` : name));
 
-onMounted(async () => {
+async function load() {
 	try {
 		r.value = await api("rx_ui.api.transfers.request", { name });
 		rows.value = r.value.lines.flatMap(start);
@@ -86,7 +108,33 @@ onMounted(async () => {
 	} catch (e) {
 		error.value = errorText(e);
 	}
-});
+}
+onMounted(load);
+
+// approve or decline (the sending branch's manager): rx_setup.transfer_requests
+const router = useRouter();
+const declining = ref(false);
+const approving = ref(false);
+async function approve() {
+	approving.value = true;
+	error.value = "";
+	try {
+		await api("rx_setup.transfer_requests.approve", { name });
+		toast.success(`${name} approved`);
+		refreshCounts();
+		await load();
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		approving.value = false;
+	}
+}
+function decided(what) {
+	toast.success(`${name} ${what}`);
+	refreshCounts();
+	initial = snap();
+	router.push("/transfers?tab=to_send");
+}
 
 // each request line starts at what's left (or what's in stock), over batches earliest expiry first
 function start(l) {

@@ -2,20 +2,7 @@
      Purchase / Sales (kept in ?type=, so Rx Home's tiles open on their kind). -->
 <template>
 	<div :class="compact ? 'p-3' : 'mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5'">
-		<div v-if="data && data.kinds.length > 1" class="mb-3 flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist">
-			<button
-				v-for="t in tabs"
-				:key="t.key"
-				role="tab"
-				:aria-selected="type === t.key"
-				class="flex flex-1 items-center justify-center gap-1.5 rounded-3 px-2.5 py-1"
-				:class="type === t.key ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'"
-				@click="setType(t.key)"
-			>
-				{{ t.label }}
-				<span v-if="countOf(t.key)" class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums">{{ countOf(t.key) }}</span>
-			</button>
-		</div>
+		<PageTabs v-if="data && data.kinds.length > 1" :model-value="type" :tabs="tabs.map((t) => ({ k: t.key, l: t.label, n: countOf(t.key) }))" label="Approvals" @update:model-value="setType" />
 		<ErrorNote v-if="error" :text="error" />
 		<RxLoader v-else-if="!data" compact />
 		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center">
@@ -52,6 +39,7 @@
 </template>
 
 <script setup>
+import PageTabs from "@/components/PageTabs.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge } from "frappe-ui";

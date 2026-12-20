@@ -13,6 +13,13 @@ Three things to do, each with rx_setup's own functions so its rules hold unchang
   receive  what's on its way to my branch: received, damaged, or still missing
            (rx_setup.transfers.receive); the rest marked lost by a manager (write_off_lost).
 
+  approve  with rx_setup's approval on, a request waits for the sending branch's approver;
+  decline  they can say no either way, with a reason (rx_setup.transfer_requests)
+  asked    the person's branches' own requests: where each stands, stop / reopen
+  recall   the sender takes stock back before any of it is received; the receiver refuses
+  refuse   it on arrival and sends it back (rx_setup.transfer_requests, on the Arrive page)
+
+The page calls rx_setup.transfer_requests' own functions for those; this module lists.
 Asking another branch for stock is the Request stock form (rx_ui.forms.material_request).
 Everything needs rx_setup (branches, transit); without it the screen isn't offered.
 """
@@ -54,6 +61,16 @@ def _my_warehouses() -> set[str] | None:
 	return None if w is None else set(w)
 
 
+def _tr():
+	"""rx_setup.transfer_requests, on an rx_setup that has it."""
+	try:
+		from rx_setup import transfer_requests
+
+		return transfer_requests
+	except ImportError:
+		return None
+
+
 def _my_branches() -> list[str] | None:
 	from rx_setup.scope import branches
 
@@ -71,15 +88,22 @@ def _label(branch: str | None) -> str:
 
 
 # ---- what's waiting ------------------------------------------------------------------------------
-def _requests() -> list[dict]:
-	"""Submitted transfer requests still to send, whose stock comes from one of my warehouses."""
+def _requests(waiting: bool = False) -> list[dict]:
+	"""Submitted transfer requests still to send (or, waiting: still to approve), whose stock
+	comes from one of my warehouses."""
 	mine = _my_warehouses()
+	TR = _tr()
+	state_field = TR and frappe.get_meta(MR).has_field(TR.STATE)
+	if waiting and not state_field:
+		return []
 	f = [
 		["docstatus", "=", 1],
 		["material_request_type", "=", "Material Transfer"],
 		["status", "not in", ["Stopped", "Cancelled", "Transferred"]],
 		["per_ordered", "<", 100],
 	]
+	if state_field:
+		f.append([TR.STATE, "=", TR.WAITING] if waiting else [TR.STATE, "not in", [TR.WAITING, TR.DECLINED]])
 	rows = frappe.get_list(MR, filters=f, fields=["name", "transaction_date", "schedule_date", "set_warehouse", "set_from_warehouse", "per_ordered", "owner"], order_by="schedule_date asc, name asc", limit_page_length=200)
 	if not rows:
 		return []
@@ -109,9 +133,67 @@ def _requests() -> list[dict]:
 				"lines": len(ls),
 				"asked_by": frappe.utils.get_fullname(r.owner),
 				"part_sent": flt(r.per_ordered) > 0,
+				# approve (waiting) or decline: the sending branch's approver (rx_setup)
+				"can_decide": bool(TR) and T.can(fb, TR.APPROVE),
 			}
 		)
 	return out
+
+
+ASKED_DAYS = 30  # finished requests stay listed this long
+
+
+def _asked() -> list[dict]:
+	"""Transfer requests my branches made: open ones, and those finished in the last month."""
+	TR = _tr()
+	if not TR or not frappe.get_meta(MR).has_field(TR.STATE):
+		return []
+	mine = _my_warehouses()
+	since = frappe.utils.add_days(nowdate(), -ASKED_DAYS)
+	rows = frappe.get_list(
+		MR,
+		filters=[["docstatus", "=", 1], ["material_request_type", "=", "Material Transfer"]],
+		or_filters=[["status", "not in", ["Transferred", "Cancelled", "Stopped"]], ["modified", ">=", since]],
+		fields=["name", "schedule_date", "set_warehouse", "set_from_warehouse", "status", "per_ordered", "owner", "modified", TR.STATE, "rx_transfer_reason", "rx_transfer_by"],
+		order_by="modified desc",
+		limit_page_length=100,
+	)
+	if not rows:
+		return []
+	lines = frappe.get_all(
+		"Material Request Item", {"parent": ("in", [r.name for r in rows]), "parenttype": MR}, ["parent", "from_warehouse", "warehouse"]
+	)
+	T = _rx()
+	out = []
+	for r in rows:
+		ls = [l for l in lines if l.parent == r.name]
+		to = r.set_warehouse or next((l.warehouse for l in ls if l.warehouse), None)
+		src = r.set_from_warehouse or next((l.from_warehouse for l in ls if l.from_warehouse), None)
+		if mine is not None and to not in mine:
+			continue
+		fb, tb = T.branch_of(src), T.branch_of(to)
+		if not fb or not tb or fb == tb:
+			continue
+		st = TR.state(r)
+		out.append(
+			{
+				"name": r.name,
+				"from_branch": fb,
+				"from_label": _label(fb),
+				"to_label": _label(tb),
+				"needed_by": str(r.schedule_date) if r.schedule_date else None,
+				"lines": len(ls),
+				"asked_by": frappe.utils.get_fullname(r.owner),
+				"state": st,
+				"part_sent": 0 < flt(r.per_ordered) < 100,
+				"reason": r.rx_transfer_reason if st == TR.DECLINED else None,
+				"decided_by": frappe.utils.get_fullname(r.rx_transfer_by) if r.rx_transfer_by else None,
+				"can_stop": st in (TR.WAITING, "To Send") and T.can(tb),
+				"can_reopen": st == "Stopped" and T.can(tb),
+			}
+		)
+	order = {TR.DECLINED: 0, TR.WAITING: 1, "To Send": 2, "Stopped": 3, "Done": 4}
+	return sorted(out, key=lambda x: order.get(x["state"], 5))
 
 
 def _transit() -> tuple[list[dict], list[dict]]:
@@ -154,7 +236,11 @@ def counts() -> dict:
 		return {}
 	try:
 		arriving, _sent = _transit()
-		return {"to_send": len(_requests()), "arriving": len([a for a in arriving if a.get("can_receive")])}
+		return {
+			"to_send": len(_requests()),
+			"to_approve": len([r for r in _requests(waiting=True) if r["can_decide"]]),
+			"arriving": len([a for a in arriving if a.get("can_receive")]),
+		}
 	except Exception:  # noqa: BLE001 -- a count never stops the app loading
 		frappe.log_error(title="Rx UI: transfer counts")
 		return {}
@@ -168,8 +254,13 @@ def overview() -> dict:
 	mine = _my_branches()
 	branches = frappe.get_all("Rx Branch", pluck="name", order_by="name")
 	push_from = [b for b in branches if T.can(b, T.PUSH)]
+	TR = _tr()
 	return {
 		"to_send": _requests(),
+		"to_approve": _requests(waiting=True),
+		"asked": _asked(),
+		"approval": bool(TR and TR.approval_on()),
+		"can_decide_any": bool(TR) and any(T.can(b, TR.APPROVE) for b in (mine or branches)),
 		"arriving": arriving,
 		"sent": sent,
 		"can_push": bool(push_from) and bool(frappe.has_permission(SE, "create")),
@@ -210,6 +301,7 @@ def request(name: str) -> dict:
 	if mr.docstatus != 1 or mr.material_request_type != "Material Transfer":
 		frappe.throw(_("{0} isn't a submitted transfer request.").format(name))
 	T = _rx()
+	TR = _tr()
 	flags = {
 		r.name: r
 		for r in frappe.get_all("Item", {"name": ("in", [i.item_code for i in mr.items])}, ["name", "has_batch_no", "stock_uom"])
@@ -250,7 +342,11 @@ def request(name: str) -> dict:
 		"needed_by": str(mr.schedule_date) if mr.schedule_date else None,
 		"asked_by": frappe.utils.get_fullname(mr.owner),
 		"lines": lines,
-		"can_send": T.can(fb) and bool(frappe.has_permission(SE, "create")),
+		"asked_lines": len(mr.items),
+		# rx_setup.transfer_requests: waiting for approval can't be sent; the approver decides
+		"state": TR.state(mr) if TR else "To Send",
+		"can_decide": bool(TR) and TR.is_between_branches(mr) and T.can(fb, TR.APPROVE),
+		"can_send": T.can(fb) and bool(frappe.has_permission(SE, "create")) and (not TR or TR.state(mr) == "To Send"),
 		"through_transit": bool(T.transit_of(tb)) and fb != tb,
 		"rider": _rider_ok(),
 	}
@@ -440,6 +536,10 @@ def arrival(name: str) -> dict:
 		"lines": info["lines"],
 		"can_receive": info["can_receive"],
 		"can_write_off": info["can_write_off"],
+		# take it back (the sender, before any of it is received) or send it back (the receiver)
+		"can_recall": bool(info.get("can_recall")) and bool(info["lines"]),
+		"recall_why": info.get("recall_why"),
+		"can_refuse": bool(_tr()) and info["can_receive"] and bool(info["lines"]),
 		"damaged_warehouse": info["damaged_warehouse"],
 		"received_before": [{"name": n.name, "on": str(n.posting_date), "note": n.get("rx_receipt_note")} for n in notes],
 		"delivery": delivery,

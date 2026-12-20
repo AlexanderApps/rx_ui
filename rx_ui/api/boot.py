@@ -588,7 +588,7 @@ def transfer_badge(user: str | None = None) -> int:
 	from rx_ui.api.transfers import counts
 
 	c = counts()
-	return int(c.get("to_send", 0)) + int(c.get("arriving", 0))
+	return int(c.get("to_send", 0)) + int(c.get("to_approve", 0)) + int(c.get("arriving", 0))
 
 
 def count_badge(user: str | None = None) -> int:
