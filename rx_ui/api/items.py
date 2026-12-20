@@ -1,11 +1,14 @@
 """Items (/rx): a new item in one short form, and an item's selling price and shelf from its
 card (Item lookup).
 
-  New item     name, group, generic, dosage form, unit, storage, controlled, a barcode and a
-               selling price. The code comes from rx_setup's item codes (the group's prefix
-               and the next number), unless the site types codes. Batches and expiry follow
-               the site's Item defaults (rx_setup). Everything else (UOM conversions,
-               suppliers, taxes, variants) stays in the desk.
+  New item     name, group, generic (suggested from the name: rx_care's suggestions, a new one
+               made with its ingredient, strength, form and ATC code when picked), dosage form,
+               unit and the other units it comes in (Box = 100 Tablet), storage, controlled,
+               a barcode, a selling price, and alternatives (items that can be given instead:
+               the same generic, the same ATC class, or any item found). The code comes from
+               rx_setup's item codes (the group's prefix and the next number), unless the site
+               types codes. Batches and expiry follow the site's Item defaults (rx_setup).
+               Everything else (suppliers, taxes, variants) stays in the desk.
   Price        (rx_setup's price roles, or desk access to Item Price)
                the item's selling prices on the person's tills' price lists: change one, or
                take what the pricing rule gives from the last cost (rx_setup.pricing), and
@@ -80,7 +83,8 @@ def new_context() -> dict:
 		"dosage_forms": _options("Item", "rx_dosage_form"),
 		"storage": _options("Item", "rx_storage"),
 		"schedules": _options("Item", "rx_controlled_schedule"),
-		"has": {f: meta.has_field(f) for f in ("rx_generic_name", "rx_dosage_form", "rx_storage", "rx_controlled")},
+		"has": {f: meta.has_field(f) for f in ("rx_generic_name", "rx_dosage_form", "rx_storage", "rx_controlled", "rx_alternatives")},
+		"suggests_generics": _has("rx_care"),
 		"code": _code_mode(group),
 		"price_list": _price_list(),
 		"can_price": can_price(),
@@ -118,6 +122,89 @@ def search(kind: str, txt: str = "") -> list[dict]:
 	return []
 
 
+@frappe.whitelist()
+def generic_suggestions(item_name: str, item_code: str | None = None) -> list[dict]:
+	"""The generics the item's name points to (rx_care's suggestions), best first: on file, or
+	new (with what it would hold)."""
+	if not can_create():
+		frappe.throw(_("You can't add items."), frappe.PermissionError)
+	if not _has("rx_care") or len((item_name or "").strip()) < 3:
+		return []
+	try:
+		from rx_care.generics import suggest_details
+
+		return suggest_details(item_name, item_code)
+	except Exception:  # noqa: BLE001 -- a suggestion is a nicety
+		frappe.log_error(title="Rx UI: generic suggestions")
+		return []
+
+
+@frappe.whitelist(methods=["POST"])
+def pick_generic(generic: str, item_name: str | None = None) -> dict:
+	"""A suggested generic chosen: a new one is made with what the suggestion says (rx_care),
+	else found or made by name (rx_setup). Returns it with its form and ATC code."""
+	if not can_create():
+		frappe.throw(_("You can't add items."), frappe.PermissionError)
+	if _has("rx_care"):
+		from rx_care.generics import pick
+
+		name = pick(generic, item_name)
+	else:
+		from rx_setup.item_generic import use_generic
+
+		name = use_generic(generic)
+	g = frappe.db.get_value("Rx Generic", name, ["name", "dosage_form", "atc_code"], as_dict=True) or {}
+	return {"name": name, "dosage_form": g.get("dosage_form"), "atc_code": g.get("atc_code")}
+
+
+@frappe.whitelist()
+def generic_info(generic: str) -> dict:
+	g = frappe.db.get_value("Rx Generic", generic, ["name", "dosage_form", "atc_code"], as_dict=True) if frappe.db.exists("DocType", "Rx Generic") else None
+	return {"name": generic, "dosage_form": g.dosage_form if g else None, "atc_code": g.atc_code if g else None}
+
+
+@frappe.whitelist()
+def alternative_suggestions(generic: str | None = None, atc_code: str | None = None, dosage_form: str | None = None) -> list[dict]:
+	"""For a new item: items with the same generic (same form first), then the same ATC class
+	(level 4, e.g. C08CA), sellable and not disabled. The matches rx_setup's alternatives
+	engine makes by itself are shown so they can be listed on purpose; levels as there."""
+	if not can_create():
+		frappe.throw(_("You can't add items."), frappe.PermissionError)
+	meta = frappe.get_meta("Item")
+	if not meta.has_field("rx_generic_name"):
+		return []
+	out, seen = [], set()
+	base = {"disabled": 0, "is_sales_item": 1, "has_variants": 0}
+	fields = ["name", "item_name", "rx_generic_name", "rx_dosage_form", "rx_atc_code"]
+	if generic:
+		for r in frappe.get_all("Item", {**base, "rx_generic_name": generic}, fields, limit=20, order_by="item_name"):
+			same_form = not dosage_form or not r.rx_dosage_form or r.rx_dosage_form == dosage_form
+			out.append({"value": r.name, "label": r.item_name, "why": "Same medicine" if same_form else "Same medicine, other form", "rank": 1 if same_form else 3})
+			seen.add(r.name)
+	atc = (atc_code or (frappe.db.get_value("Rx Generic", generic, "atc_code") if generic else None) or "").strip().upper()
+	if len(atc) >= 5:
+		for r in frappe.get_all("Item", {**base, "rx_atc_code": ("like", f"{atc[:5]}%"), "name": ("not in", list(seen) or [""])}, fields, limit=15, order_by="item_name"):
+			out.append({"value": r.name, "label": r.item_name, "why": "Same class (confirm)" if (r.rx_atc_code or "")[:7] != atc[:7] else "Same substance", "rank": 5 if (r.rx_atc_code or "")[:7] != atc[:7] else 2})
+	return sorted(out, key=lambda x: (x["rank"], x["label"] or ""))[:20]
+
+
+def _uoms(rows, stock_uom: str) -> list[dict]:
+	out, seen = [], {stock_uom}
+	for r in rows or []:
+		uom, factor = (r.get("uom") or "").strip(), flt(r.get("factor"))
+		if not uom:
+			continue
+		if uom in seen:
+			frappe.throw(_("{0} is listed twice (or is the unit it's sold per).").format(uom))
+		if not frappe.db.exists("UOM", uom):
+			frappe.throw(_("No unit {0}.").format(uom))
+		if factor <= 0:
+			frappe.throw(_("How many {0} in a {1}?").format(stock_uom, uom))
+		seen.add(uom)
+		out.append({"uom": uom, "conversion_factor": factor})
+	return out
+
+
 @frappe.whitelist(methods=["POST"])
 def create(values) -> dict:
 	"""The new item, its barcode and its price; returns its code (the card opens on it)."""
@@ -146,6 +233,12 @@ def create(values) -> dict:
 			doc.rx_controlled_schedule = v.rx_controlled_schedule
 	if (v.barcode or "").strip():
 		doc.append("barcodes", {"barcode": v.barcode.strip()})
+	for u in _uoms(v.uoms, doc.stock_uom):
+		doc.append("uoms", u)
+	if v.alternatives and doc.meta.has_field("rx_alternatives"):
+		for code in dict.fromkeys(v.alternatives):
+			if code and frappe.db.exists("Item", code):
+				doc.append("rx_alternatives", {"item": code})
 	if not doc.item_code and _code_mode(v.item_group).get("mode") == "Typed":
 		frappe.throw(_("Give the item a code: this site types item codes."))
 	doc.insert()
