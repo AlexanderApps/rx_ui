@@ -134,7 +134,11 @@ onMounted(async () => {
 	if (!docName && f.s.def) {
 		for (const fd of f.s.def.fields) {
 			const v = route.query[fd.fieldname];
-			if (typeof v === "string" && v && !f.s.values[fd.fieldname]) f.set(fd.fieldname, v, typeof route.query.label === "string" ? route.query.label : v);
+			// the address wins over a default (Ask a branch: a transfer, not a purchase); a select shows its option's label
+			if (typeof v === "string" && v && (!f.s.values[fd.fieldname] || f.s.values[fd.fieldname] === fd.default)) {
+				const opt = fd.type === "select" ? (fd.options || []).find((o) => (o?.value ?? o) === v) : null;
+				f.set(fd.fieldname, v, opt?.label || (typeof route.query.label === "string" ? route.query.label : v));
+			}
 		}
 	}
 	const want = !docName && route.query.item;

@@ -98,7 +98,7 @@
 								<span class="tabular-nums text-ink-gray-9">{{ qty(o.qty) }} {{ it.stock_uom }}</span>
 							</div>
 						</div>
-						<RouterLink v-if="it.can_request" :to="`/f/material_request/new?item=${encodeURIComponent(it.item_code)}`" class="mt-2 inline-block">
+						<RouterLink v-if="it.can_request" :to="`/f/material_request/new?material_request_type=Material%20Transfer&item=${encodeURIComponent(it.item_code)}`" class="mt-2 inline-block">
 							<Button variant="subtle" size="sm" icon-left="lucide-clipboard-list">Ask a branch for it</Button>
 						</RouterLink>
 					</section>

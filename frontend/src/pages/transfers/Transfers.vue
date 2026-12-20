@@ -4,7 +4,7 @@
 <template>
 	<PageTop title="Transfers" subtitle="Between branches, through transit" back="/">
 		<template #actions>
-			<RouterLink to="/f/material_request/new"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-list">Ask a branch</Button></RouterLink>
+			<RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-list">Ask a branch</Button></RouterLink>
 			<RouterLink v-if="o?.can_push" to="/transfers/push"><Button variant="solid" size="sm" icon-left="lucide-send">Send stock</Button></RouterLink>
 		</template>
 		<template v-if="o?.can_push" #mobile>
@@ -19,7 +19,7 @@
 		<template v-else-if="o">
 			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 				{{ empty[tab] }}
-				<div v-if="tab === 'to_send' || tab === 'asked'" class="mt-2"><RouterLink to="/f/material_request/new" class="font-medium text-ink-gray-7 underline">Ask another branch for stock</RouterLink></div>
+				<div v-if="tab === 'to_send' || tab === 'asked'" class="mt-2"><RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer" class="font-medium text-ink-gray-7 underline">Ask another branch for stock</RouterLink></div>
 			</div>
 
 			<!-- requests waiting for my branch's approval -->

@@ -26,6 +26,42 @@ def _others(txt, values):
 	return _pick([w for w in scope.all_stock_warehouses(co) if w["name"] != to], txt)
 
 
+def _guess_from(d) -> str | None:
+	"""Where the person's branch usually gets stock from: the central store that supplies the
+	branch they're working at (Rx Branch → Supplied By), else where its last transfer request asked."""
+	to = scope.default_warehouse([w["name"] for w in scope.my_warehouses()])
+	guess = None
+	branch = scope.my_branch()  # the branch they're working at in /rx
+	if branch and frappe.get_meta("Rx Branch").has_field("supplied_by"):
+		from rx_setup.purchasing import branch_store
+
+		guess = branch_store(frappe.db.get_value("Rx Branch", branch, "supplied_by"))
+	if not guess and to:
+		last = frappe.get_all(
+			"Material Request",
+			{"docstatus": 1, "material_request_type": "Material Transfer", "set_warehouse": to, "set_from_warehouse": ("is", "set")},
+			pluck="set_from_warehouse",
+			order_by="creation desc",
+			limit=1,
+		)
+		guess = last[0] if last else None
+	if not guess or guess == to or frappe.db.get_value("Warehouse", guess, "disabled"):
+		return None
+	return guess
+
+
+def _guess_branch(d) -> str | None:
+	"""The ERPNext Branch of where the stock goes (as rx_setup.transfers.fill_branch fills it on
+	saving), shown from the start."""
+	to = scope.default_warehouse([w["name"] for w in scope.my_warehouses()])
+	if not to or not frappe.db.exists("DocType", "Rx Branch"):
+		return None
+	from rx_setup.transfers import branch_of
+
+	rx_branch = branch_of(to)
+	return frappe.db.get_value("Rx Branch", rx_branch, "erpnext_branch") if rx_branch else None
+
+
 def _pick(whs, txt):
 	t = (txt or "").lower()
 	return [{"value": w["name"], "label": w["label"]} for w in whs if t in w["name"].lower() or t in (w["label"] or "").lower()][:30]
@@ -63,12 +99,13 @@ class MaterialRequest(Definition):
 				options="Warehouse",
 				search=_others,
 				show_if={"field": "material_request_type", "in": ["Material Transfer"]},
+				default=_guess_from,
 			),
 			Field("schedule_date", "Needed by", "date", required=True, default=lambda d: add_days(nowdate(), 3)),
 		]
 		if frappe.get_meta(self.doctype).has_field("branch"):
 			out.append(
-				Field("branch", "Branch", "link", options="Branch", description="Optional: filled from where the stock goes.")
+				Field("branch", "Branch", "link", options="Branch", default=_guess_branch, description="Optional: filled from where the stock goes.")
 			)
 		return out
 
