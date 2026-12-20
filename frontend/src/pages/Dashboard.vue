@@ -26,8 +26,10 @@
 				<!-- the section's figures, in a row -->
 				<div v-if="s.widgets.some((w) => w.kind === 'number')" class="mb-3 grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-4">
 					<template v-for="w in s.widgets.filter((x) => x.kind === 'number')" :key="w.key">
-						<div class="relative">
+						<!-- h-full: a row's figures share one height (the one with a sparkline sets it) -->
+						<div class="relative h-full">
 							<NumberCard
+								class="h-full"
 								:title="w.label"
 								:value="num(w.data.value)"
 								:format="fmt(w.data)"
