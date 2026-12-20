@@ -44,6 +44,10 @@
 							</div>
 						</div>
 						<QtyStepper v-model="row.qty" :label="`Quantity of ${row.item_name}`" />
+						<!-- an added batch line set to nothing: its batch row is hidden, so remove it here -->
+						<button v-if="!row.first && !(row.qty > 0)" class="size-10 shrink-0 grid place-items-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-red-7" :aria-label="`Remove this line of ${row.item_name}`" title="Remove" @click="remove(row)">
+							<span class="lucide-trash-2 size-4" />
+						</button>
 					</div>
 					<div v-if="row.has_batch_no && row.qty > 0" class="mt-2 flex items-center gap-2">
 						<BatchSelect v-model="row.batch_no" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" class="flex-1" />
