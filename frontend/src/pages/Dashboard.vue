@@ -70,6 +70,7 @@
 						<!-- shares of a whole: payments, item groups -->
 						<div v-else-if="DONUT.has(w.key) && w.kind === 'bars'" :class="[CARD, 'h-80']">
 							<DonutChart
+								palette="sequential"
 								:title="w.label"
 								:subtitle="periodLabel"
 								:data="w.data.rows"
@@ -146,7 +147,7 @@
 							x="hour"
 							y="day"
 							value="sales"
-							palette="sequential"
+							:palette="HEAT"
 						/>
 					</div>
 				</div>
@@ -160,6 +161,9 @@ import { computed, h, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Button } from "frappe-ui";
 import { BarChart, DonutChart, HeatmapChart, LineChart, NumberCard } from "frappe-ui/charts";
+
+// busy hours (low → high): near-white rising to navy, so a quiet hour reads as empty
+const HEAT = ["#e3e9ed", "#b4c2cb", "#74a3bd", "#3e8ab2", "#1b699c", "#074677"];
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";

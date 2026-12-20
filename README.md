@@ -142,7 +142,9 @@ summary and links there.
   browser's cache; the main bundle doesn't grow. Import the chart components a page uses by name
   (`import { BarChart } from "frappe-ui/charts"`), never the whole module, so only those parts of
   ECharts are built in. Give the chart a height (its card), colour series with the
-  `var(--chart-*)` tokens so they follow light and dark, and keep the numbers on the server.
+  `var(--chart-*)` tokens so they follow the theme, and keep the numbers on the server.
+  The ramps are frappe-ui's deeper dark-theme shades (navy → steel → pale blue) in both themes
+  (`index.css`); the default `sequential` palette gives single series and donuts the navy.
 - **Server**: `bench --site <site> execute rx_ui.perf.run --kwargs "{'user': '<email>'}"` times
   each screen's call as that person (median of 5); any over 300 ms fails. Run it on a site with
   real-sized data before a release.
