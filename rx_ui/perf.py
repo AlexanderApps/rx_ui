@@ -21,6 +21,7 @@ RUNS = 5
 # every screen's first call (read-only)
 CALLS = [
 	("To do (and the sidebar's count)", "rx_ui.api.nav.todo", {}),
+	("Find: Rx Home's other tiles", "rx_ui.api.nav.rx_home", {}),
 	("Stock health", "rx_ui.api.health.health", {}),
 	("Today's sales", "rx_ui.api.sales.day", {}),
 	("Deliveries", "rx_ui.api.deliveries.board", {}),

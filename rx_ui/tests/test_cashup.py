@@ -16,8 +16,12 @@ class TestCashup(unittest.TestCase):
 			C.context("Rider")
 
 	def test_only_couriers_of_my_branches(self):
-		with patch.object(C, "can_use", return_value=True), patch.object(C.scope, "my_warehouses", return_value=[{"name": "Adenta Retail"}]):
-			with patch.object(C.frappe.db, "exists", side_effect=lambda dt, f=None: dt == "Rx Courier"):
+		with patch.object(C, "can_use", return_value=True), patch(
+			"rx_ui.api.deliveries._whs", return_value=["Adenta Retail"]
+		):
+			with patch.object(C.frappe.db, "exists", side_effect=lambda dt, f=None: dt == "Rx Courier"), patch.object(
+				C.frappe.db, "sql", return_value=[]
+			):
 				with self.assertRaises(frappe.PermissionError):
 					C.context("Rider")
 

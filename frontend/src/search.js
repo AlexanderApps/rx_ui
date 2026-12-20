@@ -42,7 +42,8 @@ export function search(txt, limit = 30) {
 
 /** Open what was picked: a screen here, or a page elsewhere (new tab when it says so). */
 export function openAction(a, router) {
-	if (a.url) {
+	if (a.to) router.push(a.to);
+	else if (a.url) {
 		if (a.new_tab) window.open(a.url, "_blank", "noopener");
 		else window.location.href = a.url;
 	} else router.push("/" + a.key);

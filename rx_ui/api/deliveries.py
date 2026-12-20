@@ -9,8 +9,11 @@
   Not delivered   Try again (back to waiting) or Returned (a draft return of the sale).
   Delivered today and what couriers hold: each opens their cash-up (rx_ui.api.cashup).
 
-Only the person's branches' deliveries (sent from their warehouses). rx_delivery's own
-functions do the work and check the permissions; this module picks and shapes.
+The same deliveries as the desk's dispatch board: everything the person may read, held
+to their branches' warehouses when rx_setup limits them to branches (a delivery not yet
+tied to a warehouse shows to them too). One on a cancelled trip is waiting again, as on
+the board. rx_delivery's own functions do the work and check the permissions; this
+module picks and shapes.
 """
 
 from __future__ import annotations
@@ -36,18 +39,46 @@ def can_use(user: str | None = None) -> bool:
 	return "rx_delivery" in frappe.get_installed_apps() and bool(frappe.has_permission(RXD, "read", user=user))
 
 
-def _mine() -> list[str]:
-	return [w["name"] for w in scope.my_warehouses()]
+def _whs() -> list[str] | None:
+	"""Every warehouse of the person's branches (stores too); None: no branch limit."""
+	if not scope.has_rx():
+		return None
+	from rx_setup.scope import warehouses
+
+	return warehouses()
+
+
+def _scope_sql() -> tuple[str, dict]:
+	whs = _whs()
+	if whs is None:
+		return "", {}
+	return " and (ifnull(warehouse, '') = '' or warehouse in %(whs)s)", {"whs": tuple(whs) or ("",)}
+
+
+def _mine(name: str) -> bool:
+	whs = _whs()
+	return whs is None or (frappe.db.get_value(RXD, name, "warehouse") or "") in ("", *whs)
 
 
 def _list(filters: dict, order_by: str = "posting_date asc, creation asc", limit: int = 300) -> list[dict]:
-	whs = _mine()
+	whs = _whs()
 	return frappe.get_list(
 		RXD,
-		filters={**filters, "warehouse": ("in", whs or [""])},
+		filters=filters,
+		or_filters=None if whs is None else [["warehouse", "in", whs or [""]], ["warehouse", "is", "not set"]],
 		fields=FIELDS,
 		order_by=order_by,
 		limit=limit,
+	)
+
+
+def _dead_trips() -> set[str]:
+	"""Cancelled trips that still hold open deliveries (rx_delivery puts them back in a job)."""
+	return set(
+		frappe.db.sql_list(
+			"""select distinct d.trip from `tabRx Delivery` d join `tabDelivery Trip` t on t.name = d.trip
+			where t.docstatus = 2 and d.status in ('Out for delivery', 'Pending', 'Packed')"""
+		)
 	)
 
 
@@ -58,11 +89,14 @@ def badge(user: str | None = None) -> int:
 	try:
 		from rx_delivery.delivery import OPEN
 
-		whs = _mine()
-		if not whs:
-			return 0
-		return frappe.db.count(RXD, {"warehouse": ("in", whs), "status": ("in", OPEN), "trip": ("is", "not set")}) + frappe.db.count(
-			RXD, {"warehouse": ("in", whs), "status": "Failed"}
+		where, args = _scope_sql()
+		return cint(
+			frappe.db.sql(
+				f"""select count(*) from `tabRx Delivery` d where docstatus < 2 {where} and (status = 'Failed'
+				or (status in %(open)s and (ifnull(trip, '') = ''
+					or exists (select 1 from `tabDelivery Trip` t where t.name = d.trip and t.docstatus = 2))))""",
+				{**args, "open": tuple(OPEN)},
+			)[0][0]
 		)
 	except Exception:  # noqa: BLE001 -- a badge
 		return 0
@@ -104,7 +138,15 @@ def board() -> dict:
 
 	couriers = _couriers()
 	open_ = _list({"status": ("in", OPEN)})
-	waiting = [d for d in open_ if not d.trip]
+	dead = _dead_trips()
+	if dead:
+		frappe.enqueue(
+			"rx_delivery.trips.heal_cancelled", queue="short", job_id="rx_delivery:heal_cancelled", deduplicate=True,
+			enqueue_after_commit=True,
+		)
+	waiting = [d for d in open_ if not d.trip or d.trip in dead]
+	for d in waiting:
+		d.trip = None
 	drafts_d = [d for d in open_ if d.trip]
 	out = _list({"status": "Out for delivery"}, order_by="out_at asc, creation asc")
 	failed = _list({"status": "Failed"}, order_by="failed_at desc")
@@ -130,8 +172,8 @@ def board() -> dict:
 		for r in frappe.db.sql(
 			"""select courier, count(*) n, sum(case when collected_method in ('Cash','MoMo') then collected_amount else 0 end) amount
 			from `tabRx Delivery` where status = 'Delivered' and ifnull(courier, '') != '' and ifnull(cashup, '') = ''
-			and warehouse in %(whs)s group by courier order by amount desc""",
-			{"whs": tuple(_mine()) or ("",)},
+			{where} group by courier order by amount desc""".format(where=_scope_sql()[0]),
+			_scope_sql()[1],
 			as_dict=True,
 		):
 			c = couriers.get(r.courier)
@@ -179,10 +221,13 @@ def send(deliveries, courier: str) -> dict:
 	from rx_delivery.trips import make_trip
 
 	names = frappe.parse_json(deliveries) if isinstance(deliveries, str) else deliveries
-	whs = set(_mine())
 	for n in names or []:
-		if frappe.db.get_value(RXD, n, "warehouse") not in whs:
+		if not _mine(n):
 			frappe.throw(_("{0} isn't from one of your branches.").format(n), frappe.PermissionError)
+	if _dead_trips() & set(frappe.get_all(RXD, {"name": ("in", names or [""])}, pluck="trip")):
+		from rx_delivery.trips import heal_cancelled
+
+		heal_cancelled()  # off their cancelled trip first, as the board's job would
 	trip = make_trip(names, courier)
 	return {"trip": trip, "sent": _send(trip)}
 

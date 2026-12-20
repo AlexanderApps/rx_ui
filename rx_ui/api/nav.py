@@ -147,6 +147,67 @@ def _ours(user: str) -> list[dict]:
 
 OWN = {"/approvals", "/refills"}  # screens whose waiting work _ours() already lists
 
+# Rx Home tiles with a screen here though the tile itself goes to the desk (another app
+# owns the tile, or rx_ui doesn't replace it): tile key -> (action, route). Besides these,
+# every tile an action names in its `home` (boot.ACTIONS) opens that action.
+TILE_ROUTES = {
+	"items": ("lookup", "/items"),
+	"prices": ("pricing", "/pricing"),
+	"transfer_stock": ("transfers", "/transfers/push"),
+	"stock_count": ("count", "/count"),
+	"count_sessions": ("count", "/count"),
+	"staff": ("staff", "/staff"),
+	"insurers": ("insurers", "/insurers"),
+	"credit_customers": ("credit", "/credit"),
+	"supplier_invoice": ("f/supplier_invoice", "/f/supplier_invoice"),
+	"expiring": ("stock-health", "/stock-health?tab=expiring"),
+	"low_stock": ("stock-health", "/stock-health?tab=low"),
+}
+# counted by their screen's own To do entry when it has one (Stock health): not twice
+COUNTED_BY_SCREEN = {"expiring", "low_stock"}
+
+
+def _tile_routes() -> dict[str, tuple[str, str]]:
+	from rx_ui.api.boot import ACTIONS
+
+	out = {}
+	for a in ACTIONS:
+		homes = a.get("home") or []
+		for h in homes if isinstance(homes, list) else [homes]:
+			out[h["key"]] = (a["key"], f"/{a['key']}{h.get('query') or ''}")
+	return {**out, **TILE_ROUTES}
+
+
+class _Here:
+	"""Which of rx_ui's screens this person may use, each checked once, when first asked."""
+
+	def __init__(self, user: str):
+		self.user, self.seen = user, {}
+
+	def action(self, key: str) -> dict | None:
+		if key not in self.seen:
+			from rx_ui.api.boot import ACTIONS, _allowed
+
+			if key.startswith("f/"):
+				from rx_ui.forms import REGISTRY
+
+				d = REGISTRY.get(key[2:])
+				try:
+					ok = bool(d and d.can_use(self.user))
+				except Exception:  # noqa: BLE001
+					ok = False
+				self.seen[key] = {"key": key} if ok else None
+			else:
+				a = next((a for a in ACTIONS if a["key"] == key), None)
+				self.seen[key] = a if a and _allowed(a, self.user) else None
+		return self.seen[key]
+
+	def route(self, tile_key: str, routes: dict) -> tuple[dict, str] | None:
+		"""(action, route) when the tile has a screen here this person may use."""
+		got = routes.get(tile_key)
+		a = got and self.action(got[0])
+		return (a, got[1]) if a else None
+
 
 def _rx_home(user: str) -> list[dict]:
 	"""Rx Home's badges (its own setting turns them off), each opening its tile."""
@@ -159,6 +220,7 @@ def _rx_home(user: str) -> list[dict]:
 	badges = get_badges()
 	if not badges:
 		return []
+	routes, here = _tile_routes(), _Here(user)
 	out = []
 	for t in visible(user):
 		b = badges.get(t["key"])
@@ -175,10 +237,23 @@ def _rx_home(user: str) -> list[dict]:
 			"tone": b.get("tone") or "gray",
 			"icon": t.get("icon"),
 		}
-		if href.startswith("/rx/"):  # a tile rx_ui took over: open it here
-			item["to"] = href[len("/rx") :]
+		got = None if href.startswith("/rx/") else here.route(t["key"], routes)
+		if href.startswith("/rx/") or got:  # a screen here: open it here
+			item["to"] = got[1] if got else href[len("/rx") :]
 			if item["to"].split("?")[0] in OWN:  # rx_ui counts these itself (above)
 				continue
+			if t["key"] in COUNTED_BY_SCREEN and any(o.get("to", "").split("?")[0] == item["to"].split("?")[0] for o in out):
+				continue  # that screen is listed already, with its own count
+			a = got and got[0]
+			if a and a.get("badge"):  # the screen's own count, so the two always agree
+				try:
+					n = int(frappe.get_attr(a["badge"])(user) or 0)
+				except Exception:  # noqa: BLE001 -- a count
+					n = item["count"]
+				if n != item["count"]:
+					item.update(count=n, title=None)
+				if not n:
+					continue
 		else:
 			item["url"] = href
 		out.append(item)
@@ -201,6 +276,9 @@ DOC_ROUTES = {
 	"Rx Quotation Import": "/quotes/{}",
 	"Rx POS Offline Issue": "/offline/{}",
 	"POS Closing Shift": "/shifts/{}",
+	"Rx Customer Request": "/requests/{}",
+	"Rx Branch": "/branches/{}",
+	"Product Bundle": "/bundles/{}",
 }
 ASSIGNED_MAX = 20
 NOTES_MAX = 15
@@ -313,13 +391,21 @@ def rx_home() -> list[dict]:
 	from rx_setup.home.page import visible
 
 	from rx_ui.api.boot import LINKS, _href
+	from rx_ui.api.boot import actions as boot_actions
 
+	routes, here = _tile_routes(), _Here(frappe.session.user)
+	labels = {(a.get("label") or "").lower() for a in boot_actions()}
 	out = []
 	for t in visible(frappe.session.user):
 		if t["key"] in LINKS:
 			continue
 		href = _href(t)
 		if not href or href.startswith("/rx/"):
+			continue
+		if got := here.route(t["key"], routes):
+			# a screen here: found among the actions; under the tile's name too when it differs
+			if _(t["label"]).lower() not in labels:
+				out.append({"key": f"home/{t['key']}", "label": _(t["label"]), "section": t.get("section"), "icon": t.get("icon"), "to": got[1]})
 			continue
 		out.append(
 			{

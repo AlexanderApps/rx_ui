@@ -18,7 +18,6 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
-from rx_ui import scope
 
 CASHUP = "Rx Courier Cash-up"
 RXD = "Rx Delivery"
@@ -33,8 +32,10 @@ def _check(courier: str) -> None:
 		frappe.throw(_("You can't cash up couriers."), frappe.PermissionError)
 	if not frappe.db.exists("Rx Courier", courier):
 		frappe.throw(_("No courier {0}").format(courier))
-	whs = [w["name"] for w in scope.my_warehouses()]
-	if not frappe.db.exists(RXD, {"courier": courier, "warehouse": ("in", whs or [""])}):
+	from rx_ui.api.deliveries import _scope_sql
+
+	where, args = _scope_sql()
+	if where and not frappe.db.sql(f"select 1 from `tabRx Delivery` where courier = %(c)s {where} limit 1", {**args, "c": courier}):
 		frappe.throw(_("{0} hasn't delivered for your branches.").format(courier), frappe.PermissionError)
 
 
