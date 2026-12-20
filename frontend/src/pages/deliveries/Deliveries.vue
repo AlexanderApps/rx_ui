@@ -50,7 +50,7 @@
 				<div v-else class="grid items-start gap-4 @3xl:grid-cols-2">
 					<section v-for="z in zones" :key="z.zone" class="min-w-0">
 						<div class="mb-1.5 flex items-center gap-2">
-							<Checkbox :model-value="z.rows.every((d) => picked.has(d.name))" size="sm" :aria-label="`All in ${z.zone}`" @update:model-value="(v) => z.rows.forEach((d) => pick(d, v))" />
+							<Checkbox :model-value="zoneAll(z)" size="sm" :disabled="!z.rows.some(sendable)" :aria-label="`All in ${z.zone} that can go`" @update:model-value="(v) => z.rows.forEach((d) => pick(d, v))" />
 							<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ z.zone }} · {{ z.rows.length }}</h3>
 						</div>
 						<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -67,7 +67,10 @@
 											<Badge v-else theme="red" label="Needs a pharmacist's check" />
 										</template>
 										<Badge v-if="d.cold_chain" theme="blue" label="Cold chain" />
-										<Badge v-if="!d.address" theme="amber" label="No address" />
+										<template v-if="!d.address">
+											<Badge theme="amber" label="No address" />
+											<a :href="`/app/rx-delivery/${encodeURIComponent(d.name)}`" target="_blank" rel="noopener" class="text-xs font-medium text-ink-gray-6 underline-offset-2 hover:text-ink-gray-9 hover:underline">Add one in the desk to send it</a>
+										</template>
 									</div>
 								</div>
 							</li>
@@ -254,6 +257,9 @@ const courier = ref("");
 const m = (v) => money(v, b.value?.currency);
 const time = (s) => (s ? new Date(String(s).replace(" ", "T")).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : "");
 const sendable = (d) => !!d.address && (!d.controlled || !!d.checked_by);
+// a zone is "all picked" when every delivery in it that can go is (one without an address
+// or a controlled one not yet checked can't be put on a trip: rx_delivery refuses it)
+const zoneAll = (z) => z.rows.some(sendable) && z.rows.filter(sendable).every((d) => picked.value.has(d.name));
 
 const tabs = computed(() => [
 	{ k: "waiting", l: "Waiting", n: b.value?.waiting.length, tone: "bg-surface-amber-2 text-ink-amber-7" },
