@@ -294,6 +294,43 @@ def batches(item_code: str, warehouse: str) -> list[dict]:
 	return out
 
 
+# ---- logistic areas (rx_setup.logistic_areas) -----------------------------------------------------------
+def _la():
+	"""rx_setup.logistic_areas when the Logistic Area dimension exists."""
+	try:
+		from rx_setup import logistic_areas
+	except ImportError:
+		return None
+	return logistic_areas if logistic_areas.fields() else None
+
+
+def _holdings(item_code: str, warehouse: str, has_batch: bool) -> list[dict] | None:
+	"""Where the item's stock is in the warehouse, by area: [{area, label, type, batch_no, qty}]
+	(stock units), pickable areas in walking order; None: the warehouse has no areas."""
+	LA = _la()
+	if not LA or not LA.uses_areas(warehouse):
+		return None
+	order = {a.name: a for a in LA.areas(warehouse) if a.pickable and a.area_type not in LA.HOLDING}
+	if has_batch:
+		rows = [r for r in LA.batch_area_qty(warehouse, item_code) if r.area in order]
+	else:
+		rows = [frappe._dict(area=a, batch_no=None, qty=q) for (a, i), q in LA.area_qty(warehouse, item_code).items() if a in order and q > 0]
+	rows.sort(key=lambda r: (order[r.area].area_order or 0, order[r.area].area_name))
+	return [{"area": r.area, "label": order[r.area].area_name, "type": order[r.area].area_type, "batch_no": r.batch_no, "qty": flt(r.qty)} for r in rows]
+
+
+def _check_area(area: str | None, warehouse: str, label: str) -> str | None:
+	if not area:
+		return None
+	LA = _la()
+	a = LA and frappe.db.get_value(LA.AREA, area, ["warehouse", "pickable", "area_type", "area_name"], as_dict=True)
+	if not a or a.warehouse != warehouse:
+		frappe.throw(_("{0}: that area isn't in {1}.").format(label, warehouse))
+	if not a.pickable or a.area_type in LA.HOLDING:
+		frappe.throw(_("{0}: stock in {1} is on hold; move it to another area first.").format(label, a.area_name))
+	return area
+
+
 def _stock(item_code: str, warehouse: str) -> float:
 	return flt(frappe.db.get_value("Bin", {"item_code": item_code, "warehouse": warehouse}, "actual_qty"))
 
@@ -334,6 +371,8 @@ def request(name: str) -> dict:
 				"in_stock": _stock(i.item_code, src) / (flt(i.conversion_factor) or 1),
 				"has_batch_no": cint(f.get("has_batch_no")),
 				"batches": batches(i.item_code, src) if f.get("has_batch_no") else [],
+				# where it is in the warehouse, by area (None: no areas there)
+				"areas": _holdings(i.item_code, src, bool(f.get("has_batch_no"))),
 			}
 		)
 	src = mr.set_from_warehouse or (lines[0]["from_warehouse"] if lines else None)
@@ -342,9 +381,11 @@ def request(name: str) -> dict:
 	return {
 		"name": mr.name,
 		"from_branch": fb,
-		"from_label": _label(fb),
+		"from_label": _label(fb) or _wh_label(src),  # a store that belongs to no branch: by name
 		"to_branch": tb,
-		"to_label": _label(tb),
+		"to_label": _label(tb) or _wh_label(to),
+		"can_pick": bool(frappe.has_permission("Pick List", "create")),
+		"pick_list": frappe.db.get_value("Pick List", {"material_request": mr.name, "docstatus": 0}, "name"),
 		"needed_by": str(mr.schedule_date) if mr.schedule_date else None,
 		"asked_by": frappe.utils.get_fullname(mr.owner),
 		"lines": lines,
@@ -386,8 +427,9 @@ def _set_batch(row, batch_no: str | None, has_batch: bool, label: str):
 
 @frappe.whitelist(methods=["POST"])
 def send(name: str, lines, rider: int = 0) -> dict:
-	"""Send for a request: lines = [{mr_item, qty, batch_no}] (a request line can come twice,
-	in two batches). Submitted at once: the stock leaves now."""
+	"""Send for a request: lines = [{mr_item, qty, batch_no, area}] (a request line can come
+	twice, in two batches or areas). area: where in the warehouse it's taken from; empty:
+	rx_setup picks the area(s) holding it. Submitted at once: the stock leaves now."""
 	_check()
 	from erpnext.stock.doctype.material_request.material_request import make_stock_entry
 
@@ -412,6 +454,8 @@ def send(name: str, lines, rider: int = 0) -> dict:
 		row.update(qty=flt(l.qty), transfer_qty=flt(l.qty) * cf)
 		row = frappe._dict(row)
 		_set_batch(row, l.get("batch_no"), has_batch.get(row.item_code), row.get("item_name") or row.item_code)
+		if area := _check_area(l.get("area"), row.s_warehouse, row.get("item_name") or row.item_code):
+			row[_la().fields()[0]] = area
 		rows.append(row)
 	se.set("items", rows)
 	se.insert()
@@ -420,6 +464,53 @@ def send(name: str, lines, rider: int = 0) -> dict:
 	if cint(rider) and se.add_to_transit and _rider_ok():
 		out["delivery"] = _rider(se.name)
 	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def pick_list(name: str, lines) -> str:
+	"""A Pick List for the request with the lines as chosen here (batch, area, quantity), for
+	printing (Rx Pick List). The request's draft one is replaced, else a new one is made;
+	it stays a draft: sending is still done here."""
+	_check()
+	lines = _lines(lines)
+	mr = frappe.get_doc(MR, name)
+	mr.check_permission("read")
+	items = {i.name: i for i in mr.items}
+	has_batch = {r.name: cint(r.has_batch_no) for r in frappe.get_all("Item", {"name": ("in", [i.item_code for i in mr.items])}, ["name", "has_batch_no"])}
+	existing = frappe.db.get_value("Pick List", {"material_request": name, "docstatus": 0}, "name")
+	pl = frappe.get_doc("Pick List", existing) if existing else frappe.new_doc("Pick List")
+	if not existing:
+		pl.update({"company": mr.company, "purpose": "Material Transfer", "material_request": name, "pick_manually": 1})
+	pl.pick_manually = 1
+	pl.set("locations", [])
+	for l in lines:
+		i = items.get(l.mr_item)
+		if not i:
+			frappe.throw(_("A line isn't on {0}.").format(name))
+		src = i.from_warehouse or mr.set_from_warehouse
+		if has_batch.get(i.item_code) and not l.get("batch_no"):
+			frappe.throw(_("{0}: choose the batch.").format(i.item_name))
+		cf = flt(i.conversion_factor) or 1
+		pl.append(
+			"locations",
+			{
+				"item_code": i.item_code,
+				"item_name": i.item_name,
+				"warehouse": src,
+				"qty": flt(l.qty),
+				"uom": i.uom,
+				"stock_uom": i.stock_uom,
+				"conversion_factor": cf,
+				"stock_qty": flt(l.qty) * cf,
+				"batch_no": l.get("batch_no") if has_batch.get(i.item_code) else None,
+				"use_serial_batch_fields": 1,
+				"material_request": name,
+				"material_request_item": i.name,
+				"rx_area": _check_area(l.get("area"), src, i.item_name),
+			},
+		)
+	pl.save()
+	return pl.name
 
 
 # ---- pushing stock ------------------------------------------------------------------------------------
