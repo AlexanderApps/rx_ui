@@ -34,6 +34,22 @@
 				</div>
 			</div>
 
+			<!-- transfers sent over the dates, by how they ended up (frappe-ui/charts) -->
+			<div v-if="d.transfers.length" class="mb-4 h-72 rounded-6 border border-outline-gray-1 bg-surface-base p-3 sm:p-4">
+				<BarChart
+					title="Transfers sent"
+					:subtitle="trend.by === 'week' ? 'Each week, by how they ended up' : 'Each day, by how they ended up'"
+					:data="trend.rows"
+					x="period"
+					y="count"
+					split-by="status"
+					stacked
+					:x-axis="{ type: 'category' }"
+					:y-axis="{ integer: true }"
+					:series-config="SERIES"
+				/>
+			</div>
+
 			<PageTabs v-model="f.group_by" :tabs="GROUPS" label="Show" />
 			<div :class="{ 'opacity-60': loading }">
 				<!-- each transfer, opening into its lines -->
@@ -168,6 +184,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox } from "frappe-ui";
+import { BarChart } from "frappe-ui/charts";
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -189,6 +206,16 @@ const THEME = {
 	"In transit": "blue", "Part received": "orange", Received: "green", Problems: "red", Refused: "red",
 	Recalled: "gray", Declined: "red", Stopped: "gray", "Waiting for approval": "orange", "Not sent yet": "orange",
 };
+// each status keeps its badge's colour in the chart, in light and dark (the chart reads the variables)
+const SERIES = {
+	Received: { color: "var(--chart-categorical-3)" },
+	"In transit": { color: "var(--chart-categorical-1)" },
+	"Part received": { color: "var(--chart-categorical-7)" },
+	Problems: { color: "var(--chart-categorical-9)" },
+	Refused: { color: "var(--chart-categorical-10)" },
+	Recalled: { color: "var(--chart-categorical-2)" },
+};
+const ORDER = Object.keys(SERIES);
 const TONE = { Red: "text-ink-red-7", Orange: "text-ink-amber-7", Green: "text-ink-green-7" };
 
 const route = useRoute();
@@ -247,6 +274,32 @@ watch(
 	},
 	{ deep: true },
 );
+
+// the chart's rows: transfers per day (per week past two months), per status, empty periods kept
+const trend = computed(() => {
+	const from = new Date(`${f.from_date}T00:00:00`);
+	const to = new Date(`${f.to_date}T00:00:00`);
+	const days = Math.round((to - from) / 86400000) + 1;
+	const by = days > 62 ? "week" : "day";
+	const start = (x) => {
+		const t = new Date(x);
+		if (by === "week") t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); // Monday
+		return iso(t);
+	};
+	const label = (k) => new Date(`${k}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+	const keys = [];
+	for (let t = new Date(start(from) + "T00:00:00"); t <= to; t.setDate(t.getDate() + (by === "week" ? 7 : 1))) keys.push(iso(t));
+	const count = {};
+	const seen = new Set();
+	for (const t of d.value?.transfers || []) {
+		const k = start(new Date(`${t.posting_date}T00:00:00`));
+		count[`${k}|${t.status}`] = (count[`${k}|${t.status}`] || 0) + 1;
+		seen.add(t.status);
+	}
+	const statuses = ORDER.filter((x) => seen.has(x));
+	const rows = keys.flatMap((k) => statuses.map((st) => ({ period: label(k), status: st, count: count[`${k}|${st}`] || 0 })));
+	return { by, rows };
+});
 
 function toggle(k) {
 	const s = new Set(open.value);

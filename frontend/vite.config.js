@@ -19,5 +19,18 @@ export default defineConfig({
 		vue(),
 	],
 	resolve: { alias: { "@": path.resolve(__dirname, "src") } },
+	build: {
+		rollupOptions: {
+			output: {
+				// frappe-ui/charts draws with ECharts: ECharts and its zrender go in one chunk,
+				// loaded only by pages with a chart and cached across them, with its own size
+				// budget (scripts/budget.mjs). Only those two: naming frappe-ui's chart code too
+				// would pull frappe-ui's core in with it, and every page would load it.
+				manualChunks(id) {
+					if (/[\\/]node_modules[\\/](echarts|zrender)[\\/]/.test(id)) return "charts-echarts";
+				},
+			},
+		},
+	},
 	server: { port: 8080 },
 });

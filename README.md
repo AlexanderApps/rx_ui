@@ -45,6 +45,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Transfer requests' way through (rx_setup.transfer_requests): To approve — requests waiting for the sending branch's approver (when approval is on), Approve / Decline with a reason; Decline also on a request to send; My requests — the branch's own requests with where each stands (waiting, to send, part sent, declined and why, stopped, sent), Stop / Reopen; on a transfer on its way, Recall (the sender, before any is received) or Refuse and send back (the receiver, with a reason). The approval switch is in Settings → Transfers | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfer_requests`) |
 | Sending for a request from a warehouse with logistic areas: each batch line shows where it's taken from (Auto: the areas holding it, in walking order; or one chosen, held stock left out); **Pick list** saves the request's ERPNext Pick List with the lines as chosen (a draft, replaced each time) and opens its Rx Pick List print | `/rx/transfers/send/<request>` | `rx_ui.api.transfers.request`, `.send`, `.pick_list` (on `rx_setup.logistic_areas`) |
 | Transfer register (rx_setup's Transfer Register): totals (transfers, value sent, on their way, fill rate, received in full, days to send and in transit, problems, value damaged or lost), each transfer opening into its lines (asked, sent, received, damaged, lost, refused, on its way), or by route / item / receiving branch; filters in the address; values for managers only. From Transfers, and in the Stock and Manage workspaces | `/rx/transfer-register` | `rx_ui.api.transfer_report.get` (on `rx_setup.transfer_register`) |
+| Transfer register chart: transfers sent each day (each week past two months), stacked by how they ended up, with tooltips and a legend to hide a status; first use of frappe-ui/charts | `/rx/transfer-register` | (the register's data) |
 | Page tabs: frappe-ui's Tabs, underline variant, the active tab's line 2px (PageTabs) | Transfers, Deliveries, Purchase orders, Approvals, Stock advice | — |
 | Customers: balance, credit limit, recent sales, medication (Rx Care) | `/rx/customers` | `rx_ui.api.customers` |
 | Return to a customer's account (credit note; cash refunds stay at the till) | `/rx/return/<sale>` | `rx_ui.api.returns` |
@@ -132,8 +133,15 @@ The one rule: rx_ui stays instant. Heavy lists and reports stay in the desk; rx_
 summary and links there.
 
 - **Size**: `yarn build` checks the files after building (`frontend/scripts/budget.mjs`): the main
-  bundle ≤ 200 KB gzipped, styles ≤ 60 KB, any other chunk (a page) ≤ 30 KB. Over budget, the
-  build fails.
+  bundle ≤ 200 KB gzipped, styles ≤ 60 KB, any other chunk (a page) ≤ 30 KB, and ECharts ≤ 260 KB
+  (below). Over budget, the build fails.
+- **Charts**: interactive charts use frappe-ui's `frappe-ui/charts` (BarChart, LineChart, AreaChart,
+  DonutChart, NumberCard…), drawn with ECharts as SVG. ECharts is its own chunk (`charts-echarts`,
+  about 190 KB gzipped with the axis charts) that only pages with a chart load, once, then from the
+  browser's cache; the main bundle doesn't grow. Import the chart components a page uses by name
+  (`import { BarChart } from "frappe-ui/charts"`), never the whole module, so only those parts of
+  ECharts are built in. Give the chart a height (its card), colour series with the
+  `var(--chart-*)` tokens so they follow light and dark, and keep the numbers on the server.
 - **Server**: `bench --site <site> execute rx_ui.perf.run --kwargs "{'user': '<email>'}"` times
   each screen's call as that person (median of 5); any over 300 ms fails. Run it on a site with
   real-sized data before a release.
