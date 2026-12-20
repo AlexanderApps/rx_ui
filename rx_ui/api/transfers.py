@@ -125,9 +125,9 @@ def _requests(waiting: bool = False) -> list[dict]:
 			{
 				"name": r.name,
 				"from_branch": fb,
-				"from_label": _label(fb),
+				"from_label": _label(fb) or _wh_label(next(iter(src))),
 				"to_branch": tb,
-				"to_label": _label(tb),
+				"to_label": _label(tb) or _wh_label(to),
 				"needed_by": str(r.schedule_date) if r.schedule_date else None,
 				"overdue": bool(r.schedule_date and getdate(r.schedule_date) < getdate(nowdate())),
 				"lines": len(ls),
@@ -202,6 +202,10 @@ def _asked() -> list[dict]:
 	return sorted(out, key=lambda x: order.get(x["state"], 5))
 
 
+def _source_of(stock_entry: str) -> str | None:
+	return frappe.db.get_value("Stock Entry Detail", {"parent": stock_entry, "parenttype": SE}, "s_warehouse", order_by="idx asc")
+
+
 def _transit() -> tuple[list[dict], list[dict]]:
 	"""Transfers on their way: (arriving at my branches, sent from my branches), one per Stock Entry."""
 	from rx_setup.rx_setup.report.goods_in_transit.goods_in_transit import data
@@ -218,7 +222,8 @@ def _transit() -> tuple[list[dict], list[dict]]:
 				"days": r.days,
 				"overdue": bool(r.flag),
 				"from_branch": r.from_branch,
-				"from_label": _label(r.from_branch),
+				# a store that belongs to no branch (Main Stores): by its warehouse
+				"from_label": _label(r.from_branch) or _wh_label(_source_of(r.stock_entry)),
 				"to_branch": r.to_branch,
 				"to_label": _label(r.to_branch),
 				"delivery": r.delivery or None,
@@ -627,7 +632,7 @@ def arrival(name: str) -> dict:
 		"sent_on": str(se.posting_date),
 		"sent_by": frappe.utils.get_fullname(se.owner),
 		"from_branch": fb,
-		"from_label": _label(fb),
+		"from_label": _label(fb) or _wh_label(next((r.s_warehouse for r in se.items if r.s_warehouse), None)),
 		"to_branch": info["branch"],
 		"to_label": _label(info["branch"]),
 		"lines": info["lines"],
