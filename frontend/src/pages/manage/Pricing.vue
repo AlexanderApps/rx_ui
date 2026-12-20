@@ -56,7 +56,10 @@
 								<td class="px-2 py-2 text-end tabular-nums text-ink-gray-7" :title="r.cost_from || ''">{{ r.cost ? m(r.cost) : "—" }}</td>
 								<td class="px-2 py-2 text-end tabular-nums text-ink-gray-6" :title="r.markup_from || ''">×{{ r.markup }}</td>
 								<td class="px-2 py-2 text-end tabular-nums text-ink-gray-9">{{ r.current ? m(r.current) : "—" }}</td>
-								<td class="px-2 py-2 text-end tabular-nums" :class="r.changes ? 'font-medium text-ink-amber-7' : 'text-ink-gray-6'">{{ r.final ? m(r.final) : "—" }}</td>
+								<td class="px-2 py-2 text-end tabular-nums">
+									<div :class="r.changes && Math.abs(r.final - r.computed) < 0.005 ? 'font-medium text-ink-amber-7' : 'text-ink-gray-6'">{{ r.computed ? m(r.computed) : "—" }}</div>
+									<div v-if="r.computed && Math.abs(r.final - r.computed) >= 0.005" class="text-xs" :class="r.changes ? 'text-ink-amber-7' : 'text-ink-gray-5'">{{ r.changes ? `sets ${m(r.final)}` : r.status === "fixed" ? "kept fixed" : `keeps ${m(r.final)}` }}</div>
+								</td>
 								<td class="px-3 py-2 text-end tabular-nums" :class="r.margin !== null && r.margin < 15 ? 'text-ink-red-7' : 'text-ink-gray-6'">{{ r.margin !== null ? `${r.margin}%` : "—" }}</td>
 							</tr>
 						</tbody>
