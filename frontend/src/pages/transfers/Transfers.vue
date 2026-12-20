@@ -88,7 +88,10 @@
 				<span v-else-if="tab === 'to_send' && o.approval" class="text-ink-gray-5">Approved requests. New ones wait under To approve.</span>
 				<span v-else-if="tab === 'sent'" class="text-ink-gray-5">Open one to recall it before it's received.</span>
 				<span v-else />
-				<a href="/app/query-report/Goods in Transit" class="text-ink-gray-6 hover:text-ink-gray-9">Goods in Transit report in the desk →</a>
+				<span class="flex gap-4">
+					<RouterLink v-if="canRegister" to="/transfer-register" class="text-ink-gray-6 hover:text-ink-gray-9">Transfer register →</RouterLink>
+					<a href="/app/query-report/Goods in Transit" class="text-ink-gray-6 hover:text-ink-gray-9">Goods in Transit report in the desk →</a>
+				</span>
 			</div>
 		</template>
 	</div>
@@ -114,7 +117,7 @@ import PageTabs from "@/components/PageTabs.vue";
 import PageTop from "@/components/PageTop.vue";
 import ReasonDialog from "@/components/ReasonDialog.vue";
 import { api, errorText } from "@/api";
-import { refreshCounts } from "@/boot";
+import { bootNow, refreshCounts } from "@/boot";
 import { confirmAction } from "@/leave";
 import { date } from "@/format";
 
@@ -153,6 +156,7 @@ const empty = {
 	asked: "Your branch hasn't asked for stock lately.",
 };
 const rows = computed(() => o.value?.[tab.value] || []);
+const canRegister = (bootNow()?.actions || []).some((a) => a.key === "transfer-register");
 const link = (r) => (tab.value === "to_send" ? `/transfers/send/${encodeURIComponent(r.name)}` : `/transfers/arrive/${encodeURIComponent(r.name)}`);
 
 async function load() {

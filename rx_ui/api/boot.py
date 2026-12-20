@@ -335,6 +335,14 @@ ACTIONS = [
 		"tone": "orange",
 	},
 	{
+		"key": "transfer-register",
+		"label": "Transfer register",
+		"description": "Every transfer from the request to what arrived: fill rate, days, damage and loss",
+		"icon": "chart-column",
+		"section": "Stock",
+		"check": "rx_ui.api.transfer_report.can_use",
+	},
+	{
 		"key": "lookup",
 		"label": "Item lookup",
 		"description": "Scan or search: price, stock by batch, where it is",

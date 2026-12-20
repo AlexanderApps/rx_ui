@@ -14,6 +14,7 @@ const routes = [
 	{ path: "/transfers", name: "transfers", component: () => import("./pages/transfers/Transfers.vue"), meta: { action: "transfers" } },
 	{ path: "/transfers/send/:name", name: "transfer-send", component: () => import("./pages/transfers/SendRequest.vue"), meta: { action: "transfers" } },
 	{ path: "/transfers/arrive/:name", name: "transfer-arrive", component: () => import("./pages/transfers/Arrive.vue"), meta: { action: "transfers" } },
+	{ path: "/transfer-register", name: "transfer-register", component: () => import("./pages/transfers/Register.vue"), meta: { action: "transfer-register" } },
 	{ path: "/transfers/push", name: "transfer-push", component: () => import("./pages/transfers/Push.vue"), meta: { action: "transfers" } },
 	{ path: "/items", name: "items", component: () => import("./pages/items/Items.vue"), meta: { action: "lookup" } },
 	{ path: "/lookup", name: "lookup", component: () => import("./pages/stock/Lookup.vue"), meta: { action: "lookup", tab: true } },
