@@ -140,6 +140,10 @@ def _requests(waiting: bool = False) -> list[dict]:
 	return out
 
 
+def _wh_label(warehouse: str | None) -> str:
+	return (frappe.db.get_value("Warehouse", warehouse, "warehouse_name") or warehouse) if warehouse else ""
+
+
 ASKED_DAYS = 30  # finished requests stay listed this long
 
 
@@ -169,18 +173,20 @@ def _asked() -> list[dict]:
 		ls = [l for l in lines if l.parent == r.name]
 		to = r.set_warehouse or next((l.warehouse for l in ls if l.warehouse), None)
 		src = r.set_from_warehouse or next((l.from_warehouse for l in ls if l.from_warehouse), None)
-		if mine is not None and to not in mine:
-			continue
 		fb, tb = T.branch_of(src), T.branch_of(to)
-		if not fb or not tb or fb == tb:
+		# my branches' requests, and any I raised myself
+		if mine is not None and to not in mine and r.owner != frappe.session.user:
+			continue
+		# between two places: the source may be a store that belongs to no branch (Main Stores)
+		if not src or (fb and fb == tb):
 			continue
 		st = TR.state(r)
 		out.append(
 			{
 				"name": r.name,
 				"from_branch": fb,
-				"from_label": _label(fb),
-				"to_label": _label(tb),
+				"from_label": _label(fb) or _wh_label(src),
+				"to_label": _label(tb) or _wh_label(to),
 				"needed_by": str(r.schedule_date) if r.schedule_date else None,
 				"lines": len(ls),
 				"asked_by": frappe.utils.get_fullname(r.owner),

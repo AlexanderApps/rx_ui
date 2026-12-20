@@ -4,6 +4,7 @@ bench --site <test-site> run-tests --module rx_ui.tests.test_transfer_requests
 """
 
 import unittest
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, nowdate
@@ -81,3 +82,33 @@ class TestRequests(unittest.TestCase):
 
 		note = REGISTRY["material_request"].note(frappe.get_doc("Material Request", self.name))
 		self.assertEqual(note["tone"], "amber")
+
+
+class TestFromAStoreWithoutABranch(TestRequests):
+	"""A request to a store that belongs to no branch (the company's Main Stores)."""
+
+	def _no_branch(self):
+		from rx_setup import transfer_requests as TR
+		from rx_setup import transfers as T
+
+		real = T.branch_of
+		fake = lambda w: None if w == FROM else real(w)  # noqa: E731
+		return patch.object(T, "branch_of", side_effect=fake), patch.object(TR, "branch_of", side_effect=fake)
+
+	def test_listed_and_stopped_by_the_asker(self):
+		from rx_setup import transfer_requests as TR
+
+		a, b = self._no_branch()
+		with a, b:
+			frappe.set_user(ASKER)
+			r = {x["name"]: x for x in UT.overview()["asked"]}.get(self.name)
+			self.assertIsNotNone(r)
+			self.assertTrue(r["from_label"])
+			self.assertTrue(r["can_stop"])
+			self.assertEqual(TR.stop(self.name), "Stopped")
+			self.assertNotEqual(TR.reopen(self.name), "Stopped")
+
+	# the tests above are about requests between branches
+	test_waits_for_the_sending_branchs_manager = None
+	test_approved_then_to_send_declined_then_listed_with_why = None
+	test_waiting_note_on_the_request = None
