@@ -11,6 +11,14 @@ from frappe import _
 
 ACTIONS = [
 	{
+		"key": "dashboard",
+		"label": "Overview",
+		"description": "The business at a glance: sales, margin, payments, stock, what's owed",
+		"icon": "layout-dashboard",
+		"section": "Reports",
+		"check": "rx_ui.api.dashboard.can_use",
+	},
+	{
 		"key": "sales",
 		"label": "Today's sales",
 		"description": "Takings, tills, top items and returns for the day",

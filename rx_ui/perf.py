@@ -49,6 +49,7 @@ CALLS = [
 	("Alternatives", "rx_ui.api.stock.alternatives", {"item_code": "QA-PARA"}),
 	("Update check", "rx_ui.api.boot.version", {}),
 	("Transfer register", "rx_ui.api.transfer_report.get", {"first": 1}),
+	("Overview (cached)", "rx_ui.api.dashboard.get", {"period": "30days"}),
 	("Transfer register by route", "rx_ui.api.transfer_report.get", {"filters": {"group_by": "route"}}),
 	("Customer requests", "rx_ui.api.customer_requests.overview", {}),
 	("Requests badge", "rx_ui.api.customer_requests.badge", {}),

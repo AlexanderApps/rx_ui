@@ -153,6 +153,7 @@ OWN = {"/approvals", "/refills"}  # screens whose waiting work _ours() already l
 # owns the tile, or rx_ui doesn't replace it): tile key -> (action, route). Besides these,
 # every tile an action names in its `home` (boot.ACTIONS) opens that action.
 TILE_ROUTES = {
+	"dashboard": ("dashboard", "/dashboard"),
 	"items": ("lookup", "/items"),
 	"prices": ("pricing", "/pricing"),
 	"transfer_stock": ("transfers", "/transfers/push"),

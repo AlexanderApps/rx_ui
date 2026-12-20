@@ -6,6 +6,7 @@ export const ICONS = {
 	receipt: "lucide-receipt",
 	wallet: "lucide-wallet",
 	house: "lucide-house",
+	"layout-dashboard": "lucide-layout-dashboard",
 	"arrow-left-right": "lucide-arrow-left-right",
 	"scan-search": "lucide-scan-search",
 	"clipboard-check": "lucide-clipboard-check",
