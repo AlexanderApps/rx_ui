@@ -69,3 +69,15 @@ class TestRequests(unittest.TestCase):
 		frappe.set_user(ASKER)
 		r = {x["name"]: x for x in UT.overview()["asked"]}[self.name]
 		self.assertEqual((r["state"], r["reason"], r["can_reopen"]), ("Declined", "Short ourselves", False))
+		# the request's own page (Request stock) says so too
+		from rx_ui.forms import REGISTRY
+
+		note = REGISTRY["material_request"].note(frappe.get_doc("Material Request", self.name))
+		self.assertEqual(note["tone"], "red")
+		self.assertIn("Short ourselves", note["text"])
+
+	def test_waiting_note_on_the_request(self):
+		from rx_ui.forms import REGISTRY
+
+		note = REGISTRY["material_request"].note(frappe.get_doc("Material Request", self.name))
+		self.assertEqual(note["tone"], "amber")

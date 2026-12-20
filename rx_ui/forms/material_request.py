@@ -72,6 +72,27 @@ class MaterialRequest(Definition):
 			)
 		return out
 
+	def note(self, doc):
+		"""A transfer request between branches: waiting for the sending branch, or declined and why
+		(rx_setup.transfer_requests)."""
+		if doc.docstatus != 1:
+			return None
+		try:
+			from rx_setup import transfer_requests as TR
+		except ImportError:
+			return None
+		if not doc.meta.has_field(TR.STATE) or not TR.is_between_branches(doc):
+			return None
+		frm = TR.sides(doc)[0]
+		who = frappe.utils.get_fullname(doc.rx_transfer_by) if doc.get("rx_transfer_by") else None
+		st = TR.state(doc)
+		if st == TR.DECLINED:
+			by = f"{frm} ({who})" if who else frm
+			return {"tone": "red", "text": _("Declined by {0}: {1}").format(by, doc.get("rx_transfer_reason") or "")}
+		if st == TR.WAITING:
+			return {"tone": "amber", "text": _("Waiting for {0}'s manager to approve it. Nothing is sent until then.").format(frm)}
+		return None
+
 	def complete(self, doc, values, lines):
 		doc.company = frappe.db.get_value("Warehouse", doc.set_warehouse, "company") if doc.set_warehouse else doc.company
 		mine = {w["name"] for w in scope.my_warehouses()}

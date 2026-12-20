@@ -44,7 +44,7 @@
 			<!-- my branches' own requests -->
 			<ul v-else-if="tab === 'asked'" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name" class="flex flex-wrap items-center gap-3 px-4 py-3">
-					<RouterLink :to="`/doc/material-request/${encodeURIComponent(r.name)}`" class="flex min-w-0 flex-1 items-center gap-3">
+					<RouterLink :to="`/f/material_request/${encodeURIComponent(r.name)}`" class="flex min-w-0 flex-1 items-center gap-3">
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2"><span class="lucide-clipboard-list size-4 text-ink-gray-7" /></div>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium text-ink-gray-9">From {{ r.from_label }} <span class="font-normal text-ink-gray-5">for {{ r.to_label }}</span></div>

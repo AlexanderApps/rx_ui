@@ -172,6 +172,7 @@ def _view(d, doc) -> dict:
 		"lines": d.lines_of(doc),
 		"totals": d.totals(doc),
 		"complex": why,
+		"note": d.note(doc),
 		"can_edit": can_write and not why,
 		"can_submit": doc.docstatus == 0 and d.can_submit(doc) and not why,
 		"state": doc.get("workflow_state") if doc.meta.has_field("workflow_state") else None,

@@ -13,7 +13,7 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :model-value="tab" class="mb-4" @update:model-value="go">
+		<Tabs :key="String(!o || o.can_edit)" :model-value="tab" class="mb-4" @update:model-value="go">
 			<TabList class="overflow-x-auto [scrollbar-width:none]">
 				<TabTrigger value="generics" label="Generics" icon-left="lucide-pill">
 					<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.all }}</span></template>

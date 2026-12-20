@@ -222,6 +222,10 @@ class Definition:
 			out.append(line)
 		return out
 
+	def note(self, doc) -> dict | None:
+		"""Something to know about the document, shown above it: {text, tone: amber|red}."""
+		return None
+
 	def complex(self, doc) -> str | None:
 		"""Why this screen can't edit the document faithfully, or None."""
 		if doc.meta.has_field("currency") and doc.meta.has_field("company") and doc.get("currency"):

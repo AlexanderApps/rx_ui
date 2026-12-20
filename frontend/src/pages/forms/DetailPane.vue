@@ -24,6 +24,14 @@
 		<ErrorNote v-if="f.s.error" :text="f.s.error" class="mb-3" />
 		<a v-if="f.s.deskFallback" :href="f.s.deskFallback" class="mb-3 block text-sm text-ink-gray-6 underline">Open an empty form in the desk</a>
 
+		<div
+			v-if="view?.note"
+			class="mb-3 flex gap-2 rounded-6 border px-3 py-2.5 text-sm"
+			:class="view.note.tone === 'red' ? 'border-outline-red-2 bg-surface-red-1 text-ink-red-7' : 'border-outline-amber-2 bg-surface-amber-1 text-ink-amber-7'"
+		>
+			<span :class="view.note.tone === 'red' ? 'lucide-circle-x' : 'lucide-clock'" class="mt-0.5 size-4 shrink-0" />
+			<span>{{ view.note.text }}</span>
+		</div>
 		<div v-if="view?.complex" class="mb-3 flex gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
 			<span class="lucide-info mt-0.5 size-4 shrink-0" />
 			<span>This one can't be changed here: {{ view.complex }} <a :href="view.desk_url" class="font-medium underline">Open it in the desk</a>.</span>

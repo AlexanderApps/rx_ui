@@ -13,7 +13,7 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :model-value="tab" class="mb-4" @update:model-value="go">
+		<Tabs :key="tabs.map((t) => t.k).join()" :model-value="tab" class="mb-4" @update:model-value="go">
 			<TabList class="overflow-x-auto [scrollbar-width:none]">
 				<TabTrigger v-for="t in tabs" :key="t.k" :value="t.k" :label="t.l" :icon-left="t.icon" />
 			</TabList>
