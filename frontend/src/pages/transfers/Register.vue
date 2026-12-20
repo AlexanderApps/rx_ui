@@ -35,7 +35,7 @@
 			</div>
 
 			<!-- transfers sent over the dates, by how they ended up (frappe-ui/charts) -->
-			<div v-if="d.transfers.length" class="mb-4 h-72 rounded-6 border border-outline-gray-1 bg-surface-base p-3 sm:p-4">
+			<div v-if="d.transfers.length" class="rx-chart mb-4 h-72 rounded-6 border border-outline-gray-1 bg-surface-base p-3 sm:p-4">
 				<BarChart
 					title="Transfers sent"
 					:subtitle="trend.by === 'week' ? 'Each week, by how they ended up' : 'Each day, by how they ended up'"

@@ -143,8 +143,8 @@ summary and links there.
   (`import { BarChart } from "frappe-ui/charts"`), never the whole module, so only those parts of
   ECharts are built in. Give the chart a height (its card), colour series with the
   `var(--chart-*)` tokens so they follow the theme, and keep the numbers on the server.
-  The ramps are frappe-ui's deeper dark-theme shades (navy → steel → pale blue) in both themes
-  (`index.css`); the default `sequential` palette gives single series and donuts the navy.
+  In dark, a chart's card is #242424 (`.rx-chart` on the card, `index.css`), as in frappe-ui's
+  own dark samples.
 - **Server**: `bench --site <site> execute rx_ui.perf.run --kwargs "{'user': '<email>'}"` times
   each screen's call as that person (median of 5); any over 300 ms fails. Run it on a site with
   real-sized data before a release.

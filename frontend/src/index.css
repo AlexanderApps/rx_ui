@@ -216,27 +216,9 @@ textarea::placeholder {
 	height: 2px;
 }
 
-/* Charts: the deeper "dark" shades in both themes — frappe-ui/charts' dark-theme ramps
-   (navy → steel → pale blue) used for light too, so a chart looks the same either way.
-   :root:root outranks frappe-ui's own :root ramps whatever the load order. */
-:root:root {
-	--chart-categorical-1: #137ab9;
-	--chart-categorical-2: #7bbbef;
-	--chart-categorical-3: #189557;
-	--chart-categorical-4: #7aca98;
-	--chart-categorical-5: #6d32b1;
-	--chart-categorical-6: #b294e7;
-	--chart-categorical-7: #bf8319;
-	--chart-categorical-8: #ebc085;
-	--chart-categorical-9: #ba4250;
-	--chart-categorical-10: #f2979b;
-	--chart-sequential-1: #074677;
-	--chart-sequential-2: #1b699c;
-	--chart-sequential-3: #3e8ab2;
-	--chart-sequential-4: #5a97b7;
-	--chart-sequential-5: #74a3bd;
-	--chart-sequential-6: #7da7be;
-	--chart-sequential-7: #93b2c2;
-	--chart-sequential-8: #b4c2cb;
-	--chart-sequential-9: #c1c9cd;
+/* Charts: in dark, chart cards sit on #242424 (as frappe-ui/charts' own dark samples), a step
+   up from the page; the heatmap's gaps read this off the card, so they follow */
+[data-theme="dark"] .rx-chart,
+[data-theme="dark"] [data-slot="chart-card"] {
+	background-color: #242424;
 }

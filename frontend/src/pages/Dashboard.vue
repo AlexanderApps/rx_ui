@@ -70,7 +70,6 @@
 						<!-- shares of a whole: payments, item groups -->
 						<div v-else-if="DONUT.has(w.key) && w.kind === 'bars'" :class="[CARD, 'h-80']">
 							<DonutChart
-								palette="sequential"
 								:title="w.label"
 								:subtitle="periodLabel"
 								:data="w.data.rows"
@@ -147,7 +146,7 @@
 							x="hour"
 							y="day"
 							value="sales"
-							:palette="HEAT"
+							palette="sequential"
 						/>
 					</div>
 				</div>
@@ -162,8 +161,6 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Button } from "frappe-ui";
 import { BarChart, DonutChart, HeatmapChart, LineChart, NumberCard } from "frappe-ui/charts";
 
-// busy hours (low → high): near-white rising to navy, so a quiet hour reads as empty
-const HEAT = ["#e3e9ed", "#b4c2cb", "#74a3bd", "#3e8ab2", "#1b699c", "#074677"];
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
@@ -172,7 +169,7 @@ import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";
 import { money } from "@/format";
 
-const CARD = "flex min-w-0 flex-col rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3";
+const CARD = "rx-chart flex min-w-0 flex-col rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3";
 const TONE = { red: "text-ink-red-7", orange: "text-ink-amber-7", green: "text-ink-green-7" };
 const DONUT = new Set(["payments", "sales_mix"]);
 // cards that open one of rx_ui's own screens (else the desk target rx_setup gives)
