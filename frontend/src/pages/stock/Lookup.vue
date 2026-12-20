@@ -2,7 +2,14 @@
      expiry, its shelf, and which branches have it (to ask them). The phones' Scan tab. -->
 <template>
 	<!-- on the phone it's the Scan tab: a back only when another page opened an item here -->
-	<PageTop title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="openedFrom ? '/' : undefined" />
+	<PageTop title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="openedFrom ? '/' : undefined">
+		<template #actions>
+			<RouterLink to="/items"><Button variant="ghost" size="sm" icon-left="lucide-list">All items</Button></RouterLink>
+		</template>
+		<template #mobile>
+			<RouterLink to="/items"><Button variant="ghost" size="md" icon="lucide-list" label="All items" /></RouterLink>
+		</template>
+	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScanBox ref="scanBox" autofocus @scan="scan" @search="search" />
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
@@ -42,7 +49,10 @@
 							</div>
 							<div v-if="!it.prices.length" class="text-sm text-ink-gray-5">No selling price set for your tills.</div>
 						</div>
-						<Button v-if="it.can_price" variant="subtle" size="sm" icon-left="lucide-tag" class="mt-3" @click="priceOpen = true">{{ it.prices.length ? "Change price" : "Set a price" }}</Button>
+						<div class="mt-3 flex flex-wrap gap-2">
+							<Button v-if="it.can_price" variant="subtle" size="sm" icon-left="lucide-tag" @click="priceOpen = true">{{ it.prices.length ? "Change price" : "Set a price" }}</Button>
+							<Button v-if="it.alternatives" variant="subtle" size="sm" icon-left="lucide-replace" @click="altOpen = true">Alternatives</Button>
+						</div>
 					</section>
 				</div>
 				<div class="min-w-0 @3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1">
@@ -99,6 +109,7 @@
 			</div>
 		</template>
 	</div>
+	<AlternativesDialog v-if="it?.alternatives" v-model:open="altOpen" :item-code="it.item_code" :item-name="it.item_name" @open="(c) => ((altOpen = false), open(c))" />
 	<PriceDialog v-if="it" v-model:open="priceOpen" :item-code="it.item_code" @saved="open(it.item_code)" />
 	<ShelfDialog v-if="it && shelfAt" v-model:open="shelfOpen" :item-code="it.item_code" :warehouse="shelfAt.warehouse" :label="shelfAt.label" @saved="open(it.item_code)" />
 </template>
@@ -107,6 +118,7 @@
 import { ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Badge, Button } from "frappe-ui";
+import AlternativesDialog from "@/components/AlternativesDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import PriceDialog from "@/components/PriceDialog.vue";
@@ -118,6 +130,7 @@ import { isMobile } from "@/screen";
 
 const it = ref(null);
 const priceOpen = ref(false);
+const altOpen = ref(false);
 const shelfOpen = ref(false);
 const shelfAt = ref(null);
 function openShelf(w) {

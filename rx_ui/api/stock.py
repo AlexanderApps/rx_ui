@@ -222,8 +222,99 @@ def card(item_code: str, batch_no: str | None = None) -> dict:
 		"warehouses": whs,
 		"other_branches": _branches_holding(item_code, mine),
 		"can_request": bool(frappe.has_permission("Material Request", "create")),
+		"alternatives": bool(_has("rx_setup") and frappe.db.exists("DocType", "Rx Item Alternative")),
 		**_item_rights(it.name, {w["warehouse"] for w in whs}),
 		"desk_url": f"/app/item/{frappe.utils.quote(it.name)}",
+	}
+
+
+# ---- the item list ---------------------------------------------------------------------------------
+@frappe.whitelist()
+def items_list(txt: str | None = None, item_group: str | None = None, show: str | None = None, start: int = 0) -> dict:
+	"""Every item, a page at a time: name, code, group, generic, stock in the person's
+	warehouses, the first till price. show: in_stock / out / disabled (else enabled ones)."""
+	_need(can_lookup(), _("item lookup"))
+	f = {"has_variants": 0, "disabled": 1 if show == "disabled" else 0}
+	if item_group:
+		lft, rgt = frappe.db.get_value("Item Group", item_group, ["lft", "rgt"]) or (None, None)
+		if lft:
+			f["item_group"] = ("in", frappe.get_all("Item Group", {"lft": (">=", lft), "rgt": ("<=", rgt)}, pluck="name"))
+	or_filters = None
+	if txt and txt.strip():
+		t = f"%{txt.strip()}%"
+		or_filters = [["name", "like", t], ["item_name", "like", t]]
+		if frappe.get_meta("Item").has_field("rx_generic_name"):
+			or_filters.append(["rx_generic_name", "like", t])
+	whs = [w["name"] for w in scope.my_warehouses()]
+	fields = ["name", "item_name", "item_group", "stock_uom", "is_stock_item", "disabled"] + (["rx_generic_name"] if frappe.get_meta("Item").has_field("rx_generic_name") else [])
+	page = 50
+	if show in ("in_stock", "out") and whs:
+		held = frappe.db.sql("select item_code from `tabBin` where warehouse in %s group by item_code having sum(actual_qty) > 0", (tuple(whs),), pluck=True)
+		f["name"] = ("in" if show == "in_stock" else "not in", held or [""])
+		if show == "out":
+			f["is_stock_item"] = 1
+	rows = frappe.get_list("Item", filters=f, or_filters=or_filters, fields=fields, order_by="item_name asc", start=cint(start), limit_page_length=page + 1)
+	more = len(rows) > page
+	rows = rows[:page]
+	codes = [r.name for r in rows]
+	qty = dict(frappe.db.sql("select item_code, sum(actual_qty) from `tabBin` where item_code in %s and warehouse in %s group by item_code", (tuple(codes), tuple(whs)))) if codes and whs else {}
+	plists = _price_lists()
+	prices = {}
+	if codes and plists:
+		for p in frappe.get_all("Item Price", {"item_code": ("in", codes), "price_list": plists[0], "selling": 1}, ["item_code", "price_list_rate", "uom", "customer", "batch_no"]):
+			if not p.customer and not p.batch_no and p.item_code not in prices:
+				prices[p.item_code] = flt(p.price_list_rate)
+	out = [
+		{
+			"item_code": r.name,
+			"item_name": r.item_name,
+			"item_group": r.item_group,
+			"generic": r.get("rx_generic_name"),
+			"uom": r.stock_uom,
+			"stock": flt(qty.get(r.name)) if cint(r.is_stock_item) else None,
+			"price": prices.get(r.name),
+			"disabled": cint(r.disabled),
+		}
+		for r in rows
+	]
+	return {
+		"rows": out,
+		"more": more,
+		"price_list": plists[0] if plists else None,
+		"currency": frappe.db.get_value("Price List", plists[0], "currency") if plists else None,
+		"groups": frappe.get_all("Item Group", pluck="name", order_by="lft") if not cint(start) else None,
+	}
+
+
+# ---- alternatives: rx_setup's engine, for the item card ---------------------------------------------
+@frappe.whitelist()
+def alternatives(item_code: str, warehouse: str | None = None, qty: float = 0) -> dict:
+	"""What can be given instead, here and now (rx_setup.alternatives.for_item): the person's
+	warehouse (or another of theirs), their till's prices."""
+	_need(can_lookup(), _("item lookup"))
+	if not _has("rx_setup"):
+		frappe.throw(_("Alternatives come with Rx Setup."))
+	mine = scope.my_warehouses()
+	names = [w["name"] for w in mine]
+	if warehouse and warehouse not in names:
+		frappe.throw(_("That warehouse isn't one of yours."), frappe.PermissionError)
+	warehouse = warehouse or scope.default_warehouse(names)
+	from rx_setup.alternatives import for_item
+
+	plists = _price_lists()
+	r = for_item(item_code, warehouse, flt(qty), "desk", plists[0] if plists else None)
+	whs = {w["name"]: w["label"] for w in mine}
+	for row in r["rows"]:
+		for e in row.get("elsewhere") or []:
+			e["label"] = e.get("branch") or e.get("warehouse")
+	listed = set(frappe.get_all("Rx Item Alternative", {"parenttype": "Item", "parent": item_code}, pluck="item")) if frappe.db.exists("DocType", "Rx Item Alternative") else set()
+	for row in r["rows"]:
+		row["listed"] = row["item_code"] in listed
+	return {
+		**r,
+		"warehouses": [{"value": k, "label": v} for k, v in whs.items()],
+		"currency": frappe.db.get_value("Price List", plists[0], "currency") if plists else None,
+		"can_pin": bool(frappe.has_permission("Item", "write", item_code)),
 	}
 
 

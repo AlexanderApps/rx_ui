@@ -483,6 +483,34 @@ def _hidden_forms(user: str) -> list[str]:
 	return out
 
 
+def build_id() -> str:
+	"""What the open page was built from: the built page (rx.html changes with every build)
+	and the installed apps' versions (an update without a new build). Cheap: file times and
+	module attributes, no database."""
+	import hashlib
+	import os
+
+	page = os.path.join(frappe.get_app_path("rx_ui"), "www", "rx.html")
+	try:
+		st = os.stat(page)
+		built = f"{st.st_mtime_ns}:{st.st_size}"
+	except OSError:
+		built = "-"
+	versions = []
+	for app in frappe.get_installed_apps():
+		try:
+			versions.append(f"{app}={frappe.get_attr(app + '.__version__')}")
+		except Exception:  # noqa: BLE001 -- an app without a version
+			versions.append(app)
+	return hashlib.sha1(f"{built}|{'|'.join(versions)}".encode()).hexdigest()[:12]
+
+
+@frappe.whitelist()
+def version() -> dict:
+	"""For the open page to notice an update (a new build, a migrate) and offer to refresh."""
+	return {"build": build_id()}
+
+
 def boot() -> dict:
 	"""For www/rx.py: the signed-in person and the screens they may use."""
 	from rx_ui import workspaces as ws
@@ -494,6 +522,7 @@ def boot() -> dict:
 	spaces = ws.available(acts)
 	return {
 		"user": user,
+		"build": build_id(),
 		"full_name": frappe.utils.get_fullname(user),
 		"user_image": frappe.db.get_value("User", user, "user_image"),
 		"company": frappe.defaults.get_user_default("Company")
