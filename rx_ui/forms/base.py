@@ -178,6 +178,7 @@ class Definition:
 				"empty_text": _(self.lines.empty_text),
 			},
 			"list_fields": [{"fieldname": f, "label": _(l), "type": t} for f, l, t in self.list_fields],
+			"list_tabs": list(self.list_tabs()),
 			"submit_label": _(self.submit_label),
 			"new_label": _(self.new_label),
 			"can_submit": self.can_submit_new(),
@@ -225,6 +226,14 @@ class Definition:
 	def note(self, doc) -> dict | None:
 		"""Something to know about the document, shown above it: {text, tone: amber|red}."""
 		return None
+
+	def steps(self, doc) -> dict | None:
+		"""What comes after the document (a Sales Order: deliver, invoice…), or None."""
+		return None
+
+	def list_tabs(self) -> dict[str, list]:
+		"""Extra list tabs: label -> filters (e.g. a Sales Order's "To deliver")."""
+		return {}
 
 	def complex(self, doc) -> str | None:
 		"""Why this screen can't edit the document faithfully, or None."""

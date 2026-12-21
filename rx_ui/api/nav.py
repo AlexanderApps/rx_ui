@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import json
 
+from urllib.parse import quote
+
 import frappe
 from frappe import _
 
@@ -132,6 +134,18 @@ def _ours(user: str) -> list[dict]:
 		n = count(user)
 		if n:
 			out.append({"key": "approvals", "label": _("Orders to approve"), "count": n, "to": "/approvals", "icon": "badge-check", "tone": "orange"})
+	from rx_ui.forms import REGISTRY
+
+	so = REGISTRY.get("sales_order")
+	if so and so.can_use(user):  # orders waiting on their next step (rx_setup.sell_steps)
+		from rx_ui.api.sell_steps import counts as order_counts
+
+		c = order_counts()
+		tabs = list(so.list_tabs())
+		if c.get("deliver") and len(tabs) > 1:
+			out.append({"key": "orders_deliver", "label": _("Orders to deliver"), "count": c["deliver"], "to": f"/f/sales_order?status={quote(tabs[0])}", "icon": "truck", "tone": "orange"})
+		if c.get("bill"):
+			out.append({"key": "orders_bill", "label": _("Orders to invoice"), "count": c["bill"], "to": f"/f/sales_order?status={quote(tabs[-1])}", "icon": "receipt", "tone": "orange"})
 	if "count" in ok:
 		from rx_ui.api.stock import open_counts
 
@@ -272,6 +286,7 @@ DOC_ROUTES = {
 	"Customer": "/customers/{}",
 	"Supplier": "/suppliers/{}",
 	"Sales Invoice": "/doc/sales-invoice/{}",
+	"Delivery Note": "/doc/delivery-note/{}",
 	"Purchase Receipt": "/doc/purchase-receipt/{}",
 	"Payment Entry": "/doc/payment-entry/{}",
 	"Stock Entry": "/doc/stock-entry/{}",

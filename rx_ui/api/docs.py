@@ -1,5 +1,5 @@
 """Read-only views (/rx/doc/<doctype>/<name>): a sale, a credit note, a supplier invoice, a
-delivery received, a payment, a stock movement, as the person needs to see it: who, when,
+delivery received, goods delivered to a customer, a payment, a stock movement, as the person needs to see it: who, when,
 the lines (item, batch, quantity, price), the totals and what's paid or owed, and the
 documents it's linked to (each opening here too). Print, PDF and "Open in the desk" for the
 rest. Nothing is changed here.
@@ -19,6 +19,7 @@ SLUGS = {
 	"purchase-receipt": "Purchase Receipt",
 	"payment-entry": "Payment Entry",
 	"stock-entry": "Stock Entry",
+	"delivery-note": "Delivery Note",
 }
 DOCTYPES = {v: k for k, v in SLUGS.items()}
 
@@ -87,6 +88,8 @@ def _sales_invoice(doc) -> dict:
 		links.append({"role": _("Returned in"), **link("Sales Invoice", r)})
 	orders = sorted({r.sales_order for r in doc.items if r.get("sales_order")})
 	links += [{"role": _("Order"), **link("Sales Order", o)} for o in orders]
+	notes = sorted({r.delivery_note for r in doc.items if r.get("delivery_note")})
+	links += [{"role": _("Delivered in"), **link("Delivery Note", n)} for n in notes]
 	return {
 		"party": {"label": doc.customer_name, "to": f"/customers/{frappe.utils.quote(doc.customer)}"} if doc.customer else None,
 		"party_role": _("Customer"),
@@ -155,6 +158,40 @@ def _purchase(doc) -> dict:
 		"links": links,
 	}
 	return out
+
+
+def _delivery_note(doc) -> dict:
+	"""Goods delivered to a customer (stock out); invoiced from it, or on its order."""
+	links = [{"role": _("Order"), **link("Sales Order", o)} for o in sorted({r.against_sales_order for r in doc.items if r.get("against_sales_order")})]
+	sis = frappe.get_all("Sales Invoice Item", {"delivery_note": doc.name, "docstatus": 1}, pluck="parent", distinct=True)
+	links += [{"role": _("Invoice"), **link("Sales Invoice", x)} for x in sorted(set(sis))]
+	if doc.get("is_return") and doc.get("return_against"):
+		links.append({"role": _("Return of"), **link("Delivery Note", doc.return_against)})
+	return {
+		"party": {"label": doc.customer_name, "to": f"/customers/{frappe.utils.quote(doc.customer)}"} if doc.customer else None,
+		"party_role": _("Customer"),
+		"date": str(doc.posting_date),
+		"time": str(doc.posting_time or "")[:5],
+		"title": _("Goods returned") if doc.is_return else _("Goods delivered"),
+		"lines": _items(doc),
+		"totals": [
+			{"label": _("Net"), "amount": flt(doc.net_total)},
+			*[{"label": t["label"], "amount": t["amount"]} for t in _taxes(doc)],
+			{"label": _("Total"), "amount": flt(doc.rounded_total or doc.grand_total), "strong": True},
+		],
+		"payments": [],
+		"outstanding": None,
+		"extra": [
+			x
+			for x in (
+				{"label": _("From"), "value": doc.get("set_warehouse")} if doc.get("set_warehouse") else None,
+				{"label": _("Invoiced"), "value": f"{flt(doc.per_billed):g}%"},
+				{"label": _("Delivered by"), "value": frappe.utils.get_fullname(doc.owner)},
+			)
+			if x
+		],
+		"links": links,
+	}
 
 
 def _payment(doc) -> dict:
@@ -228,6 +265,7 @@ SHAPES = {
 	"Purchase Receipt": _purchase,
 	"Payment Entry": _payment,
 	"Stock Entry": _stock_entry,
+	"Delivery Note": _delivery_note,
 }
 
 

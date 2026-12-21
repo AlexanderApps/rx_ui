@@ -82,6 +82,8 @@
 				<div class="mt-1 flex justify-between font-medium text-ink-gray-9"><span>Total</span><span class="tabular-nums">{{ money(view.totals.grand_total, currency) }}</span></div>
 			</div>
 
+			<NextSteps v-if="view?.steps && !f.s.dirty" :order="view.name" :steps="view.steps" :desk-url="view.desk_url" @updated="stepped" />
+
 			<div v-if="view && view.docstatus === 1" class="mt-4 flex flex-wrap gap-2">
 				<a :href="view.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="md" icon-left="lucide-printer">Print</Button></a>
 				<a :href="view.pdf_url"><Button variant="subtle" size="md" icon-left="lucide-file-down">PDF</Button></a>
@@ -116,8 +118,9 @@ import LinesEditor from "@/components/form/LinesEditor.vue";
 import { bootNow } from "@/boot";
 import { money } from "@/format";
 import { isMobile } from "@/screen";
-import { formState } from "@/stores/forms";
+import { formState, lists } from "@/stores/forms";
 import DocActions from "./DocActions.vue";
+import NextSteps from "./NextSteps.vue";
 import { shown } from "./useForm";
 
 const props = defineProps({ formKey: String, name: String, mode: { type: String, default: "page" } });
@@ -160,6 +163,12 @@ const sub = computed(() => {
 	const st = view.value.docstatus === 0 ? view.value.state || "Draft" : view.value.docstatus === 2 ? "Cancelled" : view.value.status;
 	return `${f.s.def.label} · ${view.value.name} · ${st}`;
 });
+
+// a step was made (delivered, invoiced…): the order as it is now, and its list again
+function stepped(v) {
+	f.s.view = v;
+	lists.version++;
+}
 
 async function save(submit) {
 	const was = f.s.name;

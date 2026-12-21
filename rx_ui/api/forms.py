@@ -125,8 +125,11 @@ def list(key: str, txt: str = "", status: str = "", start: int = 0) -> dict:  # 
 	d = _d(key)
 	meta = frappe.get_meta(d.doctype)
 	filters = [*d.list_filters()]
+	tabs = d.list_tabs() if status and status not in STATUS else {}
 	if status in STATUS:
 		filters.append(["docstatus", "=", STATUS[status]])
+	elif status in tabs:
+		filters += tabs[status]
 	or_f = None
 	if txt:
 		or_f = [["name", "like", f"%{txt}%"]]
@@ -173,6 +176,7 @@ def _view(d, doc) -> dict:
 		"totals": d.totals(doc),
 		"complex": why,
 		"note": d.note(doc),
+		"steps": d.steps(doc),
 		"can_edit": can_write and not why,
 		"can_submit": doc.docstatus == 0 and d.can_submit(doc) and not why,
 		"state": doc.get("workflow_state") if doc.meta.has_field("workflow_state") else None,

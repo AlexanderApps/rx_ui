@@ -4,7 +4,10 @@ wholesale, an insurer's) prices every line again; a rate typed on a line wins.
 
 Confirming submits it, or goes through rx_setup's sales order approval when it's on (Rx Sales
 Order Approval): Approve when the workflow allows it for this person, else Send for
-Approval. The order is then delivered and invoiced from the desk or the till.
+Approval. Once confirmed, its Next step (rx_setup.sell_steps, by the selling flow) delivers
+and invoices it here: an invoice that delivers, or a Delivery Note then an invoice, with a
+pick list and a rider where they apply. It's finished when both the stock and the accounts
+have it. The To deliver / To bill tabs list the orders waiting.
 """
 
 from __future__ import annotations
@@ -139,6 +142,28 @@ class SalesOrder(Definition):
 			if doc.get("cost_center"):
 				row.cost_center = doc.cost_center
 		doc.calculate_taxes_and_totals()
+
+	def steps(self, doc):
+		if doc.docstatus != 1:
+			return None
+		from rx_setup.sell_steps import next_steps
+		from rx_ui.api.docs import link
+
+		out = next_steps(so=doc)
+		for x in out["docs"]:
+			lk = link(x["doctype"], x["name"]) or {}
+			if x["doctype"] == "Pick List":
+				lk = {"href": f"/printview?doctype=Pick%20List&name={frappe.utils.quote(x['name'])}&format=Rx%20Pick%20List"}
+			x.update({k: v for k, v in lk.items() if k in ("to", "href")})
+			x["label"] = {"Delivery Note": _("Delivery note"), "Sales Invoice": _("Invoice"), "Pick List": _("Pick list")}[x["doctype"]]
+		return out
+
+	def list_tabs(self):
+		from rx_setup.sell_steps import flow, waiting_filters
+
+		if flow()["path"] == "si":
+			return {_("To invoice"): waiting_filters("bill")}
+		return {_("To deliver"): waiting_filters("deliver"), _("To bill"): waiting_filters("bill")}
 
 	def complex(self, doc):
 		if why := super().complex(doc):

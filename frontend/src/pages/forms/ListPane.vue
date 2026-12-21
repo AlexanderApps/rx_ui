@@ -1,4 +1,5 @@
-<!-- A simple form's documents: search, Draft / Submitted, rows that open the document. -->
+<!-- A simple form's documents: search, Draft / Submitted (and the form's own tabs, e.g. a
+     sales order's To deliver; ?status= opens one), rows that open the document. -->
 <template>
 	<!-- on its own (no document beside it): centred, as wide as the other pages -->
 	<div class="flex h-full flex-col" :class="{ 'mx-auto w-full max-w-[1000px]': !compact }">
@@ -50,6 +51,7 @@
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";
@@ -63,10 +65,11 @@ const rows = ref([]);
 const more = ref(false);
 const deskList = ref("");
 const txt = ref("");
-const status = ref("");
+const route = useRoute();
+const status = ref(typeof route.query.status === "string" ? route.query.status : "");
 const loading = ref(false);
 const error = ref("");
-const tabs = ["", "Draft", "Submitted"];
+const tabs = computed(() => ["", "Draft", "Submitted", ...(def.value?.list_tabs || [])]);
 let n = 0;
 let timer = null;
 
