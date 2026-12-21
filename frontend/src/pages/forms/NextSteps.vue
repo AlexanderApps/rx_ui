@@ -15,12 +15,12 @@
 				<li class="flex min-w-0 items-center gap-1.5" :class="p.done ? 'text-ink-gray-8' : 'text-ink-gray-5'">
 					<span
 						class="flex size-5 shrink-0 items-center justify-center rounded-full"
-						:class="p.done ? 'bg-surface-green-2 text-ink-green-7' : partly(p) ? 'bg-surface-amber-2 text-ink-amber-7' : 'bg-surface-gray-2 text-ink-gray-5'"
+						:class="p.done ? 'bg-surface-green-2 text-ink-green-7' : p.bad ? 'bg-surface-red-2 text-ink-red-7' : partly(p) || p.status ? 'bg-surface-amber-2 text-ink-amber-7' : 'bg-surface-gray-2 text-ink-gray-5'"
 					>
 						<span v-if="p.done" class="lucide-check size-3" />
 						<span v-else class="text-[10px] font-medium">{{ i + 1 }}</span>
 					</span>
-					<span class="truncate">{{ p.label }}<span v-if="partly(p)" class="text-ink-amber-7"> {{ Math.round(p.pct) }}%</span></span>
+					<span class="truncate">{{ p.label }}<span v-if="partly(p)" class="text-ink-amber-7"> {{ Math.round(p.pct) }}%</span><span v-if="p.status" :class="p.bad ? 'text-ink-red-7' : 'text-ink-amber-7'"> · {{ p.status }}</span></span>
 				</li>
 				<li v-if="i < steps.progress.length - 1" class="h-px min-w-3 flex-1" :class="p.done ? 'bg-outline-gray-4' : 'bg-outline-gray-2'" aria-hidden="true" />
 			</template>
@@ -46,7 +46,7 @@
 				<span class="w-24 shrink-0 text-ink-gray-5">{{ d.label }}</span>
 				<RouterLink v-if="d.to" :to="d.to" class="min-w-0 flex-1 truncate font-medium text-ink-gray-8 hover:underline">{{ d.name }}</RouterLink>
 				<a v-else :href="d.href" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate font-medium text-ink-gray-8 hover:underline">{{ d.name }}</a>
-				<span v-if="d.rider" class="hidden text-xs text-ink-gray-5 sm:inline">rider: {{ d.rider.status }}</span>
+				<span v-if="d.rider" class="hidden text-xs text-ink-gray-5 sm:inline">rider: {{ d.rider.status.toLowerCase() }}</span>
 				<Badge :theme="tone(d)" size="sm" :label="d.docstatus === 0 ? 'Draft' : d.status" />
 			</li>
 		</ul>
@@ -79,7 +79,7 @@
 				<span>Total (with tax)</span><span class="tabular-nums">{{ money(pv.total, pv.currency) }}</span>
 			</div>
 			<p v-if="pv.short" class="mt-3 text-sm text-ink-red-7">
-				Not enough on the shelf for all of it. Deliver part of it from the desk, or move stock in first.
+				Not enough on the shelf for all of it. Issue part of it from the desk, or move stock in first.
 				<a :href="deskUrl" class="font-medium underline">Open the order in the desk</a>
 			</p>
 		</template>
@@ -110,11 +110,11 @@ const error = ref("");
 const busy = ref("");
 
 // written out whole so the icon plugin finds them
-const ICONS = { receipt: "lucide-receipt", truck: "lucide-truck", bike: "lucide-bike", "list-checks": "lucide-list-checks" };
+const ICONS = { receipt: "lucide-receipt", truck: "lucide-truck", "package-check": "lucide-package-check", bike: "lucide-bike", "list-checks": "lucide-list-checks" };
 // waiting on money or billing: amber; overdue: red; done: green
-const tone = (d) => (d.docstatus === 0 ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill/i.test(d.status) ? "orange" : "green");
+const tone = (d) => (d.docstatus === 0 ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill/i.test(d.status) ? "amber" : "green");
 const partly = (p) => !p.done && p.pct > 0;
-const confirmLabel = computed(() => ({ invoice: "Invoice and deliver", deliver: "Deliver", bill: "Invoice", pick: "Make pick list" })[act.value?.key] || "Confirm");
+const confirmLabel = computed(() => ({ invoice: "Invoice and issue", deliver: "Issue goods", bill: "Invoice", pick: "Make pick list" })[act.value?.key] || "Confirm");
 
 async function start(a) {
 	if (a.key === "rider" || (a.key === "pick" && a.label.startsWith("Print"))) return go(a); // nothing to check first

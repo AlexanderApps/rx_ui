@@ -143,7 +143,7 @@ def _ours(user: str) -> list[dict]:
 		c = order_counts()
 		tabs = list(so.list_tabs())
 		if c.get("deliver") and len(tabs) > 1:
-			out.append({"key": "orders_deliver", "label": _("Orders to deliver"), "count": c["deliver"], "to": f"/f/sales_order?status={quote(tabs[0])}", "icon": "truck", "tone": "orange"})
+			out.append({"key": "orders_deliver", "label": _("Orders to issue"), "count": c["deliver"], "to": f"/f/sales_order?status={quote(tabs[0])}", "icon": "package-check", "tone": "orange"})
 		if c.get("bill"):
 			out.append({"key": "orders_bill", "label": _("Orders to invoice"), "count": c["bill"], "to": f"/f/sales_order?status={quote(tabs[-1])}", "icon": "receipt", "tone": "orange"})
 	if "count" in ok:

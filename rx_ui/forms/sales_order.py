@@ -7,7 +7,7 @@ Order Approval): Approve when the workflow allows it for this person, else Send 
 Approval. Once confirmed, its Next step (rx_setup.sell_steps, by the selling flow) delivers
 and invoices it here: an invoice that delivers, or a Delivery Note then an invoice, with a
 pick list and a rider where they apply. It's finished when both the stock and the accounts
-have it. The To deliver / To bill tabs list the orders waiting.
+have it. The To issue / To bill tabs list the orders waiting.
 """
 
 from __future__ import annotations
@@ -174,7 +174,7 @@ class SalesOrder(Definition):
 
 		if flow()["path"] == "si":
 			return {_("To invoice"): waiting_filters("bill")}
-		return {_("To deliver"): waiting_filters("deliver"), _("To bill"): waiting_filters("bill")}
+		return {_("To issue"): waiting_filters("deliver"), _("To bill"): waiting_filters("bill")}
 
 	def complex(self, doc):
 		if why := super().complex(doc):
