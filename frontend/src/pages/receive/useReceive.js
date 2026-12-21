@@ -168,7 +168,7 @@ export function useReceive() {
 
 	async function save(submit) {
 		if (!ready.value || s.saving) return null;
-		s.saving = true;
+		s.saving = submit ? "submit" : "draft"; // which button spins
 		s.error = "";
 		try {
 			s.result = await api(M + "receive", {

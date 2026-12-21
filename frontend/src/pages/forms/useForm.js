@@ -146,7 +146,8 @@ export function useForm(key) {
 
 	async function save(submit = false) {
 		if (s.saving) return null;
-		s.saving = true;
+		s.saving = submit ? "submit" : "draft"; // which button spins
+
 		s.error = "";
 		try {
 			const was = s.name;

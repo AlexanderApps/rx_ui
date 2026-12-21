@@ -36,9 +36,20 @@ def _price_lists(txt, values):
 	return [{"value": r.name, "label": r.name, "description": r.currency} for r in rows]
 
 
+def _sell_from() -> list[dict]:
+	"""The person's warehouses an order may come from: a central store's only when its branch
+	sells by order (rx_setup.selling)."""
+	try:
+		from rx_setup.selling import closed_stores
+	except ImportError:
+		return scope.my_warehouses()
+	shut = closed_stores()
+	return [w for w in scope.my_warehouses() if w["name"] not in shut]
+
+
 def _warehouses(txt, values):
 	t = (txt or "").lower()
-	return [{"value": w["name"], "label": w["label"]} for w in scope.my_warehouses() if t in w["name"].lower() or t in (w["label"] or "").lower()]
+	return [{"value": w["name"], "label": w["label"]} for w in _sell_from() if t in w["name"].lower() or t in (w["label"] or "").lower()]
 
 
 def default_price_list() -> str | None:
@@ -95,7 +106,7 @@ class SalesOrder(Definition):
 				required=True,
 				options="Warehouse",
 				search=_warehouses,
-				default=lambda d: scope.default_warehouse([w["name"] for w in scope.my_warehouses()]),
+				default=lambda d: scope.default_warehouse([w["name"] for w in _sell_from()]),
 			),
 			Field("delivery_date", "Deliver by", "date", required=True, default=lambda d: add_days(nowdate(), 1)),
 		]
@@ -120,7 +131,7 @@ class SalesOrder(Definition):
 		return out
 
 	def complete(self, doc, values, lines):
-		mine = {w["name"] for w in scope.my_warehouses()}
+		mine = {w["name"] for w in _sell_from()}
 		if doc.set_warehouse not in mine:
 			frappe.throw(_("You can't sell from {0}.").format(doc.set_warehouse), frappe.PermissionError)
 		if not frappe.db.get_value("Price List", doc.selling_price_list, "selling"):

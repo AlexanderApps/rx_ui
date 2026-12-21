@@ -10,14 +10,14 @@
 				{{ r.problems.value.length ? `${r.problems.value.length} to fix` : "before tax" }}
 			</div>
 		</div>
-		<Button variant="subtle" :size="compact ? 'sm' : 'md'" icon-left="lucide-save" :disabled="!r.ready.value || r.s.saving" @click="r.save(false)">Save draft</Button>
+		<Button variant="subtle" :size="compact ? 'sm' : 'md'" icon-left="lucide-save" :loading="r.s.saving === 'draft'" :disabled="!r.ready.value || !!r.s.saving" @click="r.save(false)">Save draft</Button>
 		<Button
 			v-if="r.s.ctx.can_submit"
 			variant="solid"
 			:size="compact ? 'sm' : 'md'"
 			icon-left="lucide-package-check"
-			:loading="r.s.saving"
-			:disabled="!r.ready.value"
+			:loading="r.s.saving === 'submit'"
+			:disabled="!r.ready.value || r.s.saving === 'draft'"
 			@click="r.save(true)"
 		>Receive</Button>
 	</div>

@@ -98,8 +98,8 @@
 				<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }}</div>
 				<div v-if="f.missing.value.length" class="truncate text-xs text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</div>
 			</div>
-			<Button variant="subtle" size="md" icon-left="lucide-save" :disabled="!!f.missing.value.length || f.s.saving" @click="save(false)">Save draft</Button>
-			<Button v-if="canSubmit" variant="solid" size="md" icon-left="lucide-check" :loading="f.s.saving" :disabled="!!f.missing.value.length" @click="save(true)">{{ f.s.def.submit_label }}</Button>
+			<Button variant="subtle" size="md" icon-left="lucide-save" :loading="f.s.saving === 'draft'" :disabled="!!f.missing.value.length || !!f.s.saving" @click="save(false)">Save draft</Button>
+			<Button v-if="canSubmit" variant="solid" size="md" icon-left="lucide-check" :loading="f.s.saving === 'submit'" :disabled="!!f.missing.value.length || f.s.saving === 'draft'" @click="save(true)">{{ f.s.def.submit_label }}</Button>
 		</div>
 	</ActionBar>
 </template>

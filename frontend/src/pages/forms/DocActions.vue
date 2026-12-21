@@ -9,8 +9,9 @@
 		@click="f.toDesk()"
 	>Open in desk</Button>
 	<template v-if="f.s.def && f.editable.value">
-		<Button variant="subtle" size="sm" icon-left="lucide-save" :disabled="!!f.missing.value.length || busy" @click="$emit('save', false)">Save draft</Button>
-		<Button v-if="canSubmit" variant="solid" size="sm" icon-left="lucide-check" :loading="busy" :disabled="!!f.missing.value.length" @click="$emit('save', true)">{{ f.s.def.submit_label }}</Button>
+		<!-- only the button pressed spins; the other waits -->
+		<Button variant="subtle" size="sm" icon-left="lucide-save" :loading="f.s.saving === 'draft'" :disabled="!!f.missing.value.length || !!f.s.saving" @click="$emit('save', false)">Save draft</Button>
+		<Button v-if="canSubmit" variant="solid" size="sm" icon-left="lucide-check" :loading="f.s.saving === 'submit'" :disabled="!!f.missing.value.length || f.s.saving === 'draft'" @click="$emit('save', true)">{{ f.s.def.submit_label }}</Button>
 	</template>
 </template>
 
