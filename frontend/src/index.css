@@ -57,6 +57,13 @@ input[type="number"] {
 *::-webkit-scrollbar-thumb:hover {
 	background: var(--scrollbar-thumb-hover);
 }
+/* no scrollbar shown, still scrolls (wheel, touch, keys): the sidebar's list */
+.rx-no-scrollbar {
+	scrollbar-width: none;
+}
+.rx-no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
 *::-webkit-scrollbar-track,
 *::-webkit-scrollbar-corner {
 	background: var(--scrollbar-track-color);

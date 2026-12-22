@@ -18,7 +18,7 @@
 		<div v-if="workspaces.length > 1" class="shrink-0 px-2 pb-2 pt-1" :class="collapsed ? 'flex justify-center' : ''">
 			<WorkspaceSwitcher :collapsed="collapsed" />
 		</div>
-		<div class="flex-1 overflow-y-auto px-2 pb-2">
+		<div class="rx-no-scrollbar flex-1 overflow-y-auto px-2 pb-2">
 			<SidebarItem label="Find an action" icon="lucide-search" @click="searchOpen = true">
 				<template #suffix>
 					<kbd class="rounded-4 border border-outline-gray-2 px-1 text-[11px] text-ink-gray-5">{{ mac ? "⌘K" : "Ctrl K" }}</kbd>
