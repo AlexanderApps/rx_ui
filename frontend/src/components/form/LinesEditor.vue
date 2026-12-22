@@ -69,8 +69,12 @@
 					</button>
 				</template>
 				<template v-else>
-					<div class="text-sm tabular-nums text-ink-gray-8">{{ qty(l.qty) }}</div>
-					<div v-if="spec.rate" class="w-24 text-right text-sm tabular-nums text-ink-gray-8">{{ money((Number(l.qty) || 0) * (Number(l.rate) || 0), currency) }}</div>
+					<!-- read only: the amount, and quantity × unit price under it (as on a saved document) -->
+					<div v-if="spec.rate" class="shrink-0 text-end">
+						<div class="text-sm tabular-nums text-ink-gray-8">{{ money((Number(l.qty) || 0) * (Number(l.rate) || 0), currency) }}</div>
+						<div class="text-xs tabular-nums text-ink-gray-5">{{ qty(l.qty) }} × {{ money(l.rate, currency) }}</div>
+					</div>
+					<div v-else class="text-sm tabular-nums text-ink-gray-8">{{ qty(l.qty) }}</div>
 				</template>
 			</div>
 		</div>
