@@ -39,7 +39,7 @@ const loading = ref(true);
 const error = ref("");
 onMounted(async () => {
 	try {
-		rows.value = await api("rx_stock.api.open_sessions");
+		rows.value = await api("rx_stock.ui_api.open_sessions");
 	} catch (e) {
 		error.value = errorText(e);
 	} finally {

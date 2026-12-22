@@ -152,6 +152,15 @@ summary and links there.
 - **Lists**: capped (20–50 rows) and searched on the server, with the rest in the desk.
 - **One call per screen**: each page gets what it shows in one request.
 
+## Boundaries with the domain apps
+
+rx_ui shows, shapes, defaults and checks who may open a screen; a rule that must hold
+however a document is made lives in the domain app (the document's validation or a hook),
+and rx_ui only says it kindly. rx_ui reaches a domain app through its `ui_api` only:
+`rx_stock.ui_api` so far (rx_care, rx_delivery and rx_setup follow).
+`tests/test_boundaries.py` fails on any import, string path or page call past it, or on a
+private name.
+
 ## Workspaces and the sidebar
 
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):

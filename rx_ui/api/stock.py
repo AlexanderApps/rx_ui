@@ -32,7 +32,7 @@ def can_lookup(user: str | None = None) -> bool:
 def can_count(user: str | None = None) -> bool:
 	if not _has("rx_stock"):
 		return False
-	from rx_stock.permissions import can_use
+	from rx_stock.ui_api import can_use
 
 	return bool(can_use(user))
 
@@ -138,10 +138,10 @@ def _shelf(warehouse: str, item_code: str) -> str | None:
 	if not _has("rx_stock"):
 		return None
 	try:
-		from rx_stock import count
+		from rx_stock import ui_api as count
 
 		locs = count.shelf_locations(warehouse, [item_code])
-		return count.label(locs, item_code) or None
+		return count.shelf_label(locs, item_code) or None
 	except Exception:  # noqa: BLE001 -- a location is a nicety
 		return None
 
@@ -323,7 +323,7 @@ def open_counts() -> int:
 	if not can_count():
 		return 0
 	try:
-		from rx_stock.api import open_sessions
+		from rx_stock.ui_api import open_sessions
 
 		return len(open_sessions())
 	except Exception:  # noqa: BLE001
@@ -332,7 +332,7 @@ def open_counts() -> int:
 
 # ---- write-off ------------------------------------------------------------------------------------------
 def _write_off_to(warehouse: str) -> str | None:
-	from rx_stock.write_offs import write_off_warehouse
+	from rx_stock.ui_api import write_off_warehouse
 
 	return write_off_warehouse(warehouse)
 
@@ -358,7 +358,7 @@ def expired(warehouse: str) -> list[dict]:
 	_need(can_write_off(), _("write-offs"))
 	if warehouse not in {w["name"] for w in _sellable()}:
 		frappe.throw(_("Not one of your warehouses: {0}").format(warehouse), frappe.PermissionError)
-	from rx_stock.write_offs import expired_in
+	from rx_stock.ui_api import expired_in
 
 	names = {}
 	out = []
@@ -391,7 +391,7 @@ def expired_count() -> int:
 	if not can_write_off():
 		return 0
 	try:
-		from rx_stock.write_offs import expired_in
+		from rx_stock.ui_api import expired_in
 
 		return len(expired_in([w["name"] for w in _sellable()]))
 	except Exception:  # noqa: BLE001

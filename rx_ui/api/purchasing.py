@@ -40,7 +40,7 @@ def _advice_on() -> bool:
 def _may_decide() -> bool:
 	if not _advice_on():
 		return False
-	from rx_stock.demand.advice import DECIDERS
+	from rx_stock.ui_api import DECIDERS
 
 	return frappe.session.user == "Administrator" or bool(DECIDERS.get("Purchase", set()) & set(frappe.get_roles()))
 
@@ -74,7 +74,7 @@ def _advice_page() -> bool:
 def _dismiss_options() -> dict:
 	if not _advice_on():
 		return {"reasons": [], "snooze_days": 14}
-	from rx_stock.demand.advice import DISMISS_REASONS, SNOOZE_DAYS
+	from rx_stock.ui_api import DISMISS_REASONS, SNOOZE_DAYS
 
 	return {"reasons": list(DISMISS_REASONS), "snooze_days": SNOOZE_DAYS}
 

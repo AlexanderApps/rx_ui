@@ -40,7 +40,7 @@ def badge(user: str | None = None) -> int:
 	"""Requests whose stock has arrived (Ready) or that are late, at the person's branches."""
 	if not can_use(user):
 		return 0
-	from rx_stock import pings as P
+	from rx_stock import ui_api as P
 
 	mine = P.my_branches(user)
 	cond = "and branch in %(b)s" if mine else ""
@@ -61,8 +61,8 @@ def _need() -> None:
 @frappe.whitelist()
 def overview(status: str | None = "active", branch: str | None = None, txt: str | None = None, start: int = 0) -> dict:
 	_need()
-	from rx_stock import pings as P
-	from rx_stock.requests import can_close, phone_key
+	from rx_stock import ui_api as P
+	from rx_stock.ui_api import can_close_request as can_close, phone_key
 
 	f = {}
 	if status == "active":
@@ -116,7 +116,7 @@ def overview(status: str | None = "active", branch: str | None = None, txt: str 
 
 
 def _view(doc) -> dict:
-	from rx_stock.requests import REASONS, can_close
+	from rx_stock.ui_api import REQUEST_REASONS as REASONS, can_close_request as can_close
 
 	items = [d.item for d in doc.items if d.item] + [d.substituted_with for d in doc.items if d.substituted_with]
 	names = dict(frappe.get_all("Item", {"name": ("in", items)}, ["name", "item_name"], as_list=True)) if items else {}
@@ -178,7 +178,7 @@ def request(name: str) -> dict:
 @frappe.whitelist()
 def find_customers(txt: str = "") -> list[dict]:
 	_need()
-	from rx_stock.requests import find_customers as find
+	from rx_stock.ui_api import find_customers as find
 
 	return find(txt)
 
@@ -187,7 +187,7 @@ def find_customers(txt: str = "") -> list[dict]:
 def find_products(txt: str = "") -> dict:
 	"""Our items and earlier asks for what's being typed (rx_stock's suggestions)."""
 	_need()
-	from rx_stock.pings import suggest
+	from rx_stock.ui_api import suggest
 
 	return suggest(txt)
 
@@ -196,8 +196,8 @@ def find_products(txt: str = "") -> dict:
 def create(values) -> dict:
 	"""A new request with its lines; rx_stock pings each product on save."""
 	_need()
-	from rx_stock import pings as P
-	from rx_stock.requests import customer_by_phone
+	from rx_stock import ui_api as P
+	from rx_stock.ui_api import customer_by_phone
 
 	v = json.loads(values) if isinstance(values, str) else (values or {})
 	lines = [l for l in v.get("lines") or [] if (l.get("product") or "").strip() or l.get("item")]
@@ -236,18 +236,18 @@ def act(name: str, action: str, row: str | None = None, qty: float | None = None
 	"""give (row, qty in total) / instead (row, item) / unavailable (row) / available (row) /
 	close (reason) / reopen, through rx_stock.requests."""
 	_need()
-	from rx_stock import requests as R
+	from rx_stock import ui_api as S
 
 	if action == "give":
-		R.fulfil(name, {row: flt(qty)})
+		S.fulfil_request(name, {row: flt(qty)})
 	elif action == "instead":
-		R.substitute(name, row, item)
+		S.substitute_request(name, row, item)
 	elif action in ("unavailable", "available"):
-		R.mark_unavailable(name, row, 1 if action == "unavailable" else 0)
+		S.request_unavailable(name, row, 1 if action == "unavailable" else 0)
 	elif action == "close":
-		R.close(name, reason)
+		S.close_request(name, reason)
 	elif action == "reopen":
-		R.reopen(name)
+		S.reopen_request(name)
 	else:
 		frappe.throw(_("Unknown action."))
 	return _view(frappe.get_doc(REQ, name))
@@ -257,7 +257,7 @@ def act(name: str, action: str, row: str | None = None, qty: float | None = None
 def instead(name: str) -> list[dict]:
 	"""For each pending line, what the branch has instead now (rx_setup's alternatives)."""
 	_need()
-	from rx_stock.requests import alternatives
+	from rx_stock.ui_api import request_alternatives as alternatives
 
 	out = []
 	for x in alternatives(name):

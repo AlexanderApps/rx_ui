@@ -164,8 +164,8 @@ ACTIONS = [
 		"badge": "rx_ui.api.advice.badge",
 		"tone": "red",
 		"home": [
-			{"key": "stock_advice", "section": "Stock", "label": "Stock advice", "order": 42, "badge": "rx_stock.demand.advice.badge_open"},
-			{"key": "expiry_risk", "section": "Stock", "label": "At risk of expiry", "order": 46, "badge": "rx_stock.demand.advice.badge_expiry", "query": "?tab=expiry"},
+			{"key": "stock_advice", "section": "Stock", "label": "Stock advice", "order": 42, "badge": "rx_stock.ui_api.badge_open"},
+			{"key": "expiry_risk", "section": "Stock", "label": "At risk of expiry", "order": 46, "badge": "rx_stock.ui_api.badge_expiry", "query": "?tab=expiry"},
 		],
 	},
 	{

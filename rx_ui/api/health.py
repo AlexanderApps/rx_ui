@@ -42,7 +42,7 @@ def can_use(user: str | None = None) -> bool:
 
 def _branches() -> dict[str, set[str]]:
 	"""The person's branches -> their selling warehouses (rx_stock's view of a branch)."""
-	from rx_stock.demand.history import branch_warehouses
+	from rx_stock.ui_api import branch_warehouses
 
 	allb = branch_warehouses()
 	mine = scope.my_branches()
@@ -146,8 +146,8 @@ def _low(branch: str, whs: set[str]) -> list[dict]:
 
 # ---- expiring -------------------------------------------------------------------------------------------
 def _expiring(branch: str, whs: set[str], window: int) -> list[dict]:
-	from rx_stock.demand.engine import conf
-	from rx_stock.write_offs import batches_in
+	from rx_stock.ui_api import demand_settings as conf
+	from rx_stock.ui_api import batches_in
 
 	now = getdate(nowdate())
 	until = getdate(add_days(now, window))
@@ -258,7 +258,7 @@ def _counts(user: str | None = None) -> tuple[str, int, int, int] | None:
 	if not can_use(user):
 		return None
 	try:
-		from rx_stock.write_offs import expired_in
+		from rx_stock.ui_api import expired_in
 
 		b, whs, _bs = _pick(None)
 		low = _low(b, whs)

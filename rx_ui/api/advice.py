@@ -40,7 +40,7 @@ def _on() -> bool:
 def may_decide(kind: str, user: str | None = None) -> bool:
 	if not _on():
 		return False
-	from rx_stock.demand.advice import DECIDERS
+	from rx_stock.ui_api import DECIDERS
 
 	user = user or frappe.session.user
 	return user == "Administrator" or bool(DECIDERS.get(kind, set()) & set(frappe.get_roles(user)))
@@ -74,7 +74,7 @@ def _rows(kind: str, whs: set[str]) -> list:
 @frappe.whitelist()
 def board() -> dict:
 	_need()
-	from rx_stock.demand.advice import DISMISS_REASONS, SNOOZE_DAYS
+	from rx_stock.ui_api import DISMISS_REASONS, SNOOZE_DAYS
 
 	whs = _whs()
 	labels = {w["name"]: w["label"] for w in scope.my_warehouses()}
@@ -123,7 +123,7 @@ def accept(names, qtys=None) -> dict:
 	are taken on by the person)."""
 	_need()
 	names = _check(names)
-	from rx_stock.demand.advice import accept as rx_accept
+	from rx_stock.ui_api import accept_advice as rx_accept
 
 	made = rx_accept(names, qtys)
 	return {"requests": made}
@@ -135,8 +135,8 @@ def dismiss(names, reason: str, note: str | None = None, snooze_days: int | None
 	if not _on():
 		frappe.throw(_("Stock advice isn't installed."))
 	names = _check(names)
-	from rx_stock.demand.advice import SNOOZE_DAYS
-	from rx_stock.demand.advice import dismiss as rx_dismiss
+	from rx_stock.ui_api import SNOOZE_DAYS
+	from rx_stock.ui_api import dismiss_advice as rx_dismiss
 
 	days = cint(snooze_days) or SNOOZE_DAYS
 	if days > 365:

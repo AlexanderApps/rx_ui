@@ -36,7 +36,7 @@ def _need() -> None:
 
 
 def _norm(text: str | None) -> str:
-	from rx_stock.invoice_import.pipeline import norm
+	from rx_stock.ui_api import normalise_name as norm
 
 	return norm(text)
 

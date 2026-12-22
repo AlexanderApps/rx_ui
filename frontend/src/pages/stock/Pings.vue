@@ -197,7 +197,7 @@ async function count() {
 	busy.value = "ask";
 	askError.value = "";
 	try {
-		const r = await api("rx_stock.pings.ping", { product: ask.value.product, item: ask.value.item, qty: ask.value.qty || null, branch: ask.value.branch, source: "Desk" });
+		const r = await api("rx_stock.ui_api.ping", { product: ask.value.product, item: ask.value.item, qty: ask.value.qty || null, branch: ask.value.branch, source: "Desk" });
 		toast.success(`${r.product}: asked ${r.pings}×`);
 		asking.value = false;
 		load();
@@ -210,7 +210,7 @@ async function count() {
 
 async function again(r) {
 	try {
-		const x = await api("rx_stock.pings.ping", { ping_id: r.name, source: "Desk" });
+		const x = await api("rx_stock.ui_api.ping", { ping_id: r.name, source: "Desk" });
 		toast.success(`${x.product}: asked ${x.pings}×`);
 		r.pings = x.pings;
 	} catch (e) {
@@ -221,7 +221,7 @@ async function again(r) {
 async function setStatus(s) {
 	busy.value = s;
 	try {
-		const n = await api("rx_stock.pings.set_status", { names: [...picked], status: s });
+		const n = await api("rx_stock.ui_api.set_status", { names: [...picked], status: s });
 		toast.success(`${n} marked ${s.toLowerCase()}`);
 		load();
 	} catch (e) {
@@ -234,7 +234,7 @@ async function setStatus(s) {
 async function merge() {
 	mergeError.value = "";
 	try {
-		const m = await api("rx_stock.pings.merge_options", { names: [...picked] });
+		const m = await api("rx_stock.ui_api.merge_options", { names: [...picked] });
 		mergeOpts.value = [...new Set([m.combined, ...m.names])];
 		mergeName.value = m.names[0] || m.combined;
 		merging.value = true;
@@ -247,7 +247,7 @@ async function doMerge() {
 	busy.value = "merge";
 	mergeError.value = "";
 	try {
-		await api("rx_stock.pings.merge", { names: [...picked], product: mergeName.value });
+		await api("rx_stock.ui_api.merge", { names: [...picked], product: mergeName.value });
 		toast.success("Merged");
 		merging.value = false;
 		load();

@@ -163,7 +163,7 @@ import { refreshCounts } from "@/boot";
 import { date, qty } from "@/format";
 import { confirmAction } from "@/leave";
 
-const A = "rx_stock.api.";
+const A = "rx_stock.ui_api."; // rx_stock's surface for rx_ui
 const route = useRoute();
 const session = decodeURIComponent(route.params.session);
 const s = ref(null);
@@ -198,7 +198,7 @@ async function call(method, args) {
 }
 
 onMounted(async () => {
-	const r = await call("start");
+	const r = await call("count_start");
 	if (!r) return;
 	s.value = r.session;
 	rows.value = r.rows;
@@ -233,7 +233,7 @@ function show(c) {
 }
 
 async function scan(code) {
-	const r = await call("lookup", { code, area: area.value });
+	const r = await call("count_lookup", { code, area: area.value });
 	if (!r) return;
 	if (r.matches) {
 		matches.value = r.matches;
@@ -247,7 +247,7 @@ async function search(txt) {
 }
 
 async function pick(item_code) {
-	const r = await call("item", { item_code, area: area.value });
+	const r = await call("count_item", { item_code, area: area.value });
 	if (r) show(r);
 }
 
@@ -255,7 +255,7 @@ async function add() {
 	if (!canAdd.value) return;
 	adding.value = true;
 	const c = card.value;
-	const r = await call("add", { item_code: c.item_code, batch_no: c.batch_no, qty: Number(count.value) * (c.factor || 1), note: note.value, area: area.value });
+	const r = await call("count_add", { item_code: c.item_code, batch_no: c.batch_no, qty: Number(count.value) * (c.factor || 1), note: note.value, area: area.value });
 	adding.value = false;
 	if (!r) return;
 	rows.value = r.rows;
@@ -266,7 +266,7 @@ async function add() {
 }
 
 async function remove(r) {
-	const got = await call("remove", { row: r.name });
+	const got = await call("count_remove", { row: r.name });
 	if (got) {
 		rows.value = got.rows;
 		pending.value = got.pending;
@@ -274,19 +274,19 @@ async function remove(r) {
 }
 
 async function loadLeft() {
-	left.value = (await call("not_counted", { area: s.value?.by_area ? area.value : undefined })) || [];
+	left.value = (await call("count_not_counted", { area: s.value?.by_area ? area.value : undefined })) || [];
 }
 watch(showLeft, (v) => v && loadLeft());
 
 async function countThis(l) {
 	showLeft.value = false;
-	const r = await call("item", { item_code: l.item_code, area: area.value });
+	const r = await call("count_item", { item_code: l.item_code, area: area.value });
 	if (r) show({ ...r, batch_no: l.batch_no || r.batch_no });
 }
 
 async function finish() {
 	if (!(await confirmAction("Finished counting?", "Your count goes to the manager. You can't add to it after.", "Done", "gray"))) return;
-	const r = await call("done");
+	const r = await call("count_done");
 	if (r === null && error.value) return;
 	finished.value = true;
 	refreshCounts();

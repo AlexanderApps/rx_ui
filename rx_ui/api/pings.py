@@ -38,7 +38,7 @@ def _need() -> None:
 @frappe.whitelist()
 def overview(status: str | None = "Open", branch: str | None = None, txt: str | None = None, start: int = 0) -> dict:
 	_need()
-	from rx_stock import pings as P
+	from rx_stock import ui_api as P
 
 	f = {}
 	if status in SHOW:

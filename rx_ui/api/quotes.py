@@ -34,7 +34,7 @@ BLOCKING = ("Choose an item", "Not for sale", "Disabled")
 def can_use(user: str | None = None) -> bool:
 	if "rx_stock" not in frappe.get_installed_apps() or not frappe.db.exists("DocType", DOCTYPE):
 		return False
-	from rx_stock.permissions import can_quote
+	from rx_stock.ui_api import can_quote
 
 	user = user or frappe.session.user
 	return can_quote(user) and bool(frappe.has_permission(DOCTYPE, "create", user=user))
@@ -46,9 +46,9 @@ def _need() -> None:
 
 
 def _api():
-	from rx_stock.quotation_import import api
+	from rx_stock import ui_api
 
-	return api
+	return ui_api
 
 
 def _json(v):
@@ -95,7 +95,7 @@ def start(file_url: str, customer: str | None = None) -> dict:
 	if not file.attached_to_name:  # the upload, now the request's own file
 		file.attached_to_doctype, file.attached_to_name = DOCTYPE, doc.name
 		file.save(ignore_permissions=True)
-	_api().read_file(doc.name)
+	_api().read_quote_file(doc.name)
 	return get(doc.name)
 
 
@@ -159,7 +159,7 @@ def get(name: str) -> dict:
 		"reference_no": doc.reference_no,
 		"reference_date": str(doc.reference_date) if doc.reference_date else None,
 		"warehouse": doc.warehouse,
-		"price_list": _api()._price_list(doc) if doc.status == "Needs Review" else doc.price_list,
+		"price_list": _api().quote_price_list(doc) if doc.status == "Needs Review" else doc.price_list,
 		"warnings": [w for w in (doc.warnings or "").split("\n") if w],
 		"lines": lines,
 		"total": flt(total, 2),
@@ -179,30 +179,7 @@ def get(name: str) -> dict:
 def save(name: str, lines, customer: str | None = None, modified: str | None = None) -> dict:
 	"""The person's choices on each line; prices, stock and checks worked out again."""
 	_need()
-	api = _api()
-	doc = api._doc(name)
-	if doc.status != "Needs Review":
-		frappe.throw(_("This request is {0}.").format(doc.status))
-	if modified and str(doc.modified) != str(modified):
-		frappe.throw(_("{0} was changed by someone else since you opened it. Open it again.").format(name))
-	if customer is not None:
-		if customer and not frappe.db.exists("Customer", customer):
-			frappe.throw(_("No customer {0}").format(customer))
-		doc.quotation_to, doc.party = "Customer", customer or None
-	by_idx = {cint(x.get("idx")): x for x in _json(lines)}
-	for r in doc.items:
-		x = by_idx.get(r.idx)
-		if not x:
-			continue
-		code = x.get("item_code") or None
-		if code and not frappe.db.exists("Item", code):
-			frappe.throw(_("Line {0}: no item {1}").format(r.idx, code))
-		r.item_code = code
-		r.qty = flt(x.get("qty")) or 1
-		r.alternative = x.get("alternative") or None
-		r.include = cint(x.get("include"))
-	api._flag(doc, api._settings())
-	doc.save()
+	_api().save_quote_choices(name, _json(lines), customer, modified)  # its rules: rx_stock
 	return get(name)
 
 
@@ -211,14 +188,14 @@ def approve(name: str, lines=None, customer: str | None = None, modified: str | 
 	_need()
 	if lines is not None:
 		save(name, lines, customer, modified)
-	_api().approve(name)
+	_api().approve_quote(name)
 	return get(name)
 
 
 @frappe.whitelist(methods=["POST"])
 def reject(name: str) -> dict:
 	_need()
-	_api().reject(name)
+	_api().reject_quote(name)
 	return get(name)
 
 
@@ -227,7 +204,7 @@ def create_customer(name: str, customer_name: str) -> dict:
 	_need()
 	if not (customer_name or "").strip():
 		frappe.throw(_("Type the customer's name."))
-	_api().create_customer(name, customer_name)
+	_api().quote_customer(name, customer_name)
 	return get(name)
 
 
