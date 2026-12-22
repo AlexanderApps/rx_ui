@@ -161,11 +161,15 @@ is in Stock and Buy, Receive payment in Sell and Manage, Pay a supplier in Buy a
 Care.
 People see only workspaces with screens they may use; with one, there's no switcher.
 
-Sidebar: the workspace switcher (with what's waiting in each; Alt+1…4, ⌃1…4 on a Mac),
-Find an action, Home, To do and Drafts; the person's **pinned** actions, in every workspace
-(pin from a Home tile; until they do, a default by what they do); the workspace's other
-screens; **Apps** (Open POS, Print label, Rx Home). Collapsed (tablets), the switcher is the
-workspace's icon.
+Sidebar: the header (branch, theme… in its menu) and the workspace switcher (with what's
+waiting in each; Alt+1…4, ⌃1…4 on a Mac) stay put; below them, scrolling: Find an action,
+Home (the landing page), To do (drafts are one of its lines, in its count); the person's
+**pinned** actions, in every workspace (pin from a Home tile; until they do, **Overview,
+Customers, Item lookup** as far as they may open them, filled to three by what they do); the
+workspace's first five screens (`rx_ui.workspaces.TOP`, not the pinned ones), then **More**
+with the rest (open or not is remembered in the browser; a screen with something waiting, or
+the one open, is never hidden there); **Apps** (Open POS, Print label, Rx Home). Collapsed
+(tablets), the switcher is the workspace's icon.
 
 The workspace **follows the screen opened** (from search, Home, a notification) unless it's
 pinned, and is saved for the person (a user default), so it's the same on their other

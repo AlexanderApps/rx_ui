@@ -1,20 +1,24 @@
 <!-- The desktop sidebar: where people go back to, not every action (that's Home).
-       header   RxPharm · the branch they're working at (switch it in the menu)
+       header   RxPharm · the branch they're working at (switch it, the theme… in its menu)
+       workspace switcher (Sell / Care / Stock / Buy / Manage: workspace.js), with what's
+                waiting; the header and the switcher stay put, the rest scrolls
        Find an action (Ctrl K): search rx_ui's screens and Rx Home's tiles
-       Home, To do (work waiting, one count), Drafts
-       workspace switcher (Sell / Stock / Buy / Manage: workspace.js), with what's waiting
-       Pinned   their daily actions, in every workspace (pin from a Home tile)
-       the workspace's screens (not pinned), flat
+       Home (the landing page), To do (work waiting, drafts included: one count)
+       Pinned   their daily actions, in every workspace (Overview, Customers, Item lookup
+                to start; pin from a Home tile)
+       the workspace's first screens (rx_ui.workspaces.TOP, not pinned), then More: the rest.
+                A screen with something waiting, or the one open, is never hidden in More
        Apps     Open POS, Print label (new tab), Rx Home
        footer   who's signed in, collapse
      Collapsed to icons on tablets; the person can toggle it. -->
 <template>
 	<Sidebar v-model:collapsed="collapsed" width="15rem">
 		<SidebarHeader title="RxPharm" :subtitle="b?.branch || b?.company" :menu-items="menu" />
+		<!-- stays put: only what's below scrolls -->
+		<div v-if="workspaces.length > 1" class="shrink-0 px-2 pb-2 pt-1" :class="collapsed ? 'flex justify-center' : ''">
+			<WorkspaceSwitcher :collapsed="collapsed" />
+		</div>
 		<div class="flex-1 overflow-y-auto px-2 pb-2">
-			<div v-if="workspaces.length > 1" class="mb-2 mt-1" :class="collapsed ? 'flex justify-center' : ''">
-				<WorkspaceSwitcher :collapsed="collapsed" />
-			</div>
 			<SidebarItem label="Find an action" icon="lucide-search" @click="searchOpen = true">
 				<template #suffix>
 					<kbd class="rounded-4 border border-outline-gray-2 px-1 text-[11px] text-ink-gray-5">{{ mac ? "⌘K" : "Ctrl K" }}</kbd>
@@ -24,11 +28,6 @@
 			<SidebarItem label="To do" icon="lucide-list-todo" :route="{ name: 'todo' }" :active="route.name === 'todo'">
 				<template v-if="b?.todo" #suffix>
 					<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.todo }}</span>
-				</template>
-			</SidebarItem>
-			<SidebarItem label="Drafts" :icon="ICONS.drafts" :route="{ name: 'drafts' }" :active="route.name === 'drafts'">
-				<template v-if="b?.drafts" #suffix>
-					<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.drafts }}</span>
 				</template>
 			</SidebarItem>
 
@@ -43,11 +42,28 @@
 
 			<template v-if="spaceItems.length">
 				<SidebarLabel divider>{{ current?.label || "Screens" }}</SidebarLabel>
-				<SidebarItem v-for="a in spaceItems" :key="a.key" v-bind="item(a)">
+				<SidebarItem v-for="a in split.shown" :key="a.key" v-bind="item(a)">
 					<template v-if="b?.badges?.[a.key]" #suffix>
 						<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.badges[a.key] }}</span>
 					</template>
 				</SidebarItem>
+				<template v-if="split.more.length">
+					<template v-if="moreOpen">
+						<SidebarItem v-for="a in split.more" :key="a.key" v-bind="item(a)" />
+					</template>
+					<!-- below what it opened, so it doesn't jump -->
+					<SidebarItem
+						:label="moreOpen ? 'Less' : 'More'"
+						:icon="moreOpen ? 'lucide-chevrons-up' : 'lucide-ellipsis'"
+						:title="moreOpen ? 'Show fewer screens' : `${split.more.length} more screens`"
+						data-testid="sidebar-more"
+						@click="toggleMore"
+					>
+						<template v-if="!moreOpen" #suffix>
+							<span class="text-xs tabular-nums text-ink-gray-5">{{ split.more.length }}</span>
+						</template>
+					</SidebarItem>
+				</template>
 			</template>
 
 			<SidebarLabel divider>Apps</SidebarLabel>
@@ -101,6 +117,38 @@ const spaceItems = computed(() => {
 	const list = workspaces.value.length ? inWorkspace(workspace.value) : all.value.filter((a) => !a.url);
 	return list.filter((a) => !skip.has(a.key));
 });
+// the workspace's first screens (TOP, in that order, up to TOP_COUNT) shown, the rest under
+// More; one with something waiting, or the one open, is always shown
+const TOP_COUNT = 5;
+const split = computed(() => {
+	const list = spaceItems.value;
+	const order = (current.value?.top || []).filter((k) => list.some((a) => a.key === k));
+	let first = order.slice(0, TOP_COUNT);
+	if (first.length < TOP_COUNT) first = [...first, ...list.map((a) => a.key).filter((k) => !first.includes(k))].slice(0, TOP_COUNT);
+	const top = first.map((k) => list.find((a) => a.key === k));
+	const rest = list.filter((a) => !first.includes(a.key));
+	const keep = (a) => !!b.value?.badges?.[a.key] || isActive(a);
+	return { shown: [...top, ...rest.filter(keep)], more: rest.filter((a) => !keep(a)) };
+});
+// More open or not is remembered in this browser
+const MORE_KEY = "rx_ui.sidebar.more";
+const moreOpen = ref(readMore());
+function readMore() {
+	try {
+		return localStorage.getItem(MORE_KEY) === "1";
+	} catch {
+		return false;
+	}
+}
+function toggleMore() {
+	moreOpen.value = !moreOpen.value;
+	try {
+		localStorage.setItem(MORE_KEY, moreOpen.value ? "1" : "0");
+	} catch {
+		/* private mode: it just isn't remembered */
+	}
+}
+
 const apps = computed(() => [
 	...all.value.filter((a) => a.url),
 	...(b.value?.home ? [{ key: "rx-home", label: "Rx Home", icon: "layout-grid", url: b.value.home }] : []),

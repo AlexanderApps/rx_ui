@@ -1,6 +1,7 @@
 """Workspaces: the screens grouped by the work they're for, so the sidebar (and Home, and the
-phone's Home) shows one kind of work at a time. Pinned screens, Home, To do and Drafts are
-in every workspace.
+phone's Home) shows one kind of work at a time. Search, Home, To do and the pinned screens
+are in every workspace; the sidebar shows a workspace's first few screens (TOP) and the rest
+under More.
 
   sell     the counter: sales, customers, orders, deliveries, quotes, money in
   care     patients: refills due, vitals, their medication, referrals, ADR reports
@@ -20,6 +21,16 @@ import frappe
 from frappe import _
 
 KEY = "rx_ui_workspace"
+# the screens a workspace shows first in the sidebar, in this order (at most TOP_COUNT of the
+# ones the person may use); the rest go under More. Chosen here, not by use, so they stay put.
+TOP = {
+	"sell": ["sales", "f/sales_order", "deliveries", "requests", "credit", "pay-in"],
+	"care": ["refills", "medication", "vitals", "referrals", "adr"],
+	"stock": ["transfers", "receive", "count", "advice", "stock-health"],
+	"buy": ["purchase-orders", "receive", "suppliers", "pings", "pay-out"],
+	"manage": ["approvals", "staff", "pricing", "shifts", "settings"],
+}
+TOP_COUNT = 5
 WORKSPACES = [
 	{"key": "sell", "label": "Sell", "icon": "shopping-cart"},
 	{"key": "care", "label": "Care", "icon": "heart-pulse"},
@@ -61,7 +72,7 @@ def spaces_of(action: dict) -> list[str]:
 def available(actions: list[dict]) -> list[dict]:
 	"""The workspaces with at least one of these screens, in order."""
 	have = {s for a in actions for s in a.get("spaces") or []}
-	return [{**w, "label": _(w["label"])} for w in WORKSPACES if w["key"] in have]
+	return [{**w, "label": _(w["label"]), "top": TOP.get(w["key"], [])} for w in WORKSPACES if w["key"] in have]
 
 
 def start(user: str, keys: list[str]) -> str | None:

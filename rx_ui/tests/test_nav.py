@@ -16,11 +16,14 @@ class TestDefaultPins(unittest.TestCase):
 		with patch.object(nav.frappe, "get_roles", return_value=roles):
 			return nav.default_pins(allowed, "x")
 
-	def test_accounts_staff_get_the_money_screens(self):
-		self.assertEqual(self.pins(["Accounts User"])[:3], ["pay-in", "pay-out", "f/expense"])
+	def test_everyone_starts_with_overview_customers_lookup(self):
+		self.assertEqual(self.pins(["Sales User"], ["dashboard", *ALLOWED]), ["dashboard", "customers", "lookup"])
+		self.assertEqual(self.pins(["Accounts User"], ["dashboard", *ALLOWED]), ["dashboard", "customers", "lookup"])
 
-	def test_everyone_else_the_counter_and_stock(self):
-		self.assertEqual(self.pins(["Sales User"]), ["customers", "lookup", "transfers", "receive", "count"])
+	def test_short_of_three_filled_by_their_kind_of_work(self):
+		self.assertEqual(self.pins(["Accounts User"]), ["customers", "lookup", "pay-in"])  # no Overview for them
+		self.assertEqual(self.pins(["Sales User"]), ["customers", "lookup", "transfers"])
+		self.assertEqual(self.pins(["Stock User"], ["lookup", "count", "receive", "transfers"]), ["lookup", "transfers", "receive"])
 
 	def test_only_what_they_can_use_filled_from_the_rest_never_links(self):
 		got = self.pins(["Sales User"], ["link/pos", "customers", "write-off"])

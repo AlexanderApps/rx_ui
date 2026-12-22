@@ -16,7 +16,11 @@ export function bootNow() {
 
 export async function refreshDrafts() {
 	try {
-		if (state.data) state.data.drafts = await call("rx_ui.api.drafts.drafts_count");
+		if (!state.data) return;
+		const n = await call("rx_ui.api.drafts.drafts_count");
+		// drafts are a line of To do: its count moves with them
+		state.data.todo = Math.max(0, (state.data.todo || 0) + n - (state.data.drafts || 0));
+		state.data.drafts = n;
 	} catch {
 		/* the count is a nicety */
 	}

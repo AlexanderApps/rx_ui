@@ -25,12 +25,14 @@ BRANCH_KEY = "rx_ui_branch"
 PINS_KEY = "rx_ui_pins"
 MAX_PINS = 8
 ACCOUNTS_ROLES = {"Accounts User", "Accounts Manager"}
-# first match wins; actions the person can't use are skipped, the rest fill in
-DEFAULT_PINS = [
-	(ACCOUNTS_ROLES, ["pay-in", "pay-out", "f/expense", "f/supplier_invoice", "customers"]),
-	(None, ["customers", "lookup", "transfers", "receive", "count"]),
+# everyone starts with these pinned (the ones they may open); the rest is filled from their
+# kind of work: the first match of FILL wins
+DEFAULT_PINS = ["dashboard", "customers", "lookup"]
+FILL = [
+	(ACCOUNTS_ROLES, ["pay-in", "pay-out", "f/expense", "f/supplier_invoice"]),
+	(None, ["transfers", "receive", "count", "sales"]),
 ]
-DEFAULT_PIN_COUNT = 5
+DEFAULT_PIN_COUNT = 3
 
 
 # ---- working branch ----------------------------------------------------------------------------
@@ -61,14 +63,14 @@ def set_branch(branch: str) -> dict:
 
 # ---- pins ---------------------------------------------------------------------------------------
 def default_pins(allowed: list[str], user: str | None = None) -> list[str]:
+	"""Overview, Customers, Item lookup, as far as they may open them; short of three, filled
+	from their kind of work, then from anything else they can do."""
 	roles = set(frappe.get_roles(user or frappe.session.user))
-	for need, keys in DEFAULT_PINS:
-		if need is None or roles & need:
-			wanted = [k for k in keys if k in allowed]
-			# fewer than wanted: fill with the next things they can do
-			wanted += [k for k in allowed if k not in wanted and not k.startswith("link/")]
-			return wanted[:DEFAULT_PIN_COUNT]
-	return []
+	wanted = [k for k in DEFAULT_PINS if k in allowed]
+	fill = next((keys for need, keys in FILL if need is None or roles & need), [])
+	wanted += [k for k in fill if k in allowed and k not in wanted]
+	wanted += [k for k in allowed if k not in wanted and not k.startswith("link/")]
+	return wanted[:DEFAULT_PIN_COUNT]
 
 
 def pins(allowed: list[str], user: str | None = None) -> list[str]:
