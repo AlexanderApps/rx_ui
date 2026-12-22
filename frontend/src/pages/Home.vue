@@ -16,8 +16,16 @@
 			Nothing here for you yet. Use the desk for now.
 		</div>
 
-		<!-- workspaces: tabs on a computer, chips that scroll on a phone -->
-		<div v-if="workspaces.length > 1" class="mb-4 flex gap-1.5 overflow-x-auto" :class="isMobile ? '-mx-4 px-4 pb-1 [scrollbar-width:none]' : 'flex-wrap'" role="tablist" aria-label="Workspaces">
+		<!-- workspaces: tabs on a computer, chips that scroll on a phone; they stay at the top
+		     while the tiles scroll (a line under them once they're stuck) -->
+		<div v-if="workspaces.length > 1" ref="sentinel" aria-hidden="true" />
+		<div
+			v-if="workspaces.length > 1"
+			class="sticky top-0 z-10 mb-2 flex gap-1.5 overflow-x-auto border-b bg-surface-base py-2 transition-colors"
+			:class="[isMobile ? '-mx-4 px-4 [scrollbar-width:none]' : '-mx-5 flex-wrap px-5', stuck ? 'border-outline-gray-1' : 'border-transparent']"
+			role="tablist"
+			aria-label="Workspaces"
+		>
 			<button
 				v-for="w in tabs"
 				:key="w.key"
@@ -79,7 +87,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import PageTop from "@/components/PageTop.vue";
 import { Button, toast } from "frappe-ui";
 import { bootNow, isPinned, togglePin } from "@/boot";
@@ -90,6 +98,18 @@ import { counts, inWorkspace, setWorkspace, workspace, workspaces } from "@/work
 
 const b = computed(() => bootNow());
 const everything = ref(false);
+
+// the chips are stuck once the line above them has scrolled out of view
+const sentinel = ref(null);
+const stuck = ref(false);
+let seen = null;
+watch(sentinel, (el) => {
+	seen?.disconnect();
+	if (!el || typeof IntersectionObserver === "undefined") return;
+	seen = new IntersectionObserver(([e]) => (stuck.value = !e.isIntersecting));
+	seen.observe(el);
+});
+onBeforeUnmount(() => seen?.disconnect());
 const view = computed(() => (everything.value || !workspaces.value.length ? "all" : workspace.value));
 const tabs = computed(() => [
 	...workspaces.value.map((w) => ({ ...w, count: counts.value[w.key] })),
