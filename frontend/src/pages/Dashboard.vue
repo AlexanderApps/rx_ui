@@ -181,6 +181,7 @@ const HERE = {
 	tills: "/shifts",
 	stock_advice: "/advice",
 	low_stock: "/stock-health?tab=low",
+	transfer_routes: "/transfer-register?group_by=route",
 	expiring: "/stock-health?tab=expiring",
 	customer_requests: "/requests",
 	most_asked: "/pings",

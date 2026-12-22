@@ -50,6 +50,20 @@
 				/>
 			</div>
 
+			<!-- value sent by route, largest first (managers only: rx_setup sends routes to those who see values) -->
+			<div v-if="d.routes?.length" class="rx-chart mb-4 rounded-6 border border-outline-gray-1 bg-surface-base p-3 sm:p-4" :style="{ height: `${Math.max(176, routeRows.length * 34 + 96)}px` }">
+				<BarChart
+					title="Value sent by route"
+					:subtitle="d.routes.length > ROUTES ? `The ${ROUTES} largest of ${d.routes.length} routes, at valuation` : 'At valuation, largest first'"
+					:data="routeRows"
+					x="route"
+					y="value"
+					horizontal
+					:y-axis="{ format: compact }"
+					:series-config="{ value: { name: 'Value sent', showDataLabels: true } }"
+				/>
+			</div>
+
 			<PageTabs v-model="f.group_by" :tabs="GROUPS" label="Show" />
 			<div :class="{ 'opacity-60': loading }">
 				<!-- each transfer, opening into its lines -->
@@ -274,6 +288,19 @@ watch(
 	},
 	{ deep: true },
 );
+
+// value by route: the largest few, in rx_setup's order (largest first)
+const ROUTES = 10;
+const routeRows = computed(() => (d.value?.routes || []).slice(0, ROUTES).map((r) => ({ route: r.label, value: r.value })));
+const compact = computed(() => {
+	let f;
+	try {
+		f = new Intl.NumberFormat(undefined, { style: "currency", currency: d.value?.currency || "GHS", notation: "compact", maximumFractionDigits: 1 });
+	} catch {
+		f = new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 });
+	}
+	return (v) => f.format(v);
+});
 
 // the chart's rows: transfers per day (per week past two months), per status, empty periods kept
 const trend = computed(() => {
