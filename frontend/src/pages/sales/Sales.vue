@@ -60,7 +60,7 @@
 								<div class="flex-1 rounded-t-sm bg-surface-gray-7" :style="{ height: pct(b.now) }" />
 								<div class="flex-1 rounded-t-sm bg-surface-gray-3" :style="{ height: pct(b.then) }" />
 							</div>
-							<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-4 bg-surface-gray-9 px-2 py-1 text-xs text-ink-white group-hover:block">
+							<div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-4 bg-surface-gray-9 px-2 py-1 text-xs text-ink-gray-1 group-hover:block">
 								{{ b.label }} · {{ m(b.now) }} <span class="opacity-70">({{ m(b.then) }})</span>
 							</div>
 						</div>

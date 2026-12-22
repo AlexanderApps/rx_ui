@@ -10,7 +10,7 @@
 				<MobileNavItem label="Home" :icon="ICONS.house" :route="{ name: 'home' }" />
 				<MobileNavItem v-if="canScan" label="Scan" :icon="ICONS.scan" :route="{ name: 'lookup' }" />
 				<MobileNavItem label="Start" @click="sheet = true">
-					<span class="size-9 -my-1.5 grid place-items-center rounded-full bg-surface-gray-9 text-ink-white shadow-sm" aria-hidden="true">
+					<span class="size-9 -my-1.5 grid place-items-center rounded-full bg-surface-gray-9 text-ink-gray-1 shadow-sm" aria-hidden="true">
 						<span class="lucide-plus size-5" />
 					</span>
 				</MobileNavItem>
@@ -18,7 +18,7 @@
 					<template #default="{ active }">
 						<span class="relative">
 							<span class="lucide-list-todo size-6" :class="active ? 'text-ink-gray-8' : 'text-ink-gray-5'" />
-							<span v-if="b?.todo" class="absolute -end-2.5 -top-1.5 min-w-[18px] rounded-full bg-surface-red-5 px-1 text-center text-[10px] font-semibold leading-[18px] text-ink-white tabular-nums">
+							<span v-if="b?.todo" class="absolute -end-2.5 -top-1.5 min-w-[18px] rounded-full bg-surface-red-5 px-1 text-center text-[10px] font-semibold leading-[18px] text-white tabular-nums">
 								{{ b.todo > 99 ? "99+" : b.todo }}
 							</span>
 						</span>
