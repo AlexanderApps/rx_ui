@@ -10,9 +10,22 @@
                 A screen with something waiting, or the one open, is never hidden in More
        Apps     Open POS, Print label (new tab), Rx Home
        footer   who's signed in, collapse
+       right edge  click to collapse / expand (as in the desk): the cursor says which way
      Collapsed to icons on tablets; the person can toggle it. -->
 <template>
-	<Sidebar v-model:collapsed="collapsed" width="15rem">
+	<Sidebar v-model:collapsed="collapsed" width="15rem" class="relative">
+		<!-- the right edge: a click collapses or expands (the cursor points the way it goes);
+		     the Collapse button below does the same for keyboards and screen readers -->
+		<div
+			class="group absolute inset-y-0 right-0 z-10 w-1.5"
+			:class="collapsed ? 'cursor-e-resize' : 'cursor-w-resize'"
+			:title="collapsed ? 'Expand the sidebar' : 'Collapse the sidebar'"
+			aria-hidden="true"
+			data-testid="sidebar-edge"
+			@click="collapsed = !collapsed"
+		>
+			<div class="ml-auto h-full w-px bg-transparent transition-colors group-hover:bg-outline-gray-3" />
+		</div>
 		<SidebarHeader title="RxPharm" :subtitle="b?.branch || b?.company" :menu-items="menu" />
 		<!-- stays put: only what's below scrolls -->
 		<div v-if="workspaces.length > 1" class="shrink-0 px-2 pb-2 pt-1" :class="collapsed ? 'flex justify-center' : ''">

@@ -169,7 +169,8 @@ Customers, Item lookup** as far as they may open them, filled to three by what t
 workspace's first five screens (`rx_ui.workspaces.TOP`, not the pinned ones), then **More**
 with the rest (open or not is remembered in the browser; a screen with something waiting, or
 the one open, is never hidden there); **Apps** (Open POS, Print label, Rx Home). Collapsed
-(tablets), the switcher is the workspace's icon.
+(tablets), the switcher is the workspace's icon. A click on the sidebar's right edge collapses or
+expands it, as in the desk (the cursor points the way it goes).
 
 The workspace **follows the screen opened** (from search, Home, a notification) unless it's
 pinned, and is saved for the person (a user default), so it's the same on their other
