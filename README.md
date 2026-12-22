@@ -157,7 +157,7 @@ summary and links there.
 rx_ui shows, shapes, defaults and checks who may open a screen; a rule that must hold
 however a document is made lives in the domain app (the document's validation or a hook),
 and rx_ui only says it kindly. rx_ui reaches a domain app through its `ui_api` only:
-`rx_stock.ui_api` so far (rx_care, rx_delivery and rx_setup follow).
+`rx_stock.ui_api`, `rx_care.ui_api` and `rx_delivery.ui_api` so far (rx_setup follows).
 `tests/test_boundaries.py` fails on any import, string path or page call past it, or on a
 private name.
 

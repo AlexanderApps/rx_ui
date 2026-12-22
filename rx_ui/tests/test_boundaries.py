@@ -10,7 +10,7 @@ import unittest
 
 import frappe
 
-BOUNDED = ("rx_stock",)
+BOUNDED = ("rx_stock", "rx_care", "rx_delivery")
 
 
 def _files():
@@ -28,8 +28,9 @@ class TestBoundaries(unittest.TestCase):
 	def test_only_ui_api(self):
 		bad = []
 		for app in BOUNDED:
-			# "from rx_stock.x import", "import rx_stock.x", "rx_stock.x.y" in a string (hooks, badges, pages' calls)
-			pat = re.compile(rf"(?:from\s+{app}(?:\.(?!ui_api\b)\w+)+\s+import|from\s+{app}\s+import\s+(?!ui_api\b)\w+|import\s+{app}\.(?!ui_api\b)|[\"'`]{app}\.(?!ui_api\b)\w)")
+			# "from rx_stock.x import", "import rx_stock.x", "rx_stock.x.y" in a string (hooks, badges,
+			# pages' calls), "/api/method/rx_stock.x" in a link
+			pat = re.compile(rf"(?:from\s+{app}(?:\.(?!ui_api\b)\w+)+\s+import|from\s+{app}\s+import\s+(?!ui_api\b)\w+|import\s+{app}\.(?!ui_api\b)|[\"'`]{app}\.(?!ui_api\b)\w|/api/method/{app}\.(?!ui_api\b)\w)")
 			priv = re.compile(rf"{app}\.ui_api\.(_\w+)|from\s+{app}\.ui_api\s+import\s+[^\n]*\b_\w+")
 			for path in _files():
 				for n, line in enumerate(open(path, encoding="utf-8"), 1):

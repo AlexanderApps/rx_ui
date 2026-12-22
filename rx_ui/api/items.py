@@ -131,7 +131,7 @@ def generic_suggestions(item_name: str, item_code: str | None = None) -> list[di
 	if not _has("rx_care") or len((item_name or "").strip()) < 3:
 		return []
 	try:
-		from rx_care.generics import suggest_details
+		from rx_care.ui_api import suggest_generic as suggest_details
 
 		return suggest_details(item_name, item_code)
 	except Exception:  # noqa: BLE001 -- a suggestion is a nicety
@@ -146,7 +146,7 @@ def pick_generic(generic: str, item_name: str | None = None) -> dict:
 	if not can_create():
 		frappe.throw(_("You can't add items."), frappe.PermissionError)
 	if _has("rx_care"):
-		from rx_care.generics import pick
+		from rx_care.ui_api import pick_generic as pick
 
 		name = pick(generic, item_name)
 	else:

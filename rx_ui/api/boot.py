@@ -84,7 +84,7 @@ ACTIONS = [
 		"check": "rx_ui.api.deliveries.can_use",
 		"badge": "rx_ui.api.deliveries.badge",
 		"tone": "amber",
-		"home": {"key": "deliveries", "section": "Sell", "label": "Deliveries", "order": 128, "badge": "rx_delivery.delivery.badge"},
+		"home": {"key": "deliveries", "section": "Sell", "label": "Deliveries", "order": 128, "badge": "rx_delivery.ui_api.deliveries_badge"},
 	},
 	{
 		"key": "requests",
@@ -121,7 +121,7 @@ ACTIONS = [
 		"check": "rx_ui.api.care.can_refills",
 		"badge": "rx_ui.api.care.refills_badge",
 		"tone": "red",
-		"home": {"key": "refills_due", "section": "Sell", "label": "Refills due", "order": 36, "badge": "rx_care.medication.home_badge"},
+		"home": {"key": "refills_due", "section": "Sell", "label": "Refills due", "order": 36, "badge": "rx_care.ui_api.refills_badge"},
 	},
 	{
 		"key": "vitals",
@@ -152,7 +152,7 @@ ACTIONS = [
 		"check": "rx_ui.api.adr.can_use",
 		"badge": "rx_ui.api.adr.badge",
 		"tone": "red",
-		"home": {"key": "adr_reports", "section": "Sell", "label": "ADR reports", "order": 39, "badge": "rx_care.adr.home_badge"},
+		"home": {"key": "adr_reports", "section": "Sell", "label": "ADR reports", "order": 39, "badge": "rx_care.ui_api.adr_badge"},
 	},
 	{
 		"key": "advice",

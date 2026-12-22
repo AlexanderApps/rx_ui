@@ -206,9 +206,9 @@ import { money } from "@/format";
 import { confirmAction } from "@/leave";
 import { isMobile } from "@/screen";
 
-const PACK = "rx_delivery.rx_delivery.doctype.rx_delivery.rx_delivery.mark_packed";
-const CHECK = "rx_delivery.rx_delivery.doctype.rx_delivery.rx_delivery.mark_checked";
-const AGAIN = "rx_delivery.driver.try_again";
+const PACK = "rx_delivery.ui_api.mark_packed";
+const CHECK = "rx_delivery.ui_api.mark_checked";
+const AGAIN = "rx_delivery.ui_api.try_again";
 
 // who and where, the same on every list
 const Who = (p) => {
@@ -337,16 +337,16 @@ async function sendTrip(t) {
 
 async function cameBack(d) {
 	const ok = await confirmAction(`Returned: ${d.customer_name}?`, d.source_type === "Sales Invoice" || d.source_type === "Delivery Note" ? "A draft return of the sale is made, to check and submit, so the stock goes back." : "It's marked as returned.", "Returned", "red");
-	if (ok) await act(`ret:${d.name}`, "rx_delivery.driver.returned", { name: d.name }, "Marked as returned");
+	if (ok) await act(`ret:${d.name}`, "rx_delivery.ui_api.returned", { name: d.name }, "Marked as returned");
 }
 
 async function whatsapp(d) {
 	busy.value = `wa:${d.name}`;
 	try {
-		const [msg] = await api("rx_delivery.messages.for_delivery", { name: d.name });
+		const [msg] = await api("rx_delivery.ui_api.messages_for", { name: d.name });
 		if (!msg?.url) throw new Error("No WhatsApp number for this customer.");
 		window.open(msg.url, "_blank", "noopener");
-		api("rx_delivery.messages.opened", { name: d.name, kind: msg.kind }).catch(() => {});
+		api("rx_delivery.ui_api.message_opened", { name: d.name, kind: msg.kind }).catch(() => {});
 	} catch (e) {
 		error.value = errorText(e);
 	} finally {
@@ -389,12 +389,12 @@ async function record(method, args, which, done) {
 }
 const saveDelivered = () =>
 	record(
-		"rx_delivery.driver.delivered",
+		"rx_delivery.ui_api.delivered",
 		{ name: cur.value.name, received_by: form.received_by || null, id_checked: form.id_checked ? 1 : 0, collected_method: form.method || null, collected_amount: form.method && form.method !== "Not collected" ? form.amount : null },
 		"delivered",
 		`Delivered: ${cur.value.customer_name}`,
 	);
-const saveFailed = () => record("rx_delivery.driver.failed", { name: cur.value.name, reason: form.reason, note: form.note || null }, "failed", `Not delivered: ${cur.value.customer_name}`);
+const saveFailed = () => record("rx_delivery.ui_api.failed", { name: cur.value.name, reason: form.reason, note: form.note || null }, "failed", `Not delivered: ${cur.value.customer_name}`);
 
 load();
 const canCouriers = (bootNow()?.actions || []).some((a) => a.key === "couriers");

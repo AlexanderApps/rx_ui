@@ -39,7 +39,7 @@ def can_vitals(user: str | None = None) -> bool:
 
 
 def refills_badge(user: str | None = None) -> int:
-	from rx_care.medication import home_badge
+	from rx_care.ui_api import refills_badge as home_badge
 
 	b = home_badge(user)
 	return cint(b.get("count")) if b else 0
@@ -51,7 +51,7 @@ def refills(scope_: str = "branch", within: int = 7) -> dict:
 	"""Patients with medication overdue or due within `within` days, most overdue first."""
 	if not can_refills():
 		frappe.throw(_("You can't see refills."), frappe.PermissionError)
-	from rx_care.medication import due
+	from rx_care.ui_api import refills_due as due
 
 	branch = scope.my_branch() if scope_ == "branch" else None
 	rows = due(within=cint(within) or 7, branch=branch)
@@ -100,7 +100,7 @@ def vitals_context(patient: str) -> dict:
 	if not can_vitals():
 		frappe.throw(_("You can't record vitals."), frappe.PermissionError)
 	frappe.get_doc("Customer", patient).check_permission("read")
-	from rx_care.permissions import is_pharmacist
+	from rx_care.ui_api import is_pharmacist
 
 	c = frappe.db.get_value("Customer", patient, ["name", "customer_name", "gender", "rx_date_of_birth", "rx_allergies", "mobile_no"], as_dict=True)
 	pharmacist = is_pharmacist()
@@ -112,7 +112,7 @@ def vitals_context(patient: str) -> dict:
 	)
 	last = None
 	if frappe.has_permission(CHECK, "read"):
-		from rx_care.api import recent_readings
+		from rx_care.ui_api import recent_readings
 
 		got = recent_readings(patient, limit=1)
 		if got:

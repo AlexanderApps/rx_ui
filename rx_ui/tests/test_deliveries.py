@@ -16,7 +16,7 @@ class TestSend(unittest.TestCase):
 		made = MagicMock(return_value="TRIP-1")
 		with patch.object(D, "_whs", return_value=["Adenta Retail"]), patch.object(
 			D.frappe.db, "get_value", side_effect=lambda dt, n, f: where[n]
-		), patch.object(D, "_dead_trips", return_value=set()), patch("rx_delivery.trips.make_trip", made), patch.object(
+		), patch.object(D, "_dead_trips", return_value=set()), patch("rx_delivery.ui_api.make_trip", made), patch.object(
 			D, "_send", return_value=submit
 		):
 			return D.send(list(where), "C-1"), made

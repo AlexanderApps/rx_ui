@@ -52,7 +52,7 @@ def record_url(patient: str) -> str:
 	from frappe.utils import add_months, quote
 
 	return (
-		f"/api/method/rx_care.record.view?patient={quote(patient)}&from_date={add_months(nowdate(), -12)}&to_date={nowdate()}"
+		f"/api/method/rx_care.ui_api.record_view?patient={quote(patient)}&from_date={add_months(nowdate(), -12)}&to_date={nowdate()}"
 		"&measures=bp,pulse,spo2,temperature,body&notes=1&medications=1"
 	)
 
@@ -90,7 +90,7 @@ def medication_list(txt: str = "", status: str = "Active") -> dict:
 
 
 def _options() -> dict:
-	from rx_care.permissions import is_pharmacist
+	from rx_care.ui_api import is_pharmacist
 
 	f = {} if is_pharmacist() else {"confidential": 0}
 	return {"conditions": frappe.get_all("Rx Condition", f, pluck="name", order_by="name")}
@@ -180,14 +180,14 @@ def referral_list(txt: str = "") -> dict:
 	rows = frappe.get_list(REF, or_filters=or_f, fields=["name", "patient", "patient_name", "referred_to", "urgency", "referral_date", "reason"], order_by="referral_date desc, creation desc", limit_page_length=50)
 	for r in rows:
 		r.referral_date = str(r.referral_date)
-		r.print_url = f"/api/method/rx_care.record.view?referral={frappe.utils.quote(r.name)}"
+		r.print_url = f"/api/method/rx_care.ui_api.record_view?referral={frappe.utils.quote(r.name)}"
 	return {"rows": rows, "desk_list_url": "/app/rx-referral"}
 
 
 @frappe.whitelist()
 def referral_context(patient: str | None = None) -> dict:
 	_need(can_refer(), _("refer patients"))
-	from rx_care.record import options
+	from rx_care.ui_api import record_options as options
 
 	o = options()
 	return {
@@ -236,4 +236,4 @@ def save_referral(values) -> dict:
 	except Exception:  # noqa: BLE001 -- the branch is a nicety
 		pass
 	d.insert()
-	return {"name": d.name, "print_url": f"/api/method/rx_care.record.view?referral={frappe.utils.quote(d.name)}"}
+	return {"name": d.name, "print_url": f"/api/method/rx_care.ui_api.record_view?referral={frappe.utils.quote(d.name)}"}

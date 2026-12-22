@@ -38,7 +38,7 @@ PRINT_FORMAT = "Rx ADR Report (FDA)"
 def can_use(user: str | None = None) -> bool:
 	if "rx_care" not in frappe.get_installed_apps():
 		return False
-	from rx_care.permissions import is_pharmacist
+	from rx_care.ui_api import is_pharmacist
 
 	return is_pharmacist(user)
 
@@ -72,7 +72,7 @@ def listing() -> dict:
 @frappe.whitelist()
 def new() -> dict:
 	_need()
-	from rx_care.adr import reporter_defaults
+	from rx_care.ui_api import reporter_defaults
 
 	return {"values": {"report_type": "Adverse reaction", "learned_on": today(), **reporter_defaults()}, "options": _options()}
 
@@ -87,7 +87,7 @@ def _options() -> dict:
 @frappe.whitelist()
 def patient(customer: str, learned_on: str | None = None) -> dict:
 	_need()
-	from rx_care.adr import patient_details, sales_of
+	from rx_care.ui_api import patient_details, sales_of
 
 	name = frappe.db.get_value("Customer", customer, "customer_name")
 	if not name:
@@ -98,13 +98,13 @@ def patient(customer: str, learned_on: str | None = None) -> dict:
 @frappe.whitelist()
 def products(invoice: str, patient: str | None = None) -> list[dict]:
 	_need()
-	from rx_care.adr import products_from
+	from rx_care.ui_api import products_from
 
 	return [{k: (str(v) if k in ("expiry_date", "date_started") and v else v) for k, v in r.items()} for r in products_from(invoice, patient)]
 
 
 def _view(doc) -> dict:
-	from rx_care.adr import missing
+	from rx_care.ui_api import adr_missing as missing
 
 	editable = doc.status in ("Draft", "Ready") and bool(frappe.has_permission(DOCTYPE, "write", doc=doc))
 	q = f"doctype={frappe.utils.quote(DOCTYPE)}&name={frappe.utils.quote(doc.name)}&format={frappe.utils.quote(PRINT_FORMAT)}"
@@ -168,7 +168,7 @@ def save(values, products=None, name: str | None = None, modified: str | None = 
 	if products is not None:
 		doc.set("products", [{k: r.get(k) or None for k in PRODUCT} for r in rows])
 	if doc.is_new() and doc.patient and not doc.get("other_medicines"):
-		from rx_care.adr import other_medicines
+		from rx_care.ui_api import other_medicines
 
 		exclude = [r.item for r in doc.products if r.item]
 		doc.set("other_medicines", other_medicines(doc.patient, str(doc.learned_on or today()), exclude))
@@ -179,7 +179,7 @@ def save(values, products=None, name: str | None = None, modified: str | None = 
 
 
 def _missing(doc) -> list[str]:
-	from rx_care.adr import missing
+	from rx_care.ui_api import adr_missing as missing
 
 	return missing(doc)
 
@@ -187,7 +187,7 @@ def _missing(doc) -> list[str]:
 @frappe.whitelist(methods=["POST"])
 def status(name: str, status: str, sent_on: str | None = None, method: str | None = None, reference: str | None = None) -> dict:
 	_need()
-	from rx_care.adr import set_status
+	from rx_care.ui_api import set_adr_status as set_status
 
 	set_status(name, status, sent_on=sent_on, method=method, reference=reference)
 	return _view(frappe.get_doc(DOCTYPE, name))
@@ -195,7 +195,7 @@ def status(name: str, status: str, sent_on: str | None = None, method: str | Non
 
 def badge(user: str | None = None) -> int:
 	"""Reports due to the FDA within 2 days or late (Rx Care's Rx Home badge)."""
-	from rx_care.adr import home_badge
+	from rx_care.ui_api import adr_badge as home_badge
 
 	b = home_badge(user)
 	return cint(b.get("count")) if b else 0

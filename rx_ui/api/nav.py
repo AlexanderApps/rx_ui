@@ -125,7 +125,7 @@ def _ours(user: str) -> list[dict]:
 		if c.get("to_send"):
 			out.append({"key": "to_send", "label": _("Requests to send"), "count": c["to_send"], "to": "/transfers?tab=to_send", "icon": "package", "tone": "orange"})
 	if "refills" in ok:
-		from rx_care.medication import home_badge
+		from rx_care.ui_api import refills_badge as home_badge
 
 		b = home_badge(user)
 		if b and b.get("count"):

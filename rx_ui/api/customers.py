@@ -140,11 +140,11 @@ def care(customer: str) -> dict | None:
 	latest health check."""
 	if not _has("rx_care") or not frappe.has_permission("Rx Chronic Medication", "read"):
 		return None
-	from rx_care import medication
+	from rx_care.ui_api import medication_for
 
 	meds = []
 	today = getdate(nowdate())
-	for m in medication.for_patient(customer):
+	for m in medication_for(customer):
 		meds.append(
 			{
 				"name": m.name,
@@ -158,7 +158,7 @@ def care(customer: str) -> dict | None:
 	meds.sort(key=lambda m: (m["days"] is None, m["days"] if m["days"] is not None else 0))
 	check = None
 	if frappe.has_permission("Rx Health Check", "read"):
-		from rx_care.api import recent_readings
+		from rx_care.ui_api import recent_readings
 
 		last = recent_readings(customer, limit=1)
 		if last:

@@ -409,7 +409,7 @@ def _rider_ok() -> bool:
 
 
 def _rider(se_name: str) -> str | None:
-	from rx_delivery.delivery import create_from
+	from rx_delivery.ui_api import create_from
 
 	return create_from("Stock Entry", se_name)
 
