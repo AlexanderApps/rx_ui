@@ -162,6 +162,16 @@ and rx_ui only says it kindly. rx_ui reaches a domain app through its `ui_api` o
 `tests/test_boundaries.py` fails on any import, string path or page call past it, or on a
 private name.
 
+**Which versions fit.** rx_setup and rx_stock are `required_apps`; rx_care and rx_delivery are
+optional. `rx_ui/compat.py` names the oldest version of each that this Rx UI works with and the
+`ui_api` CONTRACT it was written against (a ui_api raises CONTRACT when a name rx_ui relies on
+is removed or changes shape). `bench migrate` stops before changing anything when an installed
+app is too old or speaks another contract, and says what to update; `RX_UI_SKIP_COMPAT=1` lets
+an emergency migrate through. System Managers also see the same lines in a bar at the top of
+/rx, in case the code was updated without a migrate; nobody else does. When a domain app's
+ui_api changes, raise the minimum in `compat.py` with the rx_ui release that needs it
+(`tests/test_compat.py` checks the bench's apps fit).
+
 ## Workspaces and the sidebar
 
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):

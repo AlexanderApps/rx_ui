@@ -561,12 +561,23 @@ def boot() -> dict:
 		"drafts": _drafts(),
 		"badges": badges(user),
 		"desk": _desk_link(user),
+		"compat": _compat(user),
 		"can": {
 			"customer": bool(frappe.has_permission("Customer", "create")),
 			"supplier": bool(frappe.has_permission("Supplier", "create")),
 		},
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
+
+
+def _compat(user: str) -> list[str] | None:
+	# System Managers only: apps out of step with this Rx UI (rx_ui.compat); never stops the boot
+	try:
+		from rx_ui.compat import for_boot
+
+		return for_boot(user)
+	except Exception:
+		return None
 
 
 def _desk_link(user: str) -> str | None:

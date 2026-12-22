@@ -29,7 +29,7 @@ class TestTileRoutes(unittest.TestCase):
 
 class TestTodo(unittest.TestCase):
 	def _tiles(self, tiles, badges):
-		return patch("rx_setup.home.page.visible", return_value=tiles), patch("rx_setup.home.page.get_badges", return_value=badges)
+		return patch("rx_setup.ui_api.home_page.visible", return_value=tiles), patch("rx_setup.ui_api.home_page.get_badges", return_value=badges)
 
 	def test_desk_tile_opens_here_with_the_screens_count(self):
 		if "rx_setup" not in frappe.get_installed_apps():

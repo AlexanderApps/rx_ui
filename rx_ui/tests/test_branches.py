@@ -17,7 +17,7 @@ def _shop():
 
 class TestBranches(unittest.TestCase):
 	def setUp(self):
-		self.apply = patch("rx_setup.api.apply", return_value={"queued": True}).start()
+		self.apply = patch("rx_setup.ui_api.api.apply", return_value={"queued": True}).start()
 
 	def tearDown(self):
 		patch.stopall()

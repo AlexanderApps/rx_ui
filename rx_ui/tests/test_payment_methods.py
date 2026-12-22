@@ -13,7 +13,7 @@ from rx_ui.api import payment_methods as P
 
 class TestPayments(unittest.TestCase):
 	def setUp(self):
-		self.apply = patch("rx_setup.api.apply", return_value={"queued": True}).start()
+		self.apply = patch("rx_setup.ui_api.api.apply", return_value={"queued": True}).start()
 
 	def tearDown(self):
 		patch.stopall()
