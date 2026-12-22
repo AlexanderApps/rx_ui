@@ -711,7 +711,8 @@ def get_boot() -> dict:
 def home_tiles() -> list[dict]:
 	"""hooks rx_home_tiles: a url tile for each screen (the check runs per person). A screen
 	may stand in for several of Rx Home's tiles (home: a list), each with its own check,
-	query and badge."""
+	query and badge. stands_in: where rx_stock, rx_care or rx_delivery adds a tile with the
+	same key, this one takes its place quietly (rx_setup home/registry.py)."""
 	out = []
 	for a in ACTIONS:
 		homes = a.get("home")
@@ -727,6 +728,7 @@ def home_tiles() -> list[dict]:
 				"kind": "url",
 				"target": f"/rx/{a['key']}{h.get('query') or ''}",
 				"check": h.get("check") or a["check"],
+				"stands_in": True,
 			}
 			if h.get("badge"):
 				t["badge"] = h["badge"]
