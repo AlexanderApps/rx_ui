@@ -36,7 +36,7 @@ MR, SE = "Material Request", "Stock Entry"
 
 
 def _rx():
-	from rx_setup import transfers
+	from rx_setup.ui_api import transfers
 
 	return transfers
 
@@ -55,16 +55,16 @@ def _check():
 
 def _my_warehouses() -> set[str] | None:
 	"""The person's warehouses (None: every warehouse)."""
-	from rx_setup.scope import warehouses
+	from rx_setup.ui_api.scope import warehouses
 
 	w = warehouses()
 	return None if w is None else set(w)
 
 
 def _tr():
-	"""rx_setup.transfer_requests, on an rx_setup that has it."""
+	"""Transfer requests (rx_setup.ui_api.transfer_requests), on an rx_setup that has them."""
 	try:
-		from rx_setup import transfer_requests
+		from rx_setup.ui_api import transfer_requests
 
 		return transfer_requests
 	except ImportError:
@@ -72,7 +72,7 @@ def _tr():
 
 
 def _my_branches() -> list[str] | None:
-	from rx_setup.scope import branches
+	from rx_setup.ui_api.scope import branches
 
 	return branches()
 
@@ -208,7 +208,7 @@ def _source_of(stock_entry: str) -> str | None:
 
 def _transit() -> tuple[list[dict], list[dict]]:
 	"""Transfers on their way: (arriving at my branches, sent from my branches), one per Stock Entry."""
-	from rx_setup.rx_setup.report.goods_in_transit.goods_in_transit import data
+	from rx_setup.ui_api.goods_in_transit import data
 
 	mine = _my_branches()
 	T = _rx()
@@ -301,9 +301,9 @@ def batches(item_code: str, warehouse: str) -> list[dict]:
 
 # ---- logistic areas (rx_setup.logistic_areas) -----------------------------------------------------------
 def _la():
-	"""rx_setup.logistic_areas when the Logistic Area dimension exists."""
+	"""Logistic areas (rx_setup.ui_api.logistic_areas) when the Logistic Area dimension exists."""
 	try:
-		from rx_setup import logistic_areas
+		from rx_setup.ui_api import logistic_areas
 	except ImportError:
 		return None
 	return logistic_areas if logistic_areas.fields() else None
@@ -529,9 +529,9 @@ def push_context() -> dict:
 	whs = []
 	mine = _my_warehouses()
 	for b in from_:
-		for r in T._rows(b.name):
+		for r in T.branch_rows(b.name):
 			w = r.warehouse
-			if w and not T.is_transit(w) and not T._not_for_sale(w) and (mine is None or w in mine):
+			if w and not T.is_transit(w) and not T.not_for_sale(w) and (mine is None or w in mine):
 				whs.append({"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w, "branch": b.name})
 	return {
 		"warehouses": whs,
@@ -622,7 +622,7 @@ def arrival(name: str) -> dict:
 	T = _rx()
 	info = T.in_transit(name)
 	se = frappe.get_doc(SE, name)
-	fb = T._branch_from(se)
+	fb = T.branch_from(se)
 	notes = frappe.get_all(SE, {"outgoing_stock_entry": name, "docstatus": 1}, ["name", "posting_date", "rx_receipt_note"], order_by="creation")
 	delivery = None
 	if frappe.db.exists("DocType", "Rx Delivery"):

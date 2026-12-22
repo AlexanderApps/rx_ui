@@ -44,9 +44,9 @@ class TestAdr(unittest.TestCase):
 			self.assertIsNone(r.days_left)
 
 	def test_badge_counts(self):
-		with patch("rx_care.adr.home_badge", return_value={"count": 3, "tone": "orange"}):
+		with patch("rx_care.ui_api.adr_badge", return_value={"count": 3, "tone": "orange"}):
 			self.assertEqual(A.badge("x@y.z"), 3)
-		with patch("rx_care.adr.home_badge", return_value=None):
+		with patch("rx_care.ui_api.adr_badge", return_value=None):
 			self.assertEqual(A.badge("x@y.z"), 0)
 
 

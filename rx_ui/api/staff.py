@@ -35,7 +35,7 @@ def _on() -> bool:
 def can_use(user: str | None = None) -> bool:
 	if not _on():
 		return False
-	from rx_setup.setup_user import is_setup_user
+	from rx_setup.ui_api.setup_user import is_setup_user
 
 	return is_setup_user(user)
 
@@ -46,7 +46,7 @@ def _need() -> None:
 
 
 def _options() -> dict:
-	from rx_setup.setup_user import form_options
+	from rx_setup.ui_api.setup_user import form_options
 
 	o = form_options()
 	blocked = set(o["blocked_templates"])
@@ -118,7 +118,7 @@ def save(values, name: str | None = None) -> dict:
 	_need()
 	v = json.loads(values) if isinstance(values, str) else (values or {})
 	if name:
-		from rx_setup.setup_user import staff_allowed
+		from rx_setup.ui_api.setup_user import staff_allowed
 
 		staff_allowed(name)  # a clear reason: their own record, a privileged role, not their branch
 		doc = frappe.get_doc(STAFF, name)
@@ -155,7 +155,7 @@ def save(values, name: str | None = None) -> dict:
 
 def _apply(name: str) -> bool:
 	try:
-		from rx_setup import api as setup_api
+		from rx_setup.ui_api import api as setup_api
 
 		setup_api.apply(staff=name)
 		return True
@@ -169,7 +169,7 @@ def _apply(name: str) -> bool:
 def set_enabled(name: str, enabled: int) -> dict:
 	"""Turn someone off (they can't sign in; nothing is deleted) or back on."""
 	_need()
-	from rx_setup import api as setup_api
+	from rx_setup.ui_api import api as setup_api
 
 	setup_api.set_staff_enabled(name, cint(enabled))  # checks this person may manage them
 	return {"name": name, "enabled": cint(enabled), "applying": _apply(name)}
@@ -180,7 +180,7 @@ def sign_in_link(name: str, send: int = 0) -> dict:
 	"""A link to set their own password, for someone who has never signed in: emailed, or
 	returned to pass on. Their login must exist (made by apply)."""
 	_need()
-	from rx_setup.setup_user import staff_allowed
+	from rx_setup.ui_api.setup_user import staff_allowed
 
 	staff_allowed(name)
 	user = frappe.db.get_value(STAFF, name, "user")

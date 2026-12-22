@@ -23,7 +23,7 @@ KINDS = {
 		"party": "supplier",
 		"party_name": "supplier_name",
 		"date": "schedule_date",
-		"check": "rx_setup.purchasing.approves_orders",
+		"check": "rx_setup.ui_api.purchasing.approves_orders",
 		"amount": "po_approval_amount",
 	},
 	"so": {
@@ -32,7 +32,7 @@ KINDS = {
 		"party": "customer",
 		"party_name": "customer_name",
 		"date": "delivery_date",
-		"check": "rx_setup.selling.approves_orders",
+		"check": "rx_setup.ui_api.selling.approves_orders",
 		"amount": "so_approval_amount",
 	},
 }

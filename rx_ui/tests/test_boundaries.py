@@ -10,7 +10,7 @@ import unittest
 
 import frappe
 
-BOUNDED = ("rx_stock", "rx_care", "rx_delivery")
+BOUNDED = ("rx_stock", "rx_care", "rx_delivery", "rx_setup")
 
 
 def _files():
@@ -38,3 +38,9 @@ class TestBoundaries(unittest.TestCase):
 					if pat.search(code) or priv.search(code):
 						bad.append(f"{os.path.relpath(path, frappe.get_app_path('rx_ui', '..'))}:{n}: {line.strip()[:120]}")
 		self.assertEqual(bad, [], "rx_ui reaches past a domain app's ui_api:\n" + "\n".join(bad))
+
+	def test_no_pos_next_internals(self):
+		"""POS Next is reached through rx_setup.ui_api.pos, never imported by rx_ui itself."""
+		pat = re.compile(r"(?:from\s+pos_next[\w.]*\s+import|import\s+pos_next)")
+		bad = [f"{os.path.basename(p)}:{n}" for p in _files() if p.endswith(".py") for n, line in enumerate(open(p, encoding="utf-8"), 1) if pat.search(line.split("#", 1)[0])]
+		self.assertEqual(bad, [], "rx_ui imports POS Next directly: " + ", ".join(bad))

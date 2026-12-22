@@ -104,7 +104,7 @@ async function load() {
 async function pin(a) {
 	pinning.value = a.item_code;
 	try {
-		await api("rx_setup.alternatives.pin", { item_code: props.itemCode, alternative: a.item_code });
+		await api("rx_setup.ui_api.alternatives.pin", { item_code: props.itemCode, alternative: a.item_code });
 		pinned.add(a.item_code);
 		toast.success(`${a.item_name} pinned`);
 	} catch (e) {

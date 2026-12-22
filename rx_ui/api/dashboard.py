@@ -14,7 +14,7 @@ import frappe
 def can_use(user: str | None = None) -> bool:
 	"""Boot check: rx_setup's dashboard is on and the person has a card on it."""
 	try:
-		from rx_setup.home.dashboard import has_any
+		from rx_setup.ui_api.dashboard import has_any
 	except ImportError:
 		return False
 	return has_any(user)
@@ -24,8 +24,8 @@ def can_use(user: str | None = None) -> bool:
 def get(period: str | None = None, fresh: int = 0) -> dict:
 	if not can_use():
 		frappe.throw(frappe._("Not permitted"), frappe.PermissionError)
-	from rx_setup.home import dashboard as D
-	from rx_setup.home import widgets as W
+	from rx_setup.ui_api import dashboard as D
+	from rx_setup.ui_api import widgets as W
 
 	out = D.get_dashboard(period, fresh)
 	if not out.get("enabled"):

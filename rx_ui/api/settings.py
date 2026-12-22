@@ -43,7 +43,7 @@ def _on() -> bool:
 
 
 def _levels() -> set[str]:
-	from rx_setup.levels import levels
+	from rx_setup.ui_api.levels import levels
 
 	return levels()
 
@@ -51,7 +51,7 @@ def _levels() -> set[str]:
 def can_use(user: str | None = None) -> bool:
 	if not _on():
 		return False
-	from rx_setup.levels import levels
+	from rx_setup.ui_api.levels import levels
 
 	return bool(levels(user) & {"business", "accounts"})
 
@@ -77,7 +77,7 @@ def _sections() -> dict[str, dict]:
 
 
 def _level_of(section: str) -> str:
-	from rx_setup.levels import section_levels
+	from rx_setup.ui_api.levels import section_levels
 
 	return section_levels().get(section, "business")
 

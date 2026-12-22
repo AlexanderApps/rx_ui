@@ -20,7 +20,7 @@ RECENT = 12
 
 
 def _dash():
-	from rx_setup.home import dashboard
+	from rx_setup.ui_api import dashboard
 
 	return dashboard
 
@@ -33,7 +33,7 @@ def my_scope(user: str | None = None) -> str | None:
 	if not frappe.has_permission(SI, "read", user=user):
 		return None
 	try:
-		from rx_setup.role_variants import with_bases
+		from rx_setup.ui_api.role_variants import with_bases
 
 		d = _dash()
 		w = d.by_key().get("sales")
@@ -70,7 +70,7 @@ def _ctx(sc: str, branch: str | None, day) -> frappe._dict:
 	ctx.start = ctx.end = day
 	ctx.prev_start = ctx.prev_end = getdate(add_days(day, -7))
 	if branch:  # one branch: its tills and cost centre
-		bits = d._branch_bits([branch])
+		bits = d.branch_bits([branch])
 		ctx.update(scope="branch", branches=bits.names, profile_of=bits.profile_of, cc_of=bits.cc_of, warehouses=bits.warehouses)
 	return ctx
 
@@ -84,7 +84,7 @@ def _call(fn, ctx):
 
 
 def _where(ctx) -> tuple[str, dict]:
-	from rx_setup.home.widgets import scope_sql
+	from rx_setup.ui_api.widgets import scope_sql
 
 	return scope_sql(ctx)
 
@@ -209,11 +209,11 @@ def day(date: str | None = None, branch: str | None = None) -> dict:
 		branch = here if here in choices else (choices[0] if len(choices) == 1 else None)
 	ctx = _ctx(sc, branch, d)
 
-	from rx_setup.home import widgets as W
+	from rx_setup.ui_api import widgets as W
 
 	total = _call(W.sales, ctx) or {}
-	before, n_before = W._sales_total(ctx, ctx.prev_start, ctx.prev_end)
-	now_total, n = W._sales_total(ctx, ctx.start, ctx.end)
+	before, n_before = W.sales_total(ctx, ctx.prev_start, ctx.prev_end)
+	now_total, n = W.sales_total(ctx, ctx.start, ctx.end)
 	rets = _returns(ctx)
 	return {
 		"scope": sc,

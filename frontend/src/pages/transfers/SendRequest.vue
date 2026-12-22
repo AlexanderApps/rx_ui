@@ -79,7 +79,7 @@
 		:text="`${r?.to_label} sees why. Nothing more is sent for it; you can still approve it later.`"
 		action="Decline"
 		icon="lucide-x"
-		method="rx_setup.transfer_requests.decline"
+		method="rx_setup.ui_api.transfer_requests.decline"
 		:args="{ name }"
 		@done="decided('declined')"
 	/>
@@ -139,7 +139,7 @@ async function approve() {
 	approving.value = true;
 	error.value = "";
 	try {
-		await api("rx_setup.transfer_requests.approve", { name });
+		await api("rx_setup.ui_api.transfer_requests.approve", { name });
 		toast.success(`${name} approved`);
 		refreshCounts();
 		await load();

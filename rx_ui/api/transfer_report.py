@@ -14,7 +14,7 @@ REPORT = "Transfer Register"
 def can_use(user: str | None = None) -> bool:
 	"""Boot check: rx_setup with the register, and the person may open the report."""
 	try:
-		from rx_setup import transfer_register  # noqa: F401
+		from rx_setup.ui_api import transfer_register  # noqa: F401
 	except ImportError:
 		return False
 	if not frappe.db.exists("Report", REPORT):
@@ -25,11 +25,11 @@ def can_use(user: str | None = None) -> bool:
 
 @frappe.whitelist()
 def get(filters=None, first: int = 0) -> dict:
-	"""rx_setup.transfer_register.data(filters); first: also the branches to choose from."""
+	"""rx_setup.ui_api.transfer_register.data(filters); first: also the branches to choose from."""
 	if not can_use():
 		frappe.throw(frappe._("Not permitted"), frappe.PermissionError)
-	from rx_setup import scope
-	from rx_setup.transfer_register import data
+	from rx_setup.ui_api import scope
+	from rx_setup.ui_api.transfer_register import data
 
 	filters = frappe.parse_json(filters) if isinstance(filters, str) else (filters or {})
 	out = data(filters)

@@ -19,7 +19,7 @@ def my_warehouses(company: str | None = None) -> list[dict]:
 	if company:
 		f["company"] = company
 	if has_rx():
-		from rx_setup.scope import warehouses
+		from rx_setup.ui_api.scope import warehouses
 
 		scope = warehouses()
 		if scope is not None:
@@ -69,7 +69,7 @@ def my_branches() -> list[str] | None:
 	"""The person's branches; None = every branch."""
 	if not has_rx():
 		return None
-	from rx_setup.scope import branches
+	from rx_setup.ui_api.scope import branches
 
 	return branches()
 
@@ -77,7 +77,7 @@ def my_branches() -> list[str] | None:
 def branch_warehouse(branch: str | None) -> str | None:
 	if not branch or not has_rx():
 		return None
-	from rx_setup.purchasing import branch_store
+	from rx_setup.ui_api.purchasing import branch_store
 
 	return branch_store(branch)
 

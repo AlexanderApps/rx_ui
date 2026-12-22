@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import frappe
 
-from rx_setup import sell_steps as S
+from rx_setup.ui_api import sell_steps as S
 
 
 def _order_view(order: str) -> dict:

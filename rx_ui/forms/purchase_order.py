@@ -85,7 +85,7 @@ class PurchaseOrder(Definition):
 			return False
 		if not scope.has_rx():
 			return True
-		from rx_setup.purchasing import uses_orders
+		from rx_setup.ui_api.purchasing import uses_orders
 
 		return uses_orders()
 

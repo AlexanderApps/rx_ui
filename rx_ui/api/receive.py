@@ -25,7 +25,7 @@ PO = "Purchase Order"
 def _purchasing() -> dict | None:
 	if "rx_setup" not in frappe.get_installed_apps():
 		return None
-	from rx_setup.purchasing import settings
+	from rx_setup.ui_api.purchasing import settings
 
 	return settings()
 
@@ -62,7 +62,7 @@ def _mine(company: str | None = None) -> list[dict]:
 
 def _default_warehouse(choices: list[str]) -> str | None:
 	if "rx_setup" in frappe.get_installed_apps():
-		from rx_setup import purchasing
+		from rx_setup.ui_api import purchasing
 
 		eff = purchasing.settings()
 		own, supplier = purchasing.supplier_store(frappe.session.user)

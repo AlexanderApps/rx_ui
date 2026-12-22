@@ -71,7 +71,7 @@ def _filters(show: str | None) -> dict:
 @frappe.whitelist()
 def overview(txt: str | None = None, show: str | None = None, start: int = 0) -> dict:
 	_need()
-	from rx_setup.credit import approved_only
+	from rx_setup.ui_api.credit import approved_only
 
 	filters = _filters(show)
 	or_filters = None
@@ -178,7 +178,7 @@ def save(values, name: str | None = None) -> dict:
 
 def _apply(name: str) -> bool:
 	try:
-		from rx_setup import api as setup_api
+		from rx_setup.ui_api import api as setup_api
 
 		setup_api.apply(credit_customer=name)
 		return True

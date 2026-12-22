@@ -177,7 +177,7 @@ ACTIONS = [
 		"check": "rx_ui.api.shifts.can_use",
 		"badge": "rx_ui.api.shifts.badge",
 		"tone": "amber",
-		"home": {"key": "shift_closings", "section": "Manage", "label": "Shift closings", "order": 110, "badge": "rx_setup.home.badges.open_shifts"},
+		"home": {"key": "shift_closings", "section": "Manage", "label": "Shift closings", "order": 110, "badge": "rx_setup.ui_api.badges.open_shifts"},
 	},
 	{
 		"key": "offline",
@@ -188,7 +188,7 @@ ACTIONS = [
 		"check": "rx_ui.api.offline.can_use",
 		"badge": "rx_ui.api.offline.badge",
 		"tone": "red",
-		"home": {"key": "offline_sales", "section": "Manage", "label": "Offline sales", "order": 112, "badge": "rx_setup.pos_offline.home_badge"},
+		"home": {"key": "offline_sales", "section": "Manage", "label": "Offline sales", "order": 112, "badge": "rx_setup.ui_api.pos_offline.home_badge"},
 	},
 	{
 		"key": "medication",
@@ -291,9 +291,9 @@ ACTIONS = [
 		# Rx Home's two approval tiles open here (each for its own approvers, with its badge)
 		"home": [
 			{"key": "approve_orders", "section": "Buy", "label": "Orders to approve", "order": 33, "query": "?type=po",
-			 "check": "rx_ui.api.approvals.po_can_use", "badge": "rx_setup.purchasing.pending_approval"},
+			 "check": "rx_ui.api.approvals.po_can_use", "badge": "rx_setup.ui_api.purchasing.pending_approval"},
 			{"key": "approve_sales_orders", "section": "Sell", "label": "Sales orders to approve", "order": 126, "query": "?type=so",
-			 "check": "rx_ui.api.approvals.so_can_use", "badge": "rx_setup.selling.pending_approval"},
+			 "check": "rx_ui.api.approvals.so_can_use", "badge": "rx_setup.ui_api.selling.pending_approval"},
 		],
 	},
 	{
@@ -425,7 +425,7 @@ def links(user: str | None = None) -> list[dict]:
 	if "rx_setup" not in frappe.get_installed_apps():
 		return []
 	try:
-		from rx_setup.home.page import visible
+		from rx_setup.ui_api.home_page import visible
 
 		tiles = visible(user or frappe.session.user)
 	except Exception:  # noqa: BLE001 -- links are extras, never stop the app loading
@@ -664,7 +664,7 @@ def _chat(user: str) -> str | None:
 	if "rx_setup" not in frappe.get_installed_apps():
 		return None
 	try:
-		from rx_setup.home.page import chat_url
+		from rx_setup.ui_api.home_page import chat_url
 
 		return chat_url(user)
 	except Exception:  # noqa: BLE001 -- the button is an extra

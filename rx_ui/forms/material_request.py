@@ -33,7 +33,7 @@ def _guess_from(d) -> str | None:
 	guess = None
 	branch = scope.my_branch()  # the branch they're working at in /rx
 	if branch and frappe.get_meta("Rx Branch").has_field("supplied_by"):
-		from rx_setup.purchasing import branch_store
+		from rx_setup.ui_api.purchasing import branch_store
 
 		guess = branch_store(frappe.db.get_value("Rx Branch", branch, "supplied_by"))
 	if not guess and to:
@@ -56,7 +56,7 @@ def _guess_branch(d) -> str | None:
 	to = scope.default_warehouse([w["name"] for w in scope.my_warehouses()])
 	if not to or not frappe.db.exists("DocType", "Rx Branch"):
 		return None
-	from rx_setup.transfers import branch_of
+	from rx_setup.ui_api.transfers import branch_of
 
 	rx_branch = branch_of(to)
 	return frappe.db.get_value("Rx Branch", rx_branch, "erpnext_branch") if rx_branch else None
@@ -115,7 +115,7 @@ class MaterialRequest(Definition):
 		if doc.docstatus != 1:
 			return None
 		try:
-			from rx_setup import transfer_requests as TR
+			from rx_setup.ui_api import transfer_requests as TR
 		except ImportError:
 			return None
 		if not doc.meta.has_field(TR.STATE) or not TR.is_between_branches(doc):

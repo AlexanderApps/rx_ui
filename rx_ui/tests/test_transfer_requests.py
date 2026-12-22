@@ -90,10 +90,12 @@ class TestFromAStoreWithoutABranch(TestRequests):
 	def _no_branch(self):
 		from rx_setup import transfer_requests as TR
 		from rx_setup import transfers as T
+		from rx_setup.ui_api import transfers as UI_T  # imported before patching: it must keep the real one
 
 		real = T.branch_of
 		fake = lambda w: None if w == FROM else real(w)  # noqa: E731
-		return patch.object(T, "branch_of", side_effect=fake), patch.object(TR, "branch_of", side_effect=fake)
+		# rx_ui asks through rx_setup.ui_api; rx_setup's own rules through transfer_requests
+		return patch.object(UI_T, "branch_of", side_effect=fake), patch.object(TR, "branch_of", side_effect=fake)
 
 	def test_listed_and_stopped_by_the_asker(self):
 		from rx_setup import transfer_requests as TR

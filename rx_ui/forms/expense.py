@@ -92,7 +92,7 @@ class Expense(Definition):
 
 	def values_of(self, doc):
 		v = super().values_of(doc)
-		debit, credit = self._rows(doc)
+		debit, credit = self.branch_rows(doc)
 		if debit:
 			v["rx_expense_account"] = debit[0].account
 			v["rx_amount"] = flt(debit[0].debit_in_account_currency)
@@ -130,7 +130,7 @@ class Expense(Definition):
 	def complex(self, doc):
 		if why := super().complex(doc):
 			return why
-		debit, credit = self._rows(doc)
+		debit, credit = self.branch_rows(doc)
 		if doc.voucher_type != JE or len(doc.accounts) != 2 or len(debit) != 1 or len(credit) != 1:
 			return _("It isn't a simple expense (one expense paid from one account).")
 		if frappe.get_cached_value("Account", debit[0].account, "root_type") != "Expense":

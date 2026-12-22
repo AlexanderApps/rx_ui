@@ -232,7 +232,7 @@ def _rx_home(user: str) -> list[dict]:
 	"""Rx Home's badges (its own setting turns them off), each opening its tile."""
 	if "rx_setup" not in frappe.get_installed_apps():
 		return []
-	from rx_setup.home.page import get_badges, visible
+	from rx_setup.ui_api.home_page import get_badges, visible
 
 	from rx_ui.api.boot import _href
 
@@ -408,7 +408,7 @@ def rx_home() -> list[dict]:
 	search finds those among the actions."""
 	if "rx_setup" not in frappe.get_installed_apps():
 		return []
-	from rx_setup.home.page import visible
+	from rx_setup.ui_api.home_page import visible
 
 	from rx_ui.api.boot import LINKS, _href
 	from rx_ui.api.boot import actions as boot_actions

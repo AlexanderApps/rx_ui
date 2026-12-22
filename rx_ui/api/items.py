@@ -51,7 +51,7 @@ def can_price(user: str | None = None) -> bool:
 def can_shelf(user: str | None = None) -> bool:
 	if not _has("rx_setup") or not frappe.db.exists("DocType", "Rx Shelf Location"):
 		return False
-	from rx_setup.shelf_locations import enabled
+	from rx_setup.ui_api.shelf_locations import enabled
 
 	return enabled() and bool(frappe.has_permission("Item", "write", user=user))
 
@@ -65,7 +65,7 @@ def _options(doctype: str, fieldname: str) -> list[str]:
 def _code_mode(group: str | None) -> dict:
 	if not _has("rx_setup"):
 		return {"mode": "Typed"}
-	from rx_setup.item_codes import next_code
+	from rx_setup.ui_api.item_codes import next_code
 
 	return next_code(group)
 
@@ -150,7 +150,7 @@ def pick_generic(generic: str, item_name: str | None = None) -> dict:
 
 		name = pick(generic, item_name)
 	else:
-		from rx_setup.item_generic import use_generic
+		from rx_setup.ui_api.item_generic import use_generic
 
 		name = use_generic(generic)
 	g = frappe.db.get_value("Rx Generic", name, ["name", "dosage_form", "atc_code"], as_dict=True) or {}
@@ -266,7 +266,7 @@ def _suggest(item_code: str, price_list: str) -> dict[str, dict]:
 	if not _has("rx_setup"):
 		return {}
 	try:
-		from rx_setup import pricing
+		from rx_setup.ui_api import pricing
 
 		cfg = pricing.settings(price_list)
 		if not cfg:
@@ -360,7 +360,7 @@ def set_shelf(item_code: str, warehouse: str, location: str) -> dict:
 		frappe.throw(_("Shelf locations aren't on, or you can't change items."), frappe.PermissionError)
 	if frappe.db.get_value("Rx Shelf Location", location, "warehouse") != warehouse or warehouse not in {w["name"] for w in scope.my_warehouses()}:
 		frappe.throw(_("That location isn't in one of your warehouses."), frappe.PermissionError)
-	from rx_setup.shelf_locations import assign
+	from rx_setup.ui_api.shelf_locations import assign
 
 	assign([item_code], location, main=1)
 	return {"shelf": frappe.db.get_value("Rx Shelf Location", location, "code")}

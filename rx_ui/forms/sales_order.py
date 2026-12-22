@@ -40,7 +40,7 @@ def _sell_from() -> list[dict]:
 	"""The person's warehouses an order may come from: a central store's only when its branch
 	sells by order (rx_setup.selling)."""
 	try:
-		from rx_setup.selling import closed_stores
+		from rx_setup.ui_api.selling import closed_stores
 	except ImportError:
 		return scope.my_warehouses()
 	shut = closed_stores()
@@ -157,7 +157,7 @@ class SalesOrder(Definition):
 	def steps(self, doc):
 		if doc.docstatus != 1:
 			return None
-		from rx_setup.sell_steps import next_steps
+		from rx_setup.ui_api.sell_steps import next_steps
 		from rx_ui.api.docs import link
 
 		out = next_steps(so=doc)
@@ -170,7 +170,7 @@ class SalesOrder(Definition):
 		return out
 
 	def list_tabs(self):
-		from rx_setup.sell_steps import flow, waiting_filters
+		from rx_setup.ui_api.sell_steps import flow, waiting_filters
 
 		if flow()["path"] == "si":
 			return {_("To invoice"): waiting_filters("bill")}

@@ -38,13 +38,13 @@ def _on() -> bool:
 def can_use(user: str | None = None) -> bool:
 	if not _on():
 		return False
-	from rx_setup.setup_user import is_setup_user
+	from rx_setup.ui_api.setup_user import is_setup_user
 
 	return is_setup_user(user)
 
 
 def can_edit(user: str | None = None) -> bool:
-	from rx_setup.setup_user import is_manager
+	from rx_setup.ui_api.setup_user import is_manager
 
 	return _on() and is_manager(user)
 
@@ -58,7 +58,7 @@ def _need(edit: bool = False) -> None:
 
 def _mine() -> set[str] | None:
 	"""The branches this person sees: None = all."""
-	from rx_setup.setup_user import is_manager, my_branches
+	from rx_setup.ui_api.setup_user import is_manager, my_branches
 
 	return None if is_manager() else (my_branches() or set())
 
@@ -189,7 +189,7 @@ def save(values, name: str | None = None) -> dict:
 
 def _apply(name: str) -> bool:
 	try:
-		from rx_setup import api as setup_api
+		from rx_setup.ui_api import api as setup_api
 
 		setup_api.apply(branch=name)
 		return True
@@ -204,7 +204,7 @@ def set_status(name: str, status: str) -> dict:
 	"""Close a branch (its tills and warehouses without stock turned off, staff lose access;
 	nothing deleted) or reopen it. rx_setup refuses while staff work only there."""
 	_need(edit=True)
-	from rx_setup import api as setup_api
+	from rx_setup.ui_api import api as setup_api
 
 	setup_api.set_branch_status(name, "Closed" if status == "Closed" else "Active")
 	return {"name": name, "status": status, "applying": _apply(name)}

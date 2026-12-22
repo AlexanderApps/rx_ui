@@ -12,7 +12,8 @@ from rx_ui.api import docs as D
 class TestDocs(unittest.TestCase):
 	def test_links_open_here_or_in_the_desk(self):
 		self.assertEqual(D.link("Sales Invoice", "SINV-1")["to"], "/doc/sales-invoice/SINV-1")
-		self.assertEqual(D.link("Delivery Note", "DN 1")["href"], "/app/delivery-note/DN%201")
+		self.assertEqual(D.link("Delivery Note", "DN 1")["to"], "/doc/delivery-note/DN%201")  # its own view since 0.49
+		self.assertEqual(D.link("Journal Entry", "JV 1")["href"], "/app/journal-entry/JV%201")
 		self.assertEqual(D.link("Sales Order", "SO 1")["to"], "/f/sales_order/SO%201")
 		self.assertIsNone(D.link("Sales Invoice", None))
 

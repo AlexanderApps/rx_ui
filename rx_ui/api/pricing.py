@@ -38,14 +38,14 @@ def _on() -> bool:
 def can_use(user: str | None = None) -> bool:
 	if not _on():
 		return False
-	from rx_setup.pricing import PAGE_ROLES
+	from rx_setup.ui_api.pricing import PAGE_ROLES
 
 	user = user or frappe.session.user
 	return user == "Administrator" or bool(set(PAGE_ROLES) & set(frappe.get_roles(user)))
 
 
 def can_rules(user: str | None = None) -> bool:
-	from rx_setup.levels import levels
+	from rx_setup.ui_api.levels import levels
 
 	return _on() and "business" in levels(user)
 

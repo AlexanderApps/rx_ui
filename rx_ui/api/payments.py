@@ -29,7 +29,7 @@ KINDS = {
 
 def _roles() -> tuple[str, ...]:
 	try:
-		from rx_setup.home.tiles import ACCOUNTS_ROLES
+		from rx_setup.ui_api.tiles import ACCOUNTS_ROLES
 
 		return tuple(ACCOUNTS_ROLES)
 	except ImportError:

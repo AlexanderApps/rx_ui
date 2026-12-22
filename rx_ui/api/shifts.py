@@ -182,7 +182,7 @@ def _opening(name: str):
 
 
 def _draft(opening) -> dict:
-	from pos_next.pos_next.doctype.pos_closing_shift.pos_closing_shift import make_closing_shift_from_opening
+	from rx_setup.ui_api.pos import closing_shift_from_opening as make_closing_shift_from_opening
 
 	return make_closing_shift_from_opening(json.dumps(opening.as_dict(), default=str))
 

@@ -28,7 +28,7 @@ def _mine(warehouse: str | None) -> bool:
 	if not warehouse:
 		return False
 	try:
-		from rx_setup import scope as rx_scope
+		from rx_setup.ui_api import scope as rx_scope
 	except ImportError:
 		return True
 	allowed = rx_scope.warehouses()
@@ -37,7 +37,7 @@ def _mine(warehouse: str | None) -> bool:
 
 def _unfit_of(warehouse: str) -> str | None:
 	try:
-		from rx_setup.transfers import branch_of, damaged_of
+		from rx_setup.ui_api.transfers import branch_of, damaged_of
 	except ImportError:
 		return None
 	b = branch_of(warehouse)

@@ -114,7 +114,7 @@ def save(values, name: str | None = None) -> dict:
 
 def _apply(name: str) -> bool:
 	try:
-		from rx_setup import api as setup_api
+		from rx_setup.ui_api import api as setup_api
 
 		setup_api.apply(insurer=name)
 		return True

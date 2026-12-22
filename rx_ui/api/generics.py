@@ -58,7 +58,7 @@ def _substances(codes) -> dict[str, str]:
 
 
 def _forms() -> list[str]:
-	from rx_setup import dosage_forms
+	from rx_setup.ui_api import dosage_forms
 
 	return list(dosage_forms.FORMS)
 
@@ -153,7 +153,7 @@ def _options(codes: list[str]) -> list[dict]:
 def suggest(active_ingredient: str | None = None, dosage_form: str | None = None, strength: str | None = None, generic_name: str | None = None) -> dict:
 	"""rx_setup's ATC suggestion for what's typed in the form."""
 	_need()
-	from rx_setup.atc_match import suggest as who
+	from rx_setup.ui_api.atc_match import suggest as who
 
 	s = who(active_ingredient, dosage_form or None, generic_name, strength)
 	return {**s, "note": frappe.utils.strip_html(s.get("note") or ""), "options": _options(s["codes"])}
@@ -163,7 +163,7 @@ def suggest(active_ingredient: str | None = None, dosage_form: str | None = None
 def to_fill(start: int = 0) -> dict:
 	"""Generics without a code, a page at a time, each with rx_setup's suggestion."""
 	_need(edit=True)
-	from rx_setup.atc_match import suggest as who
+	from rx_setup.ui_api.atc_match import suggest as who
 
 	rows = frappe.get_all(GENERIC, {"disabled": 0, "atc_code": ("is", "not set")}, ["name", "active_ingredient", "strength", "dosage_form"], order_by="name", start=cint(start), limit=FILL_PAGE + 1)
 	out = []
@@ -177,7 +177,7 @@ def to_fill(start: int = 0) -> dict:
 def set_codes(choices) -> dict:
 	"""{generic: code}: through rx_setup (the generic, and its items without a code)."""
 	_need(edit=True)
-	from rx_setup.atc_match import apply
+	from rx_setup.ui_api.atc_match import apply
 
 	return apply(choices)
 
@@ -206,12 +206,12 @@ def lookup(txt: str | None = None, group: str | None = None) -> dict:
 			as_dict=True,
 		)
 	elif txt and txt.strip():
-		from rx_setup.atc import search
+		from rx_setup.ui_api.atc import search
 
 		return {"rows": search(txt.strip(), 50), "groups": [{"value": c, "label": f"{c} · {n}"} for c, n in GROUPS]}
 	else:
 		rows = []
-	from rx_setup.atc import describe_row
+	from rx_setup.ui_api.atc import describe_row
 
 	return {"rows": [describe_row(r) for r in rows], "groups": [{"value": c, "label": f"{c} · {n}"} for c, n in GROUPS]}
 
@@ -220,7 +220,7 @@ def lookup(txt: str | None = None, group: str | None = None) -> dict:
 def code(code: str) -> dict:
 	"""One WHO code: what it is, and the generics and items here that carry it."""
 	_need()
-	from rx_setup.atc import describe
+	from rx_setup.ui_api.atc import describe
 
 	d = describe(code) or {}
 	c = (code or "").strip().upper()

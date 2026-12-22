@@ -32,7 +32,7 @@ def can_use(user: str | None = None) -> bool:
 
 
 def _can_apply() -> bool:
-	from rx_setup.setup_user import is_manager
+	from rx_setup.ui_api.setup_user import is_manager
 
 	return is_manager()
 
@@ -90,7 +90,7 @@ def _apply() -> bool:
 	if not _can_apply():
 		return False
 	try:
-		from rx_setup import api as setup_api
+		from rx_setup.ui_api import api as setup_api
 
 		setup_api.apply()
 		return True

@@ -93,7 +93,7 @@
 		:action="back === 'refuse' ? 'Refuse and send back' : 'Recall'"
 		icon="lucide-undo-2"
 		:required="back === 'refuse'"
-		:method="`rx_setup.transfer_requests.${back || 'recall'}`"
+		:method="`rx_setup.ui_api.transfer_requests.${back || 'recall'}`"
 		:args="{ outgoing: name }"
 		@update:open="(v) => !v && (back = '')"
 		@done="sentBack"

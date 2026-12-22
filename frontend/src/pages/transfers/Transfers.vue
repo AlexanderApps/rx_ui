@@ -101,7 +101,7 @@
 		:text="current ? `${current.to_label} sees why. Nothing more is sent for it; you can still approve it later.` : ''"
 		action="Decline"
 		icon="lucide-x"
-		method="rx_setup.transfer_requests.decline"
+		method="rx_setup.ui_api.transfer_requests.decline"
 		:args="{ name: current?.name }"
 		@done="done('Declined')"
 	/>
@@ -192,7 +192,7 @@ async function run(r, method, msg) {
 	busy.value = r.name;
 	error.value = "";
 	try {
-		await api(`rx_setup.transfer_requests.${method}`, { name: r.name });
+		await api(`rx_setup.ui_api.transfer_requests.${method}`, { name: r.name });
 		current.value = r;
 		await done(msg);
 	} catch (e) {

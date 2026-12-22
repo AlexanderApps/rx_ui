@@ -280,7 +280,7 @@ function addMarkupRow() {
 
 async function getRules() {
 	if (rulesInfo.value) return;
-	rulesInfo.value = await api("rx_setup.pricing.get_rules");
+	rulesInfo.value = await api("rx_setup.ui_api.pricing.get_rules");
 	rule.value = rule.value || rulesInfo.value.rules?.[0]?.key || null;
 }
 
@@ -288,7 +288,7 @@ async function loadPrices(start = 0, more = false) {
 	loading.value = true;
 	error.value = "";
 	try {
-		const r = await api("rx_setup.pricing.preview", { item_group: group.value || null, search: search.value || null, show: show.value, start, limit: 50, rule: rule.value });
+		const r = await api("rx_setup.ui_api.pricing.preview", { item_group: group.value || null, search: search.value || null, show: show.value, start, limit: 50, rule: rule.value });
 		if (more && p.value) p.value = { ...r, rows: [...p.value.rows, ...r.rows] };
 		else {
 			p.value = r;
@@ -309,7 +309,7 @@ function later() {
 async function apply() {
 	busy.value = "apply";
 	try {
-		const r = await api("rx_setup.pricing.apply", { items: [...picked], rule: rule.value });
+		const r = await api("rx_setup.ui_api.pricing.apply", { items: [...picked], rule: rule.value });
 		toast.success(`${r.changed} ${r.changed === 1 ? "price" : "prices"} set`);
 		await loadPrices(0);
 	} catch (e) {

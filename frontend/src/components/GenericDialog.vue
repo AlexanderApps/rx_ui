@@ -85,7 +85,7 @@ watch(open, (o) => {
 });
 
 async function findAtc(t) {
-	const r = await api("rx_setup.atc.search", { txt: t, limit: 20 });
+	const r = await api("rx_setup.ui_api.atc.search", { txt: t, limit: 20 });
 	return r.map((x) => ({ value: x.code, label: x.label, description: x.detail }));
 }
 

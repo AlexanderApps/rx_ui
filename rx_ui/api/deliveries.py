@@ -43,7 +43,7 @@ def _whs() -> list[str] | None:
 	"""Every warehouse of the person's branches (stores too); None: no branch limit."""
 	if not scope.has_rx():
 		return None
-	from rx_setup.scope import warehouses
+	from rx_setup.ui_api.scope import warehouses
 
 	return warehouses()
 

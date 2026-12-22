@@ -52,7 +52,7 @@ def _need() -> None:
 def warehouses() -> list[dict]:
 	"""The person's stock warehouses (their branches'), stores too; no groups or transit."""
 	f = {"is_group": 0, "disabled": 0, "warehouse_type": ("!=", "Transit")}
-	from rx_setup.scope import warehouses as scoped
+	from rx_setup.ui_api.scope import warehouses as scoped
 
 	s = scoped()
 	if s is not None:
@@ -78,7 +78,7 @@ def _unplaced_query(warehouse: str) -> str:
 def overview(warehouse: str | None = None) -> dict:
 	"""The warehouses, the chosen one's zones, areas, counts."""
 	_need()
-	from rx_setup.shelf_locations import enabled
+	from rx_setup.ui_api.shelf_locations import enabled
 
 	whs = warehouses()
 	if not whs:
@@ -186,7 +186,7 @@ def save_location(values, name: str | None = None) -> dict:
 
 
 def _codes(aisles: str, shelves: int, positions: int, pad: int) -> list[str]:
-	from rx_setup.shelf_locations import _letters
+	from rx_setup.ui_api.shelf_locations import letters as _letters
 
 	out = []
 	for a in _letters(aisles):
@@ -214,7 +214,7 @@ def make_block(warehouse: str, aisles: str, shelves: int = 1, positions: int = 0
 	new = [c for c in codes if c not in have]
 	if cint(preview):
 		return {"new": len(new), "kept": len(have), "sample": new[:4] + (["…", new[-1]] if len(new) > 5 else new[4:5])}
-	from rx_setup.shelf_locations import generate
+	from rx_setup.ui_api.shelf_locations import generate
 
 	r = generate(warehouse, aisles, shelves, positions, (zone or "").strip() or None, pad)
 	if area and new:
@@ -250,7 +250,7 @@ def place(items, location: str) -> dict:
 		frappe.throw(_("Tick the items to put on the shelf."))
 	if len(items) > 200:
 		frappe.throw(_("At most 200 items at a time."))
-	from rx_setup.shelf_locations import assign
+	from rx_setup.ui_api.shelf_locations import assign
 
 	return assign(items, location, 1)
 
@@ -267,7 +267,7 @@ def areas(warehouse: str) -> dict:
 	"""A warehouse's areas with slots used and how many items are held in each."""
 	_need()
 	_check_warehouse(warehouse)
-	from rx_setup.logistic_areas import area_qty, slots_used
+	from rx_setup.ui_api.logistic_areas import area_qty, slots_used
 
 	rows = frappe.get_all(AREA, {"warehouse": warehouse}, ["name", "area_name", *AREA_FIELDS], order_by="disabled asc, area_order asc, area_name asc")
 	qty = area_qty(warehouse)
@@ -295,7 +295,7 @@ def turn_on_areas(warehouse: str, rows, preview: int = 1) -> dict:
 	]
 	if not spec:
 		frappe.throw(_("Name at least one area."))
-	from rx_setup.logistic_areas import enable
+	from rx_setup.ui_api.logistic_areas import enable
 
 	return enable(warehouse, spec, cint(preview))
 

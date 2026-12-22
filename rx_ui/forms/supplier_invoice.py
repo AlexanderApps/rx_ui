@@ -55,7 +55,7 @@ def receipt_required() -> bool:
 	"""rx_setup's purchasing flow bills deliveries received only (receipt required)."""
 	if not scope.has_rx():
 		return frappe.db.get_single_value("Buying Settings", "pr_required") == "Yes"
-	from rx_setup.purchasing import settings
+	from rx_setup.ui_api.purchasing import settings
 
 	eff = settings()
 	return bool(eff and eff.get("receipt_required"))
@@ -64,7 +64,7 @@ def receipt_required() -> bool:
 def _updates_stock() -> bool:
 	if not scope.has_rx():
 		return False
-	from rx_setup.purchasing import settings
+	from rx_setup.ui_api.purchasing import settings
 
 	eff = settings()
 	return bool(eff and eff.get("invoice_updates_stock") and not eff.get("receipt_required"))

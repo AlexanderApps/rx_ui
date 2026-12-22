@@ -101,7 +101,7 @@ def _insurer(customer: str) -> str | None:
 def _approved(customer: str) -> bool | None:
 	if not _has("rx_setup"):
 		return None
-	from rx_setup.credit import is_approved
+	from rx_setup.ui_api.credit import is_approved
 
 	return bool(is_approved(customer))
 
@@ -247,7 +247,7 @@ def _credit_record(customer: str) -> str | None:
 def credit_context(customer: str) -> dict:
 	if not can_manage_credit():
 		frappe.throw(_("You can't change who buys on account."), frappe.PermissionError)
-	from rx_setup.credit import approved_only
+	from rx_setup.ui_api.credit import approved_only
 
 	name = _credit_record(customer)
 	r = frappe.db.get_value(CREDIT, name, ["allow_credit", "credit_limit", "payment_days", "enabled"], as_dict=True) if name else None
@@ -283,7 +283,7 @@ def set_credit(customer: str, allow: int, credit_limit: float | None = None, pay
 	doc.save()
 	applying = False
 	try:
-		from rx_setup import api as setup_api
+		from rx_setup.ui_api import api as setup_api
 
 		setup_api.apply(credit_customer=doc.name)
 		applying = True

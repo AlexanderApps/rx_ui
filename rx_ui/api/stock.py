@@ -299,7 +299,7 @@ def alternatives(item_code: str, warehouse: str | None = None, qty: float = 0) -
 	if warehouse and warehouse not in names:
 		frappe.throw(_("That warehouse isn't one of yours."), frappe.PermissionError)
 	warehouse = warehouse or scope.default_warehouse(names)
-	from rx_setup.alternatives import for_item
+	from rx_setup.ui_api.alternatives import for_item
 
 	plists = _price_lists()
 	r = for_item(item_code, warehouse, flt(qty), "desk", plists[0] if plists else None)
