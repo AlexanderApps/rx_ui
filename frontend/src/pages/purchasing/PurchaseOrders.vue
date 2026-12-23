@@ -1,14 +1,17 @@
 <!-- /purchase-orders (rx_ui.api.purchasing): To order (rx_stock's purchase suggestions for
      the person's branches, by supplier: tick, change the quantity, Order → a draft order
      in the simple form to check and place) and Orders (drafts, waiting for approval,
-     rejected, on their way: Receive). New order: the simple form. -->
+     rejected, on their way: Receive). New order: the simple form. All orders: the simple
+     form's list (every order, completed too). -->
 <template>
 	<PageTop title="Purchase orders" :subtitle="subtitle" back="/">
 		<template #actions>
+			<RouterLink to="/f/purchase_order" title="Every order: drafts, open and completed"><Button variant="ghost" size="sm" icon-left="lucide-list">All orders</Button></RouterLink>
 			<a href="/app/purchase-order" title="In the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<RouterLink to="/f/purchase_order/new"><Button variant="solid" size="sm" icon-left="lucide-plus">New order</Button></RouterLink>
 		</template>
 		<template #mobile>
+			<RouterLink to="/f/purchase_order"><Button variant="ghost" size="md" icon="lucide-list" label="All orders" /></RouterLink>
 			<a href="/app/purchase-order"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
 			<RouterLink to="/f/purchase_order/new"><Button variant="ghost" size="md" icon="lucide-plus" label="New order" /></RouterLink>
 		</template>
