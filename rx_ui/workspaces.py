@@ -50,6 +50,7 @@ ALSO = {
 	"pings": ["buy"],
 	"transfer-register": ["manage"],
 	"payments-by-method": ["sell"],  # cashiers reconcile their till too
+	"transfer-funds": ["sell"],
 	"dashboard": ["sell", "stock", "buy"],
 }
 # a new person's first workspace: the first rule their roles match (and that they have)

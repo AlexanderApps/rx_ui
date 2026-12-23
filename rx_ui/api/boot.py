@@ -315,6 +315,15 @@ ACTIONS = [
 		"home": {"key": "pay_supplier", "section": "Accounts", "order": 101},
 	},
 	{
+		"key": "transfer-funds",
+		"label": "Transfer funds",
+		"description": "Move money between your own accounts: bank the day's cash or MoMo",
+		"icon": "landmark",
+		"section": "Accounts",
+		"check": "rx_ui.api.funds.can_use",
+		"home": {"key": "transfer_funds", "section": "Accounts", "order": 103},
+	},
+	{
 		"key": "payments-by-method",
 		"label": "Payments by method",
 		"description": "One way to pay at a branch over some days, to print and reconcile",
