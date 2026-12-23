@@ -1,6 +1,6 @@
 <!-- One Rx Setup option, drawn by its type: a switch-like checkbox, a choice, a number, text,
-     a link (search) or several links (chips). Its label and help are Rx Setup's; a search
-     match is highlighted. -->
+     a link (search), several links (chips) or an image (uploaded as a public file, e.g. the
+     company logo). Its label and help are Rx Setup's; a search match is highlighted. -->
 <template>
 	<div :class="field.type === 'check' ? 'flex items-start gap-3' : ''">
 		<template v-if="field.type === 'check'">
@@ -23,6 +23,20 @@
 				</div>
 				<LinkInput v-if="!disabled" class="w-full" :model-value="null" :search="find" :label="`Add to ${field.label}`" placeholder="Add…" @update:model-value="(v) => v && !(modelValue || []).includes(v) && emit('update:modelValue', [...(modelValue || []), v])" />
 			</div>
+			<div v-else-if="field.type === 'image'" class="flex items-center gap-3">
+				<div class="grid h-16 w-28 shrink-0 place-items-center overflow-hidden rounded-6 border border-outline-gray-2 bg-surface-gray-1">
+					<img v-if="modelValue" :src="modelValue" :alt="field.label" class="max-h-full max-w-full object-contain" />
+					<span v-else class="text-xs text-ink-gray-4">None</span>
+				</div>
+				<div v-if="!disabled" class="flex flex-col items-start gap-1">
+					<label class="cursor-pointer text-sm font-medium text-ink-gray-8 hover:text-ink-gray-9">
+						{{ uploading ? "Uploading…" : modelValue ? "Replace" : "Upload" }}
+						<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" class="sr-only" :disabled="uploading" @change="upload" />
+					</label>
+					<button v-if="modelValue" type="button" class="text-xs text-ink-gray-5 hover:text-ink-red-7" @click="emit('update:modelValue', null)">Remove</button>
+					<span v-if="uploadError" class="text-xs text-ink-red-7">{{ uploadError }}</span>
+				</div>
+			</div>
 			<textarea v-else-if="field.type === 'text'" :value="modelValue || ''" rows="3" :disabled="disabled" class="w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 py-2 text-sm disabled:opacity-60" @input="emit('update:modelValue', $event.target.value)" />
 			<input
 				v-else
@@ -41,13 +55,33 @@
 </template>
 
 <script setup>
+import { ref } from "vue";
 import { Checkbox } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import { api } from "@/api";
+import { uploadFile } from "@/upload";
 
 const props = defineProps({ field: Object, modelValue: [String, Number, Array, null], section: String, disabled: Boolean, query: String });
 const emit = defineEmits(["update:modelValue"]);
+
+// an image goes up as a public file: printed documents and PDFs load it without signing in
+const uploading = ref(false);
+const uploadError = ref("");
+async function upload(e) {
+	const file = e.target.files?.[0];
+	e.target.value = "";
+	if (!file) return;
+	uploading.value = true;
+	uploadError.value = "";
+	try {
+		emit("update:modelValue", await uploadFile(file, { isPrivate: false }));
+	} catch (err) {
+		uploadError.value = err.message || "Upload failed";
+	} finally {
+		uploading.value = false;
+	}
+}
 
 const find = (txt) => api("rx_ui.api.settings.search_link", { key: props.section, fieldname: props.field.fieldname, txt });
 

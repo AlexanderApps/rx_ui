@@ -22,17 +22,18 @@ from frappe.utils import cint, flt
 
 SETTINGS = "Rx Setup Settings"
 GROUPS = [
+	("Business", ["sb_company_details"]),
 	("Till", ["sb_pos_screen", "sb_pos_search", "sb_cart_preview", "sb_printing_receipts"]),
 	("Pricing", ["sb_pricing", "sb_pricing_defaults"]),
 	("Stock and items", ["sb_item_codes", "sb_item_defaults", "sb_shelf", "sb_alternatives", "sb_transfers", "sb_pings"]),
 	("Selling", ["sb_credit_customers", "sb_controlled"]),
 	("Taxes", ["sb_taxes"]),
 ]
-AFTER_APPLY = {"sb_item_defaults", "sb_taxes"}
+AFTER_APPLY = {"sb_item_defaults", "sb_taxes", "sb_company_details"}
 TYPES = {
 	"Check": "check", "Select": "select", "Data": "data", "Small Text": "text", "Text": "text", "Int": "int",
 	"Float": "float", "Currency": "currency", "Percent": "percent", "Link": "link", "Autocomplete": "link",
-	"Table MultiSelect": "multi",
+	"Table MultiSelect": "multi", "Attach Image": "image",
 }
 # Autocomplete fields with no options of their own: what they pick from
 AUTOCOMPLETE = {"credit_default_group": "Customer Group"}

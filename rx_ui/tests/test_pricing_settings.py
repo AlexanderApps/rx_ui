@@ -52,6 +52,25 @@ class TestSettings(unittest.TestCase):
 				S.save("sb_printing_receipts", json.dumps({"receipt_footer": "x"}))
 
 
+class TestCompanyDetails(unittest.TestCase):
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		frappe.db.rollback()
+		frappe.clear_document_cache(S.SETTINGS, S.SETTINGS)
+
+	def test_logo_in_business_section(self):
+		if not frappe.get_meta(S.SETTINGS).has_field("company_logo"):
+			self.skipTest("rx_setup without the company logo")
+		sec = S.section("sb_company_details")
+		logo = next(f for f in sec["fields"] if f["fieldname"] == "company_logo")
+		self.assertEqual(logo["type"], "image")
+		got = S.save("sb_company_details", json.dumps({"company_logo": "/files/co-logo.png"}))
+		self.assertEqual(got["values"]["company_logo"], "/files/co-logo.png")
+		with self.assertRaises(frappe.ValidationError):  # private files don't print
+			S.save("sb_company_details", json.dumps({"company_logo": "/private/files/x.png"}))
+		self.assertIsNone(S.save("sb_company_details", json.dumps({"company_logo": None}))["values"]["company_logo"])
+
+
 class TestPricing(unittest.TestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")
