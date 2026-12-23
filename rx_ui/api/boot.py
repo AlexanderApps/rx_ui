@@ -2,14 +2,34 @@
 
 Each screen is an ACTION: a key (the route under /rx), a label, and a check saying who
 may use it. Add a screen: add it here, its page in frontend/src/pages, its API module.
-"sidebar": False keeps a screen out of the sidebar (still in Find an action, Home, the
-phone's Start sheet, and the sidebar if the person pins it).
+NOT_IN_SIDEBAR: screens kept out of the sidebar (still in Find an action, Home, the phone's
+Start sheet, and the sidebar if the person pins it), each reached from another screen too.
 """
 
 from __future__ import annotations
 
 import frappe
 from frappe import _
+
+# screens kept out of the sidebar, and where else they're reached from
+NOT_IN_SIDEBAR = {
+	"new-item": "Items list",
+	"couriers": "Deliveries",
+	"transfer-register": "Transfers",
+	"f/material_request": "Transfers, Item lookup, Stock advice",
+	"offline": "Tills and shifts (tab)",
+	"cheques": "Receive payment",
+	# set up once: Settings → Set up (and the Items list for the item ones)
+	"branches": "Settings",
+	"payment-methods": "Settings",
+	"insurers": "Settings",
+	"generics": "Settings, Items list",
+	"shelves": "Settings, Items list",
+	"item-names": "Settings, Items list",
+	"bundles": "Settings, Items list",
+}
+# a hidden screen's count shows on the screen it's reached from
+BADGE_HOST = {"offline": "shifts", "cheques": "pay-in"}
 
 ACTIONS = [
 	{
@@ -51,7 +71,6 @@ ACTIONS = [
 		"section": "Items",
 		"check": "rx_ui.api.items.can_create",
 		"home": {"key": "new_item", "section": "Items", "label": "New item", "order": 80},
-		"sidebar": False,  # reached from Find an action, Home and the Items list (its New item)
 	},
 	{
 		"key": "bundles",
@@ -497,7 +516,6 @@ def actions(user: str | None = None) -> list[dict]:
 	out = links(user) + [
 		{k: a[k] for k in ("key", "icon", "section")}
 		| {"label": _(a["label"]), "description": _(a["description"]), "tone": a.get("tone")}
-		| ({"sidebar": False} if a.get("sidebar") is False else {})
 		for a in ACTIONS
 		if _allowed(a, user)
 	]
@@ -511,6 +529,9 @@ def actions(user: str | None = None) -> list[dict]:
 			ok = False
 		if ok:
 			out.append({"key": f"f/{d.key}", "icon": d.icon, "section": d.section, "label": _(d.label), "description": _(d.description)})
+	for a in out:
+		if a["key"] in NOT_IN_SIDEBAR:
+			a["sidebar"] = False
 	return out
 
 
@@ -680,6 +701,9 @@ def badges(user: str | None = None) -> dict:
 				n = 0
 			if n:
 				out[a["key"]] = n
+	for key, host in BADGE_HOST.items():
+		if out.get(key):
+			out[host] = out.get(host, 0) + out[key]
 	return out
 
 

@@ -40,6 +40,17 @@ class TestSidebar(unittest.TestCase):
 			acts = {a["key"]: a for a in boot.actions("Administrator")}
 		self.assertIs(acts["new-item"].get("sidebar"), False)  # Find an action, Home, the Items list
 		self.assertNotIn("sidebar", acts["lookup"])
+		for k in ("couriers", "transfer-register", "f/material_request", "offline", "cheques", "branches", "payment-methods", "insurers", "generics", "shelves", "item-names", "bundles"):
+			self.assertIs(acts[k].get("sidebar"), False, k)
+		self.assertNotIn("sidebar", acts["vitals"])  # kept
+
+	def test_hidden_screens_count_on_their_host(self):
+		from rx_ui.api import boot
+
+		counts = {"rx_ui.api.offline.badge": 2, "rx_ui.api.shifts.badge": 1, "rx_ui.api.cheques.badge": 3}
+		with patch.object(boot, "_allowed", return_value=True), patch.object(boot.frappe, "get_attr", side_effect=lambda path: lambda u: counts.get(path, 0)):
+			b = boot.badges("Administrator")
+		self.assertEqual((b["offline"], b["shifts"], b["cheques"], b["pay-in"]), (2, 3, 3, 3))
 
 
 class TestStart(unittest.TestCase):

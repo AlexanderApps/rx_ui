@@ -5,6 +5,7 @@
 <template>
 	<PageTop title="Tills and shifts" subtitle="Open tills and how each closing counted" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+		<ScreenTabs :tabs="[{ key: 'shifts', l: 'Tills and shifts' }, { key: 'offline', l: 'Offline sales' }]" current="shifts" label="Tills" />
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!data && !error" />
 		<template v-else-if="data">
@@ -56,6 +57,7 @@ import { useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import CloseTillDialog from "@/components/CloseTillDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
+import ScreenTabs from "@/components/ScreenTabs.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { api, errorText } from "@/api";

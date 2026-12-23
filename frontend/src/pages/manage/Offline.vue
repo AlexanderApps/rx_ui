@@ -4,6 +4,7 @@
 <template>
 	<PageTop title="Offline sales" subtitle="Sales made offline that need a look" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+		<ScreenTabs :tabs="[{ key: 'shifts', l: 'Tills and shifts' }, { key: 'offline', l: 'Offline sales' }]" current="offline" label="Tills" />
 		<ErrorNote v-if="error" :text="error" />
 		<RxLoader v-else-if="!data" />
 		<template v-else>
@@ -31,6 +32,7 @@ import { h, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { Badge } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
+import ScreenTabs from "@/components/ScreenTabs.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { api, errorText } from "@/api";

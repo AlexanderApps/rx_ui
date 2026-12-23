@@ -1,7 +1,7 @@
 <!-- /items: every item, a page at a time (rx_ui.api.stock.items_list): name, code, group,
      generic, stock in the person's warehouses, the till's price; search (name, code,
      generic), by group, in stock / out of stock / disabled. Each opens its card (Item lookup).
-     "In the desk": ERPNext's Item list. -->
+     "In the desk": ERPNext's Item list. Links to the item set-up screens (kept out of the sidebar). -->
 <template>
 	<PageTop title="Items" subtitle="Every item: stock here and the till's price" back="/lookup" :crumbs="[{ label: 'Item lookup', to: '/lookup' }]">
 		<template #actions>
@@ -14,6 +14,7 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+		<ScreenLinks :keys="['generics', 'bundles', 'item-names', 'shelves']" class="mb-3" />
 		<div class="mb-3 flex flex-wrap items-center gap-2">
 			<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
 				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
@@ -53,6 +54,7 @@
 </template>
 
 <script setup>
+import ScreenLinks from "@/components/ScreenLinks.vue";
 import { ref } from "vue";
 import { Button } from "frappe-ui";
 import Choice from "@/components/Choice.vue";

@@ -1,8 +1,9 @@
 <!-- /pay-in (customers who owe) and /pay-out (suppliers who are owed), each with
-     /<party> to record a payment. From 1280px wide: the list and the payment side by side. -->
+     /<party> to record a payment. From 1280px wide: the list and the payment side by side.
+     Receive payment links Cheques (kept out of the sidebar) with what's waiting there. -->
 <template>
 	<template v-if="split">
-		<PageTop :title="T.title" :subtitle="T.subtitle" />
+		<PageTop :title="T.title" :subtitle="T.subtitle"><template v-if="kind === 'in'" #actions><ScreenLinks :keys="['cheques']" /></template></PageTop>
 		<div class="flex min-h-0 flex-1">
 			<div class="w-[360px] shrink-0 overflow-y-auto border-e border-outline-gray-1 bg-surface-base">
 				<PartyList :kind="kind" :active="party" :refresh="seen" compact />
@@ -25,7 +26,7 @@
 	</template>
 
 	<template v-else>
-		<PageTop :title="T.title" :subtitle="T.subtitle" back="/" />
+		<PageTop :title="T.title" :subtitle="T.subtitle" back="/"><template v-if="kind === 'in'" #actions><ScreenLinks :keys="['cheques']" /></template></PageTop>
 		<PartyList :kind="kind" />
 	</template>
 </template>
@@ -34,6 +35,7 @@
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import PageTop from "@/components/PageTop.vue";
+import ScreenLinks from "@/components/ScreenLinks.vue";
 import { isMobile, isWide } from "@/screen";
 import PartyList from "./PartyList.vue";
 import PayParty from "./PayParty.vue";

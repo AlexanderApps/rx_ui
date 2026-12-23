@@ -24,10 +24,14 @@ export function inWorkspace(key) {
 	return (b.value?.actions || []).filter((a) => !a.url && (a.spaces || []).includes(key));
 }
 
-/** What's waiting in each workspace: its screens' counts added up. */
+/** What's waiting in each workspace: its screens' counts added up (a screen kept out of the
+ *  sidebar has its count on the screen it's reached from: counted there, once). */
 export const counts = computed(() => {
 	const out = {};
-	for (const w of workspaces.value) out[w.key] = inWorkspace(w.key).reduce((n, a) => n + (b.value?.badges?.[a.key] || 0), 0);
+	for (const w of workspaces.value)
+		out[w.key] = inWorkspace(w.key)
+			.filter((a) => a.sidebar !== false)
+			.reduce((n, a) => n + (b.value?.badges?.[a.key] || 0), 0);
 	return out;
 });
 

@@ -1,7 +1,8 @@
 <!-- /settings: what the pharmacy sets for itself in Rx Setup (rx_ui.api.settings), by group
      (Till, Pricing, Stock and items, Selling, Taxes), each section collapsed and loaded only
      when opened. Search finds any option by its name or help, opening the sections that have
-     it. Everything else of Rx Setup stays in the desk. -->
+     it. Everything else of Rx Setup stays in the desk. Set up: the screens set once (branches,
+     payment methods, insurers, generics, shelves, item names, bundles), out of the sidebar. -->
 <template>
 	<PageTop title="Settings" subtitle="What the pharmacy sets for itself" back="/">
 		<template v-if="idx" #actions>
@@ -15,6 +16,7 @@
 			<span v-if="query" class="shrink-0 text-xs text-ink-gray-5">{{ found }} {{ found === 1 ? "section" : "sections" }}</span>
 		</label>
 
+		<ScreenLinks :keys="['branches', 'payment-methods', 'insurers', 'generics', 'shelves', 'item-names', 'bundles']" label="Set up" class="mb-4" />
 		<ErrorNote v-if="error" :text="error" />
 		<RxLoader v-else-if="!idx" />
 		<template v-else>
@@ -38,6 +40,7 @@ import { Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ScreenLinks from "@/components/ScreenLinks.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { api, errorText } from "@/api";
 import { useLeaveGuard } from "@/leave";
