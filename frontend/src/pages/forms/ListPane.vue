@@ -1,9 +1,11 @@
 <!-- A simple form's documents: search, Draft / Submitted (and the form's own tabs, e.g. a
-     sales order's To deliver; ?status= opens one), rows that open the document. -->
+     sales order's To deliver; ?status= opens one), rows that open the document. Beside a
+     document (compact) only the rows scroll: the search and tabs stay at the top, Load more
+     and the desk link at the bottom. On its own page the search and tabs stay at the top. -->
 <template>
 	<!-- on its own (no document beside it): centred, as wide as the other pages -->
-	<div class="flex h-full flex-col" :class="{ 'mx-auto w-full max-w-[1000px]': !compact }">
-		<div class="flex flex-wrap items-center gap-2 px-4 pt-3 pb-2" :class="{ 'sm:px-5': !compact }">
+	<div class="flex h-full min-h-0 flex-col" :class="{ 'mx-auto w-full max-w-[1000px]': !compact }">
+		<div class="flex shrink-0 flex-wrap items-center gap-2 bg-surface-base px-4 pt-3 pb-2" :class="{ 'sticky top-0 z-10 sm:px-5': !compact }">
 			<div class="flex h-9 min-w-0 flex-1 basis-40 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
 				<span class="lucide-search size-4 text-ink-gray-5" />
 				<input v-model="txt" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:outline-none focus:ring-0" placeholder="Search" @input="reload" />
@@ -19,7 +21,7 @@
 			</div>
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mx-4 mb-2" />
-		<div class="flex-1 px-4 pb-4" :class="{ 'sm:px-5': !compact }">
+		<div class="flex-1 px-4" :class="compact ? 'min-h-0 overflow-y-auto pb-3' : 'pb-4 sm:px-5'">
 			<RxLoader v-if="loading && !rows.length" compact />
 			<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing yet.</div>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -39,11 +41,17 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+			<div v-if="!compact" class="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm">
 				<Button v-if="more" variant="ghost" size="sm" icon-left="lucide-chevrons-down" :loading="loading" @click="next">Load more</Button>
 				<span v-else />
 				<a v-if="deskList" :href="deskList" class="text-ink-gray-6 hover:text-ink-gray-9">Filters, export: the list in the desk →</a>
 			</div>
+		</div>
+		<!-- beside a document: always in view under the rows -->
+		<div v-if="compact && (more || deskList)" class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-outline-gray-1 bg-surface-base px-4 py-2 text-sm">
+			<Button v-if="more" variant="ghost" size="sm" icon-left="lucide-chevrons-down" :loading="loading" @click="next">Load more</Button>
+			<span v-else />
+			<a v-if="deskList" :href="deskList" class="text-ink-gray-6 hover:text-ink-gray-9">In the desk →</a>
 		</div>
 	</div>
 </template>
