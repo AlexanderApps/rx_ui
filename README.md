@@ -52,6 +52,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Customers: balance, credit limit, recent sales, medication (Rx Care) | `/rx/customers` | `rx_ui.api.customers` |
 | Return to a customer's account (credit note; cash refunds stay at the till) | `/rx/return/<sale>` | `rx_ui.api.returns` |
 | Receive payment: a customer pays what they owe, oldest invoices first | `/rx/pay-in` | `rx_ui.api.payments` |
+| Cheques (once Rx Setup takes cheques): customers' cheques by where they are (in hand, deposited, cleared, bounced) at the person's branches; tick and Deposit (bank account, slip; post-dated ones wait for their date), Mark cleared, Mark bounced with a reason (the receipt and deposit are cancelled, the invoices owed again); taken in Receive payment as Cheque with its number and date; sidebar count of cheques to bank | `/rx/cheques` | `rx_ui.api.cheques` (on `rx_setup.ui_api.cheques`) |
 | Transfer funds: move money between the business's own accounts (bank the day's cash or MoMo): from one of the branch's ways to pay, with what it holds at the branch, to another bank or cash account; a reference when a bank is involved; one Internal Transfer payment entry on the branch's cost center, shown as a Transfer in Payments by method; for those who may create payment entries | `/rx/transfer-funds` | `rx_ui.api.funds` |
 | Payments by method: one way to pay (Mobile Money, Card, a branch's cash...) at a branch over some days, every payment taken or paid out with a total for each day; period chips, cashier filter for managers, a cashier sees their own; Print gives an A4 sheet with a tick column and a sign-off. In Manage and Sell | `/rx/payments-by-method` | `rx_ui.api.payment_report.get` (on `rx_setup.payments_by_method`) |
 | Pay a supplier: their open invoices, oldest due first | `/rx/pay-out` | `rx_ui.api.payments` |
@@ -182,7 +183,7 @@ ui_api changes, raise the minimum in `compat.py` with the rx_ui release that nee
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):
 **Sell** (the counter), **Care** (refills, vitals, patients' medication, referrals, ADR),
 **Stock**, **Buy**, **Manage** (tills, offline sales, approvals, expenses, money in and out). A screen's workspace comes from its section; Receive a delivery
-is in Stock and Buy, Receive payment, Transfer funds and Payments by method in Sell and Manage, Pay a supplier in Buy and Manage, Customers in Sell and
+is in Stock and Buy, Receive payment, Cheques, Transfer funds and Payments by method in Sell and Manage, Pay a supplier in Buy and Manage, Customers in Sell and
 Care.
 People see only workspaces with screens they may use; with one, there's no switcher.
 

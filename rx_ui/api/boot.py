@@ -324,6 +324,16 @@ ACTIONS = [
 		"home": {"key": "transfer_funds", "section": "Accounts", "order": 103},
 	},
 	{
+		"key": "cheques",
+		"label": "Cheques",
+		"description": "Customers' cheques: bank them, see them clear, record bounced ones",
+		"icon": "receipt",
+		"section": "Accounts",
+		"check": "rx_ui.api.cheques.can_use",
+		"badge": "rx_ui.api.cheques.badge",
+		"home": {"key": "cheques", "section": "Accounts", "order": 104, "badge": "rx_ui.api.cheques.home_badge"},
+	},
+	{
 		"key": "payments-by-method",
 		"label": "Payments by method",
 		"description": "One way to pay at a branch over some days, to print and reconcile",

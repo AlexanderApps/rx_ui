@@ -58,6 +58,12 @@ def _destinations(company: str) -> list[dict]:
 			pluck="default_account",
 		)
 	)
+	try:
+		from rx_setup.ui_api import cheques
+
+		clearing.add(cheques.account(company))  # Cheques in Hand: filled by receiving cheques only
+	except ImportError:
+		pass
 	rows = [a for a in rows if a.name not in clearing]
 	rows.sort(key=lambda a: a.account_type != "Bank")
 	return [{"account": a.name, "label": a.account_name, "type": a.account_type} for a in rows]
@@ -72,7 +78,8 @@ def context() -> dict:
 
 	out = []
 	for b in _branches():
-		ways = [{**m, "balance": _balance(m["account"], b["cost_center"])} for m in modes(b)]
+		# cheques are banked one by one from the Cheques screen, not moved as a lump here
+		ways = [{**m, "balance": _balance(m["account"], b["cost_center"])} for m in modes(b) if not m.get("cheque")]
 		out.append(
 			{
 				"name": b["name"],
@@ -94,7 +101,7 @@ def transfer(branch: str | None, mode: str, to_account: str, amount, reference_n
 	if amount <= 0:
 		frappe.throw(_("The amount must be more than 0."))
 	b = _branch(branch)
-	way = next((m for m in modes(b) if m["mode"] == mode), None)
+	way = next((m for m in modes(b) if m["mode"] == mode and not m.get("cheque")), None)
 	if not way:
 		frappe.throw(_("{0} isn't a way to pay at {1}.").format(mode, b["name"] or b["company"]))
 	dest = next((d for d in _destinations(b["company"]) if d["account"] == to_account), None)

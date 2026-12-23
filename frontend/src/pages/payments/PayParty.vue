@@ -68,8 +68,14 @@
 						</div>
 					</div>
 					<label v-if="way?.needs_ref" class="mt-3 block">
-						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Transaction reference</span>
-						<input v-model="ref_no" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="ref_no.trim() ? 'border-outline-gray-2' : 'border-outline-red-3'" :placeholder="`${mode} reference or cheque number`" />
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">{{ way.cheque ? "Cheque number" : "Transaction reference" }}</span>
+						<input v-model="ref_no" class="h-9 w-full rounded-4 border bg-surface-base px-2.5 text-sm" :class="ref_no.trim() ? 'border-outline-gray-2' : 'border-outline-red-3'" :placeholder="way.cheque ? 'As printed on the cheque' : `${mode} reference or cheque number`" />
+					</label>
+					<!-- a cheque: the date written on it (a post-dated one waits in Cheques in Hand until then) -->
+					<label v-if="way?.cheque" class="mt-3 block">
+						<span class="mb-1 block text-xs font-medium text-ink-gray-6">Date on the cheque</span>
+						<DateField v-model="chequeDate" height="9" placeholder="Today" />
+						<span v-if="postDated" class="mt-1 block text-xs text-ink-amber-7">Post-dated: it can be banked from {{ date(chequeDate) }}.</span>
 					</label>
 
 				</div>
@@ -130,6 +136,7 @@
 
 <script setup>
 import Choice from "@/components/Choice.vue";
+import DateField from "@/components/DateField.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { computed, onMounted, ref } from "vue";
 import { Button, Checkbox, toast } from "frappe-ui";
@@ -157,7 +164,10 @@ const amountBox = ref(null);
 
 const round = (v) => Math.round(v * 100) / 100;
 const b = computed(() => ctx.value?.branches.find((x) => x.name === branch.value));
-const ways = computed(() => b.value?.modes || []);
+// a customer's cheque is a way to receive, not to pay a supplier
+const ways = computed(() => (b.value?.modes || []).filter((m) => props.kind === "in" || !m.cheque));
+const chequeDate = ref("");
+const postDated = computed(() => !!way.value?.cheque && !!chequeDate.value && chequeDate.value > new Date().toISOString().slice(0, 10));
 const way = computed(() => ways.value.find((m) => m.mode === mode.value));
 const cur = computed(() => b.value?.currency);
 const owed = computed(() => (p.value?.invoices || []).reduce((t, i) => t + i.outstanding_amount, 0));
@@ -240,6 +250,7 @@ async function go() {
 			amount: num.value,
 			invoices: allTicked.value ? null : ticked.value.map((i) => i.name),
 			reference_no: ref_no.value.trim() || null,
+			reference_date: way.value?.cheque && chequeDate.value ? chequeDate.value : null,
 			note: note.value.trim() || null,
 		});
 		toast.success(`${done.value.name}: ${done.value.submitted ? "recorded" : "saved"}`);

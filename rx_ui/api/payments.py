@@ -110,7 +110,23 @@ def modes(branch: dict) -> list[dict]:
 			continue
 		out.append({"mode": n, "type": mtype, "account": acct, "needs_ref": frappe.get_cached_value("Account", acct, "account_type") == "Bank"})
 	out.sort(key=lambda m: m["type"] != "Cash")  # cash first (stable: the tills' order otherwise)
+	# cheques (Rx Setup → Take Cheques): not on the tills; received into Cheques in Hand, banked
+	# from the Cheques screen (rx_setup.ui_api.cheques)
+	cheque = _cheque_way(branch["company"])
+	if cheque:
+		out = [m for m in out if m["mode"] != cheque["mode"]] + [cheque]
 	return out
+
+
+def _cheque_way(company: str) -> dict | None:
+	try:
+		from rx_setup.ui_api import cheques
+	except ImportError:
+		return None
+	if not cheques.enabled():
+		return None
+	acct = cheques.account(company)
+	return {"mode": cheques.MODE, "type": "Bank", "account": acct, "needs_ref": True, "cheque": True} if acct else None
 
 
 @frappe.whitelist()
@@ -244,6 +260,8 @@ def record(kind: str, party: str, branch: str | None, mode: str, amount, invoice
 	way = next((m for m in modes(b) if m["mode"] == mode), None)
 	if not way:
 		frappe.throw(_("{0} isn't a way to pay at {1}.").format(mode, b["name"] or b["company"]))
+	if way.get("cheque") and kind != "in":
+		frappe.throw(_("Pay suppliers from a bank account: Cheque here is for cheques customers give you."))
 	if way["needs_ref"] and not (reference_no or "").strip():
 		frappe.throw(_("{0} needs the transaction reference.").format(mode))
 
