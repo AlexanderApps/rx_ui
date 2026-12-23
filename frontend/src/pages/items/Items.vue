@@ -1,12 +1,15 @@
 <!-- /items: every item, a page at a time (rx_ui.api.stock.items_list): name, code, group,
      generic, stock in the person's warehouses, the till's price; search (name, code,
-     generic), by group, in stock / out of stock / disabled. Each opens its card (Item lookup). -->
+     generic), by group, in stock / out of stock / disabled. Each opens its card (Item lookup).
+     "In the desk": ERPNext's Item list. -->
 <template>
 	<PageTop title="Items" subtitle="Every item: stock here and the till's price" back="/lookup" :crumbs="[{ label: 'Item lookup', to: '/lookup' }]">
 		<template #actions>
+			<a href="/app/item" title="Item list in the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<RouterLink v-if="canNew" to="/new-item"><Button variant="solid" size="sm" icon-left="lucide-plus">New item</Button></RouterLink>
 		</template>
 		<template #mobile>
+			<a href="/app/item"><Button variant="ghost" size="md" icon="lucide-external-link" label="Item list in the desk" /></a>
 			<RouterLink v-if="canNew" to="/new-item"><Button variant="ghost" size="md" icon="lucide-plus" label="New item" /></RouterLink>
 		</template>
 	</PageTop>
