@@ -46,3 +46,22 @@ class TestPayments(unittest.TestCase):
 		with patch.object(P, "_can_apply", return_value=False):
 			self.assertFalse(P.add(json.dumps({"method_name": "_RxUI Y", "type": "Bank"}))["applying"])
 		self.apply.assert_not_called()
+
+	def test_bank_accounts(self):
+		if not frappe.db.exists("DocType", P.BANK):
+			self.skipTest("rx_setup without bank accounts")
+		first = not frappe.db.count(P.BANK)
+		r = P.add_bank(json.dumps({"account_name": "_RxUI GCB Current", "bank": "_RxUI GCB", "account_no": " 001 234 "}))
+		self.apply.assert_called_once_with()
+		k = next(b for b in P.overview()["banks"] if b["name"] == r["name"])
+		self.assertEqual((k["bank"], k["account_no"], k["default"], k["made"]), ("_RxUI GCB", "001 234", 1 if first else 0, False))
+		# one default at a time
+		P.add_bank(json.dumps({"account_name": "_RxUI Eco", "bank": "_RxUI Eco", "is_default": 1}))
+		banks = {b["name"]: b for b in P.overview()["banks"]}
+		self.assertEqual((banks["_RxUI Eco"]["default"], banks["_RxUI GCB Current"]["default"]), (1, 0))
+		with self.assertRaises(frappe.ValidationError):  # same name
+			P.add_bank(json.dumps({"account_name": "_RxUI Eco", "bank": "X"}))
+		with self.assertRaises(frappe.ValidationError):  # a payment method's name
+			P.add_bank(json.dumps({"account_name": P.overview()["rows"][0]["name"], "bank": "X"}))
+		with self.assertRaises(frappe.ValidationError):
+			P.add_bank(json.dumps({"account_name": "_RxUI Z"}))

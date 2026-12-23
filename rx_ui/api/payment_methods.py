@@ -9,6 +9,10 @@ Add         name, type, per branch or shared; then rx_setup's apply makes the mo
 Order       move up / down: the order of the buttons on the POS (applied the same way)
 Changing an existing method's type or per-branch choice, or removing one, stays in Rx Setup:
 its accounts already hold money.
+Banks       the company's bank accounts (rx_setup's Rx Bank Account): bank, number, the default
+            one, the account rx_setup made under Bank Accounts and its balance; add one (apply
+            makes the account, the Bank and ERPNext's Bank Account). Where takings are banked
+            (Transfer funds).
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 METHOD = "Rx Payment Method"
+BANK = "Rx Bank Account"
 TYPES = ("Cash", "Bank", "Phone", "General")
 
 
@@ -83,7 +88,51 @@ def overview() -> dict:
 			acc = accounts.get(x["mode"])
 			rows.append({**x, "account": acc, "balance": flt(balances.get(acc)) if show_money and acc else None, "tills": cint(tills.get(x["mode"])), "made": bool(frappe.db.exists("Mode of Payment", x["mode"]))})
 		out.append({"name": m.name, "type": m.type, "per_branch": cint(m.per_branch), "display_order": cint(m.display_order), "modes": rows})
-	return {"rows": out, "types": TYPES, "company": company, "can_apply": _can_apply(), "show_money": show_money, "currency": frappe.get_cached_value("Company", company, "default_currency") if company else None}
+	return {"rows": out, "banks": _banks(company, show_money), "types": TYPES, "company": company, "can_apply": _can_apply(), "show_money": show_money, "currency": frappe.get_cached_value("Company", company, "default_currency") if company else None}
+
+
+def _banks(company: str | None, show_money: bool) -> list[dict]:
+	if not frappe.db.exists("DocType", BANK):
+		return []
+	abbr = frappe.get_cached_value("Company", company, "abbr") if company else None
+	out = []
+	for k in frappe.get_all(BANK, ["name", "bank", "account_no", "branch_code", "is_default"], order_by="display_order asc, creation asc"):
+		acc = f"{k.name} - {abbr}" if abbr else None
+		made = bool(acc and frappe.db.exists("Account", acc))
+		bal = None
+		if show_money and made:
+			v = frappe.db.sql("select sum(debit) - sum(credit) from `tabGL Entry` where is_cancelled = 0 and account = %s", acc)
+			bal = flt(v[0][0] if v else 0)
+		out.append({"name": k.name, "bank": k.bank, "account_no": k.account_no, "branch_code": k.branch_code, "default": cint(k.is_default), "account": acc if made else None, "made": made, "balance": bal})
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def add_bank(values) -> dict:
+	"""A company bank account; rx_setup checks it, then apply makes it (owner)."""
+	_need()
+	if not frappe.db.exists("DocType", BANK):
+		frappe.throw(_("Update RxPharm Setup to add bank accounts here."))
+	v = json.loads(values) if isinstance(values, str) else (values or {})
+	name = " ".join((v.get("account_name") or "").split())
+	bank = " ".join((v.get("bank") or "").split())
+	if not name or not bank:
+		frappe.throw(_("Give the account a name and its bank, e.g. GCB Current at GCB Bank."))
+	if frappe.db.exists(BANK, name):
+		frappe.throw(_("{0} is already a bank account.").format(name))
+	last = cint(frappe.db.sql(f"select max(display_order) from `tab{BANK}`")[0][0])
+	doc = frappe.get_doc(
+		{
+			"doctype": BANK,
+			"account_name": name,
+			"bank": bank,
+			"account_no": v.get("account_no"),
+			"branch_code": v.get("branch_code"),
+			"is_default": cint(v.get("is_default")) or (0 if frappe.db.count(BANK) else 1),  # the first one is the default
+			"display_order": last + 1,
+		}
+	).insert()
+	return {"name": doc.name, "applying": _apply()}
 
 
 def _apply() -> bool:

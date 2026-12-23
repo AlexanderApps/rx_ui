@@ -1,9 +1,10 @@
 <!-- /payment-methods: the ways to pay at the till (rx_setup's Rx Payment Method, through
      rx_ui.api.payment_methods), in POS button order: type, own per branch or shared, the modes of
      payment and accounts rx_setup made, each account's balance, how many tills offer it. Add
-     one, or change the order; rx_setup then applies it to every branch. -->
+     one, or change the order; rx_setup then applies it to every branch. Below: the company's
+     bank accounts (Rx Bank Account), where takings are banked; add one the same way. -->
 <template>
-	<PageTop title="Payment methods" subtitle="The ways to pay at the till" back="/">
+	<PageTop title="Payment methods" subtitle="The ways to pay at the till, and your bank accounts" back="/">
 		<template #actions>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="openAdd">Add payment method</Button>
 		</template>
@@ -50,6 +51,32 @@
 				<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy" @click="saveOrder">Save order</Button>
 			</div>
 			<p class="mt-4 text-xs text-ink-gray-5">A method's type and whether it's per branch are fixed once made (its accounts hold money); change or remove one in Rx Setup. <a href="/app/rx-payment-method" class="underline">In the desk</a></p>
+
+			<!-- the company's bank accounts: where the tills' money is banked -->
+			<div class="mb-2 mt-8 flex items-center gap-2">
+				<h2 class="flex-1 text-base font-semibold text-ink-gray-9">Bank accounts</h2>
+				<Button variant="subtle" size="sm" icon-left="lucide-plus" @click="openBank">Add bank account</Button>
+			</div>
+			<div v-if="!o.banks.length" class="rounded-6 border border-dashed border-outline-gray-2 px-4 py-6 text-center text-sm text-ink-gray-5">
+				No bank accounts yet. Add the business's accounts so takings can be banked into them (Transfer funds) and reconciled.
+			</div>
+			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="k in o.banks" :key="k.name" class="flex items-center gap-3 px-4 py-3">
+					<span class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-gray-2 text-ink-gray-6"><span class="lucide-landmark size-4" /></span>
+					<div class="min-w-0 flex-1">
+						<div class="flex flex-wrap items-center gap-2">
+							<span class="text-sm font-medium text-ink-gray-9">{{ k.name }}</span>
+							<Badge v-if="k.default" theme="blue" label="Default" />
+						</div>
+						<div class="truncate text-xs text-ink-gray-5">
+							{{ k.bank }}<span v-if="k.account_no"> · {{ k.account_no }}</span><span v-if="k.branch_code"> · {{ k.branch_code }}</span>
+							· {{ k.made ? k.account : "Not made yet" }}
+						</div>
+					</div>
+					<span v-if="o.show_money && k.made" class="w-28 shrink-0 text-end text-sm tabular-nums" :class="k.balance < 0 ? 'text-ink-red-7' : 'text-ink-gray-8'">{{ m(k.balance) }}</span>
+				</li>
+			</ul>
+			<p class="mt-2 text-xs text-ink-gray-5">Renaming or removing a bank account stays in Rx Setup. <a href="/app/rx-bank-account" class="underline">In the desk</a></p>
 		</template>
 	</div>
 	<Dialog v-model:open="adding" title="New payment method" size="sm">
@@ -70,6 +97,37 @@
 			<div class="flex justify-end gap-2">
 				<Button variant="ghost" @click="adding = false">Cancel</Button>
 				<Button variant="solid" icon-left="lucide-check" :loading="busy" :disabled="!n.method_name.trim()" @click="add">Add</Button>
+			</div>
+		</template>
+	</Dialog>
+	<Dialog v-model:open="banking" title="New bank account" size="sm">
+		<div class="space-y-3">
+			<label class="block">
+				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Account name <span class="text-ink-red-6">*</span></span>
+				<input v-model="k.account_name" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="e.g. GCB Current" />
+			</label>
+			<label class="block">
+				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Bank <span class="text-ink-red-6">*</span></span>
+				<input v-model="k.bank" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="e.g. GCB Bank" />
+			</label>
+			<div class="grid grid-cols-2 gap-2">
+				<label class="block">
+					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Account number</span>
+					<input v-model="k.account_no" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" inputmode="numeric" />
+				</label>
+				<label class="block">
+					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Bank branch</span>
+					<input v-model="k.branch_code" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Optional" />
+				</label>
+			</div>
+			<Checkbox v-model="k.is_default" size="sm" label="The company's default bank account" />
+			<p class="text-xs text-ink-gray-5">{{ o?.can_apply ? "Rx Setup then makes its account under Bank Accounts and the bank's records, a minute later." : "It's made when the owner next applies Rx Setup." }}</p>
+			<ErrorNote v-if="bankError" :text="bankError" />
+		</div>
+		<template #actions>
+			<div class="flex justify-end gap-2">
+				<Button variant="ghost" @click="banking = false">Cancel</Button>
+				<Button variant="solid" icon-left="lucide-check" :loading="busy" :disabled="!k.account_name.trim() || !k.bank.trim()" @click="addBank">Add</Button>
 			</div>
 		</template>
 	</Dialog>
@@ -143,6 +201,29 @@ async function add() {
 		await load();
 	} catch (e) {
 		addError.value = errorText(e);
+	} finally {
+		busy.value = false;
+	}
+}
+
+const banking = ref(false);
+const bankError = ref("");
+const k = reactive({ account_name: "", bank: "", account_no: "", branch_code: "", is_default: false });
+function openBank() {
+	Object.assign(k, { account_name: "", bank: "", account_no: "", branch_code: "", is_default: !o.value?.banks.length });
+	bankError.value = "";
+	banking.value = true;
+}
+async function addBank() {
+	busy.value = true;
+	bankError.value = "";
+	try {
+		const r = await api("rx_ui.api.payment_methods.add_bank", { values: { ...k, is_default: k.is_default ? 1 : 0 } });
+		toast.success(r.applying ? `${r.name} added: Rx Setup is making its account` : `${r.name} added`);
+		banking.value = false;
+		await load();
+	} catch (e) {
+		bankError.value = errorText(e);
 	} finally {
 		busy.value = false;
 	}
