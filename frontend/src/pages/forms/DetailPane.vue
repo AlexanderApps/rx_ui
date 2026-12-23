@@ -1,5 +1,7 @@
 <!-- One document of a simple form: new, editable draft, or read only (submitted, or too
-     complex for this screen). In a pane beside the list (wide screens) it has its own
+     complex for this screen). A submitted one whose items may still change (view.can_update,
+     e.g. a placed purchase order) has Change items: its lines become editable, then Save
+     changes (rx_ui.api.forms.update_items) or Cancel. In a pane beside the list (wide screens) it has its own
      toolbar; as a page it has the page header and, on phones, the bottom action bar. -->
 <template>
 	<PageTop v-if="mode === 'page'" :title="heading" :subtitle="sub" :crumbs="[def?.parent || { label: def?.label || 'List', to: `/f/${formKey}` }]">
@@ -63,7 +65,7 @@
 				class="mt-3"
 				:lines="f.s.lines"
 				:spec="f.s.def.lines"
-				:editable="f.editable.value"
+				:editable="f.linesEditable.value"
 				:currency="currency"
 				:search-items="f.searchItems"
 				@add="f.addItem"
@@ -76,7 +78,15 @@
 				<span v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></span>
 			</div>
 
-			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
+			<!-- changing a placed order's items: the new total, then save or put back -->
+			<div v-if="f.s.changing" class="mt-3 flex flex-wrap items-center gap-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-4 py-3 text-sm">
+				<span class="min-w-0 flex-1 text-ink-amber-8">Changing the items of a placed order. Lines can't go below what's received.</span>
+				<span v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></span>
+				<Button variant="subtle" size="sm" :disabled="f.s.saving === 'update'" @click="f.cancelChange()">Cancel</Button>
+				<Button variant="solid" size="sm" icon-left="lucide-check" :loading="f.s.saving === 'update'" :disabled="!f.s.lines.some((l) => Number(l.qty) > 0)" @click="saveChange">Save changes</Button>
+			</div>
+
+			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value && !f.s.changing" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<div class="flex justify-between text-ink-gray-6"><span>Before tax</span><span class="tabular-nums">{{ money(view.totals.net_total, currency) }}</span></div>
 				<div v-if="view.totals.taxes" class="flex justify-between text-ink-gray-6"><span>Taxes</span><span class="tabular-nums">{{ money(view.totals.taxes, currency) }}</span></div>
 				<div class="mt-1 flex justify-between font-medium text-ink-gray-9"><span>Total</span><span class="tabular-nums">{{ money(view.totals.grand_total, currency) }}</span></div>
@@ -84,7 +94,8 @@
 
 			<NextSteps v-if="view?.steps && !f.s.dirty" :order="view.name" :steps="view.steps" :desk-url="view.desk_url" @updated="stepped" />
 
-			<div v-if="view && view.docstatus === 1" class="mt-4 flex flex-wrap gap-2">
+			<div v-if="view && view.docstatus === 1 && !f.s.changing" class="mt-4 flex flex-wrap gap-2">
+				<Button v-if="view.can_update" variant="subtle" size="md" icon-left="lucide-pencil" @click="f.startChange()">Change items</Button>
 				<a :href="view.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="md" icon-left="lucide-printer">Print</Button></a>
 				<a :href="view.pdf_url"><Button variant="subtle" size="md" icon-left="lucide-file-down">PDF</Button></a>
 				<RouterLink :to="`/f/${formKey}/new`"><Button variant="ghost" size="md" icon-left="lucide-plus">{{ f.s.def.new_label }}</Button></RouterLink>
@@ -167,6 +178,13 @@ const sub = computed(() => {
 // a step was made (delivered, invoiced…): the order as it is now, and its list again
 function stepped(v) {
 	f.s.view = v;
+	lists.version++;
+}
+
+async function saveChange() {
+	const v = await f.saveChange();
+	if (!v) return;
+	toast.success(`${v.name} updated`);
 	lists.version++;
 }
 

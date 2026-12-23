@@ -235,6 +235,15 @@ class Definition:
 		"""Extra list tabs: label -> filters (e.g. a Sales Order's "To deliver")."""
 		return {}
 
+	def can_update_items(self, doc) -> bool:
+		"""May this person change the lines of the submitted document here (the desk's
+		Update Items)? Off unless a definition says how."""
+		return False
+
+	def update_items(self, doc, lines: list[dict]) -> None:
+		"""Change the submitted document's lines (can_update_items)."""
+		frappe.throw(_("{0} can't be changed here: open it in the desk.").format(doc.name))
+
 	def complex(self, doc) -> str | None:
 		"""Why this screen can't edit the document faithfully, or None."""
 		if doc.meta.has_field("currency") and doc.meta.has_field("company") and doc.get("currency"):

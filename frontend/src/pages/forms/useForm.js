@@ -38,9 +38,12 @@ export function useForm(key) {
 		error: "",
 		deskFallback: null,
 		dirty: false,
+		changing: false, // a submitted document's items being changed (view.can_update)
 	});
 
 	const editable = computed(() => !s.view || s.view.can_edit);
+	// the lines take edits: a draft, or a submitted one whose items are being changed
+	const linesEditable = computed(() => editable.value || s.changing);
 
 	async function load(name) {
 		s.loading = true;
@@ -71,6 +74,7 @@ export function useForm(key) {
 	}
 
 	function show(view) {
+		s.changing = false;
 		s.view = view;
 		s.name = view.name;
 		s.values = { ...view.values };
@@ -164,6 +168,31 @@ export function useForm(key) {
 		}
 	}
 
+	// a submitted document's items (the desk's Update Items): change them, then save or put back
+	function startChange() {
+		if (s.view?.can_update) s.changing = true;
+	}
+	function cancelChange() {
+		if (s.view) show(s.view);
+	}
+	async function saveChange() {
+		if (s.saving) return null;
+		s.saving = "update";
+		s.error = "";
+		try {
+			const lines = s.lines.filter((l) => Number(l.qty) > 0).map(({ key: _k, ...l }) => l);
+			const view = await api(M + "update_items", { key, name: s.name, lines, modified: s.view?.modified });
+			show(view);
+			refreshDrafts();
+			return view;
+		} catch (e) {
+			s.error = errorText(e);
+			return null;
+		} finally {
+			s.saving = false;
+		}
+	}
+
 	// "Open in desk": what's typed is saved as a draft first, so nothing is lost
 	async function toDesk() {
 		s.error = "";
@@ -177,5 +206,5 @@ export function useForm(key) {
 		}
 	}
 
-	return { s, editable, load, ensure, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk };
+	return { s, editable, linesEditable, load, ensure, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
 }

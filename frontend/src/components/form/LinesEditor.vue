@@ -1,4 +1,6 @@
-<!-- Item lines of a simple form: scan or search to add, quantity (and rate) per line. -->
+<!-- Item lines of a simple form: scan or search to add, quantity (and rate) per line. A line
+     may say what's done with it (done: "30 received") and how low it may go (min_qty: it
+     can't then be removed, nor its quantity go under it). -->
 <template>
 	<section class="space-y-2">
 		<div v-if="editable" class="relative">
@@ -31,7 +33,7 @@
 			<div v-for="l in lines" :key="l.key" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
 				<div class="min-w-0 flex-1 basis-40">
 					<div class="truncate text-sm font-medium text-ink-gray-9">{{ l.item_name || l.item_code }}</div>
-					<div class="text-xs text-ink-gray-5">{{ l.item_code }}<span v-if="l.uom"> · {{ l.uom }}</span></div>
+					<div class="text-xs text-ink-gray-5">{{ l.item_code }}<span v-if="l.uom"> · {{ l.uom }}</span><span v-if="l.done" class="text-ink-green-7"> · {{ l.done }}</span></div>
 				</div>
 				<template v-if="editable">
 					<div class="flex items-center gap-1">
@@ -62,9 +64,15 @@
 							class="h-8 w-20 rounded-4 border border-outline-gray-2 bg-surface-base px-2 text-right text-sm tabular-nums focus:border-outline-gray-4 focus:outline-none"
 							:aria-label="`${spec.rate_label} of ${l.item_name}`"
 						/>
-						<span v-else class="w-20 text-right text-sm tabular-nums text-ink-gray-7" title="The delivery's price (Maintain Same Rate)">{{ money(l.rate, currency) }}</span>
+						<span v-else class="w-20 text-right text-sm tabular-nums text-ink-gray-7" :title="l.done ? 'Billed: its price stays' : 'The delivery\'s price (Maintain Same Rate)'">{{ money(l.rate, currency) }}</span>
 					</div>
-					<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:bg-surface-gray-2 hover:text-ink-red-7" aria-label="Remove" @click="$emit('remove', l)">
+					<button
+						class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:bg-surface-gray-2 hover:text-ink-red-7 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-gray-4"
+						:disabled="Number(l.min_qty) > 0"
+						:title="Number(l.min_qty) > 0 ? 'Part of it is received: it stays' : 'Remove'"
+						aria-label="Remove"
+						@click="$emit('remove', l)"
+					>
 						<span class="lucide-trash-2 size-4" />
 					</button>
 				</template>
@@ -114,6 +122,6 @@ function add(it) {
 }
 
 function step(l, d) {
-	l.qty = Math.max(0, (Number(l.qty) || 0) + d);
+	l.qty = Math.max(Number(l.min_qty) || 0, (Number(l.qty) || 0) + d);
 }
 </script>

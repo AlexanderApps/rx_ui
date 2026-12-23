@@ -179,6 +179,8 @@ def _view(d, doc) -> dict:
 		"steps": d.steps(doc),
 		"can_edit": can_write and not why,
 		"can_submit": doc.docstatus == 0 and d.can_submit(doc) and not why,
+		# a submitted one whose lines may still change (the desk's Update Items)
+		"can_update": doc.docstatus == 1 and not why and d.can_update_items(doc),
 		"state": doc.get("workflow_state") if doc.meta.has_field("workflow_state") else None,
 		"desk_url": f"/app/{slug}/{frappe.utils.quote(doc.name)}",
 		"print_url": f"/printview?{q}&trigger_print=1",
@@ -222,6 +224,24 @@ def save(key: str, data, name: str | None = None, submit: int = 0) -> dict:
 	if cint(submit):
 		d.submit(doc)
 	return _view(d, doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def update_items(key: str, name: str, lines, modified: str | None = None) -> dict:
+	"""A submitted document's lines changed (the desk's Update Items): quantities, rates,
+	lines added or removed, within what's already received or billed."""
+	d = _d(key)
+	doc = frappe.get_doc(d.doctype, name)
+	doc.check_permission("read")
+	if doc.docstatus != 1 or d.complex(doc) or not d.can_update_items(doc):
+		frappe.throw(_("{0}'s items can't be changed now.").format(name), frappe.PermissionError)
+	if modified and str(doc.modified) != str(modified):
+		frappe.throw(_("{0} was changed by someone else since you opened it. Open it again.").format(name))
+	rows = [frappe._dict(x) for x in (_json(lines) or []) if x and x.get("item_code")]
+	if not [r for r in rows if flt(r.get("qty")) > 0]:
+		frappe.throw(_("Keep at least one item."))
+	d.update_items(doc, rows)
+	return _view(d, frappe.get_doc(d.doctype, name))
 
 
 @frappe.whitelist(methods=["POST"])
