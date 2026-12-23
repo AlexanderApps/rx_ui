@@ -315,6 +315,15 @@ ACTIONS = [
 		"home": {"key": "pay_supplier", "section": "Accounts", "order": 101},
 	},
 	{
+		"key": "payments-by-method",
+		"label": "Payments by method",
+		"description": "One way to pay at a branch over some days, to print and reconcile",
+		"icon": "list-checks",
+		"section": "Accounts",
+		"check": "rx_ui.api.payment_report.can_use",
+		"home": {"key": "payments_by_method", "section": "Accounts", "order": 102},
+	},
+	{
 		"key": "customers",
 		"label": "Customers",
 		"description": "Find a customer: balance, recent sales, medication; returns to their account",

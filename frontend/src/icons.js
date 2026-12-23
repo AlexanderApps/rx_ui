@@ -21,6 +21,7 @@ export const ICONS = {
 	boxes: "lucide-boxes",
 	tag: "lucide-tag",
 	"hand-coins": "lucide-hand-coins",
+	"list-checks": "lucide-list-checks",
 	banknote: "lucide-banknote",
 	drafts: "lucide-file-pen",
 	"file-pen": "lucide-file-pen",

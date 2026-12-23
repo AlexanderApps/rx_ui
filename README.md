@@ -52,6 +52,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Customers: balance, credit limit, recent sales, medication (Rx Care) | `/rx/customers` | `rx_ui.api.customers` |
 | Return to a customer's account (credit note; cash refunds stay at the till) | `/rx/return/<sale>` | `rx_ui.api.returns` |
 | Receive payment: a customer pays what they owe, oldest invoices first | `/rx/pay-in` | `rx_ui.api.payments` |
+| Payments by method: one way to pay (Mobile Money, Card, a branch's cash...) at a branch over some days, every payment taken or paid out with a total for each day; period chips, cashier filter for managers, a cashier sees their own; Print gives an A4 sheet with a tick column and a sign-off. In Manage and Sell | `/rx/payments-by-method` | `rx_ui.api.payment_report.get` (on `rx_setup.payments_by_method`) |
 | Pay a supplier: their open invoices, oldest due first | `/rx/pay-out` | `rx_ui.api.payments` |
 | Links to Rx Home tiles (Open POS, Print label: whoever Rx Home shows them to) | Home, sidebar | `rx_ui.api.boot.LINKS` |
 | Rx Home's tiles for screens rx_ui has (Stock advice, At risk of expiry, Quote from a request, ADR reports, Deliveries and the rest) open the /rx screen: rx_ui's tiles stand in for the domain apps' desk tiles of the same key, quietly, with the same badges | `/app/rx-home` | `rx_ui.api.boot.home_tiles` (`stands_in`, rx_setup home/registry.py) |
@@ -179,7 +180,7 @@ ui_api changes, raise the minimum in `compat.py` with the rx_ui release that nee
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):
 **Sell** (the counter), **Care** (refills, vitals, patients' medication, referrals, ADR),
 **Stock**, **Buy**, **Manage** (tills, offline sales, approvals, expenses, money in and out). A screen's workspace comes from its section; Receive a delivery
-is in Stock and Buy, Receive payment in Sell and Manage, Pay a supplier in Buy and Manage, Customers in Sell and
+is in Stock and Buy, Receive payment and Payments by method in Sell and Manage, Pay a supplier in Buy and Manage, Customers in Sell and
 Care.
 People see only workspaces with screens they may use; with one, there's no switcher.
 
