@@ -3,7 +3,9 @@
      supplier). A confirmed Sales Order's (rx_setup.sell_steps, by the selling flow): how far
      it is (ordered, picked, delivered, invoiced), what's still missing for the stock and the
      accounts, the step to do (and the others), and what was made from it. A step that moves
-     stock or bills is confirmed first, with its lines and total, then made and submitted. -->
+     stock or bills is confirmed first, with its lines and total, then made and submitted.
+     With a pick list waiting, the step that moves the stock asks to confirm it was picked
+     and makes its document from it (the pick list then closes). -->
 <template>
 	<div class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3" data-testid="next-steps">
 		<div class="flex flex-wrap items-center justify-between gap-2">
@@ -80,6 +82,12 @@
 			<div v-if="pv.total != null" class="mt-2 flex justify-between border-t border-outline-gray-1 pt-2 text-sm font-medium text-ink-gray-9">
 				<span>Total (with tax)</span><span class="tabular-nums">{{ money(pv.total, pv.currency) }}</span>
 			</div>
+			<!-- the order's pick list: confirmed by this step, so none is left open -->
+			<label v-if="pv.pick_list?.draft" class="mt-3 flex items-start gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-8">
+				<input v-model="picked" type="checkbox" class="mt-0.5 rounded-2" data-testid="picked" />
+				<span>Everything on pick list <b>{{ pv.pick_list.name }}</b> was picked. It's confirmed now, and these lines come from it. If a pick was short, change the pick list in the desk first.</span>
+			</label>
+			<p v-else-if="pv.pick_list" class="mt-3 text-sm text-ink-gray-6">From pick list {{ pv.pick_list.name }}.</p>
 			<p v-if="pv.short" class="mt-3 text-sm text-ink-red-7">
 				Not enough on the shelf for all of it. Issue part of it from the desk, or move stock in first.
 				<a :href="deskUrl" class="font-medium underline">Open the order in the desk</a>
@@ -89,7 +97,7 @@
 		<template #actions>
 			<div class="flex justify-end gap-2">
 				<Button variant="ghost" @click="open = false">Cancel</Button>
-				<Button variant="solid" :icon-left="act ? ICONS[act.icon] : undefined" :loading="!!busy" :disabled="!pv || pv.short" @click="go()">{{ confirmLabel }}</Button>
+				<Button variant="solid" :icon-left="act ? ICONS[act.icon] : undefined" :loading="!!busy" :disabled="!pv || pv.short || (pv.pick_list?.draft && !picked)" @click="go()">{{ confirmLabel }}</Button>
 			</div>
 		</template>
 	</Dialog>
@@ -112,6 +120,7 @@ const act = ref(null);
 const pv = ref(null);
 const error = ref("");
 const busy = ref("");
+const picked = ref(false); // the step's pick list was picked (confirmed with the step)
 
 // written out whole so the icon plugin finds them
 const ICONS = {
@@ -135,6 +144,7 @@ async function start(a) {
 	if (a.key === "rider" || (a.key === "pick" && a.label.startsWith("Print"))) return go(a); // nothing to check first
 	act.value = a;
 	pv.value = null;
+	picked.value = false;
 	error.value = "";
 	open.value = true;
 	try {
@@ -150,10 +160,10 @@ async function go(a = act.value) {
 	// the print view opens in a tab of its own: opened now, while the click still counts
 	const tab = a.key === "pick" ? window.open("about:blank", "_blank") : null;
 	try {
-		const r = await api("rx_ui.api.sell_steps.run", { order: props.order, step: a.key });
+		const r = await api("rx_ui.api.sell_steps.run", { order: props.order, step: a.key, picked: picked.value ? 1 : 0 });
 		const m = r.made;
 		if (tab && m.print_url) tab.location = m.print_url;
-		toast.success(a.key === "rider" ? `Delivery ${m.name} made for ${m.source}` : `${m.name} done`);
+		toast.success(a.key === "rider" ? `Delivery ${m.name} made for ${m.source}` : m.pick_list ? `${m.name} done, pick list ${m.pick_list} closed` : `${m.name} done`);
 		open.value = false;
 		emit("updated", r.view);
 	} catch (e) {

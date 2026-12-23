@@ -25,9 +25,10 @@ def preview(order: str, step: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def run(order: str, step: str) -> dict:
-	"""Make the step's document (an invoice or a Delivery Note is submitted), then the order."""
-	made = S.run(order, step)
+def run(order: str, step: str, picked: int = 0) -> dict:
+	"""Make the step's document (an invoice or a Delivery Note is submitted), then the order.
+	picked: the order's draft pick list was picked (it's confirmed with the step)."""
+	made = S.run(order, step, picked=picked)
 	from rx_ui.api.docs import link
 
 	if made["doctype"] in ("Delivery Note", "Sales Invoice"):
