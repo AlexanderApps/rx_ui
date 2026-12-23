@@ -85,7 +85,7 @@
 			<!-- the order's pick list: confirmed by this step, so none is left open -->
 			<label v-if="pv.pick_list?.draft" class="mt-3 flex items-start gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-8">
 				<input v-model="picked" type="checkbox" class="mt-0.5 rounded-2" data-testid="picked" />
-				<span>Everything on pick list <b>{{ pv.pick_list.name }}</b> was picked. It's confirmed now, and these lines come from it. If a pick was short, change the pick list in the desk first.</span>
+				<span>Everything on pick list <b>{{ pv.pick_list.name }}</b> was picked. It's confirmed now, and these lines come from it. If a pick was short or another batch was taken, <RouterLink :to="`/pick-lists/${encodeURIComponent(pv.pick_list.name)}`" class="font-medium underline">change the pick list</RouterLink> first.</span>
 			</label>
 			<p v-else-if="pv.pick_list" class="mt-3 text-sm text-ink-gray-6">From pick list {{ pv.pick_list.name }}.</p>
 			<p v-if="pv.short" class="mt-3 text-sm text-ink-red-7">

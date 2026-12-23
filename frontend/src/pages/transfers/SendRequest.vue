@@ -69,7 +69,7 @@
 			</div>
 			<div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
 				<a :href="`/app/material-request/${encodeURIComponent(r.name)}`" class="text-ink-gray-6 hover:text-ink-gray-9">Open {{ r.name }} in the desk →</a>
-				<a v-if="pickName" :href="`/app/pick-list/${encodeURIComponent(pickName)}`" class="text-ink-gray-6 hover:text-ink-gray-9">Pick list {{ pickName }} in the desk →</a>
+				<RouterLink v-if="pickName" :to="`/pick-lists/${encodeURIComponent(pickName)}`" class="text-ink-gray-6 hover:text-ink-gray-9">Pick list {{ pickName }} →</RouterLink>
 			</div>
 		</template>
 	</div>

@@ -164,8 +164,8 @@ class SalesOrder(Definition):
 		self._payment_step(doc, out)
 		for x in out["docs"]:
 			lk = link(x["doctype"], x["name"]) or {}
-			if x["doctype"] == "Pick List":
-				lk = {"href": f"/printview?doctype=Pick%20List&name={frappe.utils.quote(x['name'])}&format=Rx%20Pick%20List"}
+			if x["doctype"] == "Pick List":  # its page: what was picked, print, confirm
+				lk = {"to": f"/pick-lists/{frappe.utils.quote(x['name'])}"}
 			x.update({k: v for k, v in lk.items() if k in ("to", "href")})
 			x["label"] = {"Delivery Note": _("Delivery note"), "Sales Invoice": _("Invoice"), "Pick List": _("Pick list")}[x["doctype"]]
 		return out

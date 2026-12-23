@@ -393,6 +393,16 @@ ACTIONS = [
 		"tone": "orange",
 	},
 	{
+		"key": "pick-lists",
+		"label": "Pick lists",
+		"description": "What to take from the shelves for orders and transfers: picked, confirmed",
+		"icon": "list-checks",
+		"section": "Stock",
+		"check": "rx_ui.api.pick_lists.can_use",
+		"badge": "rx_ui.api.pick_lists.badge",
+		"tone": "orange",
+	},
+	{
 		"key": "transfer-register",
 		"label": "Transfer register",
 		"description": "Every transfer from the request to what arrived: fill rate, days, damage and loss",
