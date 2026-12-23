@@ -61,3 +61,43 @@ class TestWhat(unittest.TestCase):
 		with patch("erpnext.controllers.accounts_controller.update_child_qty_rate", side_effect=lambda dt, items, name, child: sent.update(items=json.loads(items))):
 			po.DEF.update_items(doc, [frappe._dict(name="r1", item_code="A", qty=10, rate=99)])
 		self.assertEqual(sent["items"][0]["rate"], 2)
+
+
+class TestSteps(unittest.TestCase):
+	"""A placed order's next step: receive, then record the supplier's invoice, then pay."""
+
+	def steps(self, received, billed, prs=(), pis=()):
+		doc = order(per_received=received, per_billed=billed, grand_total=100, supplier_name="S", currency="GHS")
+		doc.get = lambda k, d=None: getattr(doc, k, d)
+
+		def get_all(dt, filters=None, fields=None, **kw):
+			return [frappe._dict(r) for r in {"Purchase Receipt": prs, "Purchase Invoice": pis}.get(dt, [])]
+
+		with (
+			patch.object(po.frappe, "get_all", side_effect=get_all),
+			patch.object(po, "_parents", return_value=["x"]),
+			patch("rx_ui.api.receive.can_use", return_value=True),
+			patch("rx_ui.api.payments.can_use", return_value=True),
+			patch("rx_ui.forms.supplier_invoice.DEF.can_use", return_value=True),
+			patch.object(po.frappe, "format", side_effect=lambda v, *a, **k: str(v)),
+		):
+			return po.DEF.steps(doc)
+
+	def test_nothing_received_receive_first(self):
+		s = self.steps(0, 0)
+		self.assertEqual([a["key"] for a in s["actions"]], ["receive"])
+		self.assertIn("order=PO-1", s["actions"][0]["to"])
+
+	def test_received_not_billed_record_the_invoice(self):
+		s = self.steps(100, 0, prs=[{"name": "GRN-1", "status": "To Bill", "docstatus": 1, "per_billed": 0}])
+		self.assertEqual([a["key"] for a in s["actions"]], ["bill"])
+		self.assertIn("rx_receipt=GRN-1", s["actions"][0]["to"])
+
+	def test_billed_and_owed_pay(self):
+		s = self.steps(100, 100, prs=[{"name": "GRN-1", "status": "Completed", "docstatus": 1, "per_billed": 100}], pis=[{"name": "PI-1", "status": "Unpaid", "docstatus": 1, "grand_total": 100, "outstanding_amount": 100}])
+		self.assertEqual([a["key"] for a in s["actions"]], ["pay"])
+		self.assertFalse(s["finished"])
+
+	def test_paid_is_done(self):
+		s = self.steps(100, 100, prs=[{"name": "GRN-1", "status": "Completed", "docstatus": 1, "per_billed": 100}], pis=[{"name": "PI-1", "status": "Paid", "docstatus": 1, "grand_total": 100, "outstanding_amount": 0}])
+		self.assertEqual((s["actions"], s["finished"]), ([], True))

@@ -1,4 +1,6 @@
-<!-- A confirmed Sales Order's Next step (rx_setup.sell_steps, by the selling flow): how far
+<!-- A placed order's Next step. A purchase order's steps (rx_ui.forms.purchase_order.steps)
+     each open their own screen (action.to: Receive goods, Record supplier invoice, Pay
+     supplier). A confirmed Sales Order's (rx_setup.sell_steps, by the selling flow): how far
      it is (ordered, picked, delivered, invoiced), what's still missing for the stock and the
      accounts, the step to do (and the others), and what was made from it. A step that moves
      stock or bills is confirmed first, with its lines and total, then made and submitted. -->
@@ -99,10 +101,12 @@ import { Badge, Button, Dialog, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import { api, errorText } from "@/api";
+import { useRouter } from "vue-router";
 import { money, qty } from "@/format";
 
 const props = defineProps({ order: { type: String, required: true }, steps: { type: Object, required: true }, deskUrl: String });
 const emit = defineEmits(["updated"]);
+const router = useRouter();
 const open = ref(false);
 const act = ref(null);
 const pv = ref(null);
@@ -110,13 +114,23 @@ const error = ref("");
 const busy = ref("");
 
 // written out whole so the icon plugin finds them
-const ICONS = { receipt: "lucide-receipt", truck: "lucide-truck", "package-check": "lucide-package-check", bike: "lucide-bike", "list-checks": "lucide-list-checks" };
+const ICONS = {
+	receipt: "lucide-receipt",
+	truck: "lucide-truck",
+	"package-check": "lucide-package-check",
+	bike: "lucide-bike",
+	"list-checks": "lucide-list-checks",
+	"package-open": "lucide-package-open",
+	"file-text": "lucide-file-text",
+	banknote: "lucide-banknote",
+};
 // waiting on money or billing: amber; overdue: red; done: green
-const tone = (d) => (d.docstatus === 0 ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill/i.test(d.status) ? "amber" : "green");
+const tone = (d) => (d.docstatus === 0 ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill|return/i.test(d.status) ? "amber" : "green");
 const partly = (p) => !p.done && p.pct > 0;
 const confirmLabel = computed(() => ({ invoice: "Invoice and issue", deliver: "Issue goods", bill: "Invoice", pick: "Make pick list" })[act.value?.key] || "Confirm");
 
 async function start(a) {
+	if (a.to) return router.push(a.to); // a step done on its own screen (a purchase order's Receive, Pay…)
 	if (a.key === "rider" || (a.key === "pick" && a.label.startsWith("Print"))) return go(a); // nothing to check first
 	act.value = a;
 	pv.value = null;

@@ -151,6 +151,86 @@ class PurchaseOrder(Definition):
 		doc.submit()
 
 
+	# ---- what comes after a placed order -----------------------------------------------------
+	def steps(self, doc):
+		"""Ordered → received → billed → paid, with the step to do next: Receive goods (not all
+		received), Record supplier invoice (a delivery not yet billed), Pay supplier (an
+		invoice still owed); and the deliveries and invoices made from it."""
+		if doc.docstatus != 1:
+			return None
+		from urllib.parse import urlencode
+
+		from rx_ui.api import payments, receive
+		from rx_ui.api.docs import link
+		from rx_ui.forms import REGISTRY
+
+		received, billed = flt(doc.per_received), flt(doc.per_billed)
+		stopped = doc.status in ("Closed", "On Hold")
+		prs = frappe.get_all(
+			"Purchase Receipt",
+			{"name": ("in", _parents("Purchase Receipt Item", {"purchase_order": doc.name})), "docstatus": 1},
+			["name", "status", "docstatus", "per_billed", "posting_date"],
+			order_by="posting_date asc",
+		)
+		pi_names = set(_parents("Purchase Invoice Item", {"purchase_order": doc.name}))
+		if prs:
+			pi_names |= set(_parents("Purchase Invoice Item", {"purchase_receipt": ("in", [r.name for r in prs])}))
+		pis = frappe.get_all(
+			"Purchase Invoice",
+			{"name": ("in", list(pi_names) or [""]), "docstatus": 1},
+			["name", "status", "docstatus", "grand_total", "outstanding_amount", "posting_date"],
+			order_by="posting_date asc",
+		)
+		owed = sum(flt(i.outstanding_amount) for i in pis)
+		invoiced = sum(flt(i.grand_total) for i in pis)
+		paid = round(100 * (invoiced - owed) / flt(doc.grand_total), 1) if flt(doc.grand_total) else 0
+
+		acts = []
+		if received < 100 and not stopped and receive.can_use():
+			q = urlencode({"supplier": doc.supplier, "supplier_name": doc.supplier_name or doc.supplier, "order": doc.name})
+			acts.append({"key": "receive", "label": _("Receive goods"), "icon": "package-open", "to": f"/receive?{q}", "hint": _("Goods from this order into stock")})
+		to_bill = [r for r in prs if flt(r.per_billed) < 100 and r.status != "Closed"]
+		si = REGISTRY.get("supplier_invoice")
+		if to_bill and si and si.can_use():
+			q = urlencode({"supplier": doc.supplier, "rx_receipt": to_bill[0].name})
+			acts.append({"key": "bill", "label": _("Record supplier invoice"), "icon": "file-text", "to": f"/f/supplier_invoice/new?{q}", "hint": _("The supplier's bill for delivery {0}").format(to_bill[0].name)})
+		if owed > 0 and payments.can_use():
+			acts.append({"key": "pay", "label": _("Pay supplier"), "icon": "banknote", "to": f"/pay-out/{frappe.utils.quote(doc.supplier)}", "hint": _("What's owed on this order's invoices")})
+
+		money = lambda v: frappe.format(v, {"fieldtype": "Currency", "options": "currency"}, doc=doc)  # noqa: E731
+		finished = received >= 100 and billed >= 100 and owed <= 0 and bool(pis)
+		if finished:
+			note = _("Received, billed and paid.")
+		elif stopped:
+			note = _("The order is {0}.").format(_(doc.status).lower())
+		elif received < 100:
+			note = _("Waiting for the goods ({0}% received).").format(round(received)) if received else _("Waiting for the goods.")
+		elif to_bill:
+			note = _("Received: the supplier's invoice isn't recorded yet.")
+		elif owed > 0:
+			note = _("{0} still owed to the supplier.").format(money(owed))
+		else:
+			note = None
+
+		docs = []
+		for dt, rows, label in (("Purchase Receipt", prs, _("Delivery")), ("Purchase Invoice", pis, _("Invoice"))):
+			for r in rows:
+				lk = link(dt, r.name) or {}
+				docs.append({"doctype": dt, "name": r.name, "label": label, "status": _(r.status), "docstatus": r.docstatus, **{k: v for k, v in lk.items() if k in ("to", "href")}})
+		return {
+			"flow_label": _("Purchase"),
+			"progress": [
+				{"key": "order", "label": _("Ordered"), "done": True, "pct": 100},
+				{"key": "receive", "label": _("Received"), "done": received >= 100, "pct": received},
+				{"key": "bill", "label": _("Billed"), "done": billed >= 100, "pct": billed},
+				{"key": "pay", "label": _("Paid"), "done": bool(pis) and owed <= 0 and billed >= 100, "pct": max(0, min(paid, 100))},
+			],
+			"finished": finished,
+			"note": note,
+			"actions": acts,
+			"docs": docs,
+		}
+
 	# ---- a placed order's items (the desk's Update Items) ---------------------------------
 	def lines_of(self, doc):
 		out = super().lines_of(doc)
@@ -224,6 +304,10 @@ class PurchaseOrder(Definition):
 					}
 				)
 		update_child_qty_rate("Purchase Order", frappe.as_json(trans), doc.name, "items")
+
+
+def _parents(child: str, filters: dict) -> list[str]:
+	return list({r.parent for r in frappe.get_all(child, filters, ["parent"])})
 
 
 def _rate_of(doc, item_code: str, qty: float) -> float:
