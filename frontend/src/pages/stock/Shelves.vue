@@ -6,12 +6,14 @@
 <template>
 	<PageTop title="Shelves and areas" :subtitle="o?.warehouse ? whLabel : 'Where stock sits'" back="/">
 		<template #actions>
+			<a href="/app/rx-shelf-location" title="In the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<template v-if="o?.warehouse && tab === 'shelves'">
 				<Button variant="subtle" size="sm" icon-left="lucide-grid-3x3" @click="blockOpen = true">Make shelves</Button>
 				<Button variant="solid" size="sm" icon-left="lucide-plus" @click="editLoc(null)">Add shelf</Button>
 			</template>
 		</template>
 		<template #mobile>
+			<a href="/app/rx-shelf-location"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
 			<template v-if="o?.warehouse && tab === 'shelves'">
 				<Button variant="ghost" size="md" icon="lucide-grid-3x3" label="Make shelves" @click="blockOpen = true" />
 				<Button variant="ghost" size="md" icon="lucide-plus" label="Add shelf" @click="editLoc(null)" />
@@ -81,9 +83,8 @@
 							</div>
 						</li>
 					</ul>
-					<div class="mt-3 flex items-center justify-between gap-3">
-						<a href="/app/rx-shelf-location" class="inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />In the desk</a>
-						<Button v-if="locs?.more" variant="subtle" size="sm" :loading="loading" @click="loadLocs(true)">Show more</Button>
+					<div v-if="locs?.more" class="mt-3 flex justify-end">
+						<Button variant="subtle" size="sm" :loading="loading" @click="loadLocs(true)">Show more</Button>
 					</div>
 				</template>
 

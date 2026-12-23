@@ -5,9 +5,11 @@
 <template>
 	<PageTop title="Staff" subtitle="Who works here and what they can do" back="/">
 		<template #actions>
+			<a href="/app/rx-staff" title="In the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<Button variant="solid" size="sm" icon-left="lucide-user-plus" @click="edit(null)">Add staff</Button>
 		</template>
 		<template #mobile>
+			<a href="/app/rx-staff"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
 			<Button variant="ghost" size="md" icon="lucide-user-plus" label="Add staff" @click="edit(null)" />
 		</template>
 	</PageTop>
@@ -43,8 +45,7 @@
 					<span v-else-if="r.last_active" class="hidden shrink-0 text-xs text-ink-gray-5 sm:block">active {{ date(String(r.last_active).slice(0, 10)) }}</span>
 				</li>
 			</ul>
-			<a href="/app/rx-staff" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />In the desk</a>
-		</template>
+					</template>
 	</div>
 	<StaffDialog v-model:open="dlg" :row="editing" :templates="o?.templates || []" :branches="o?.branches || []" :all-ok="!!o?.all_branches_ok" @saved="load" @link="(r) => ((dlg = false), linkFor(r))" />
 	<Dialog v-model:open="linkOpen" :title="`First sign-in for ${linkRow?.full_name || ''}`" size="md">

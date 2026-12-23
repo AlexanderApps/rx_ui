@@ -5,9 +5,11 @@
 <template>
 	<PageTop title="Insurers" subtitle="Who pays for patients' medicines" back="/">
 		<template #actions>
+			<a href="/app/rx-insurer" title="In the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="edit(null)">Add insurer</Button>
 		</template>
 		<template #mobile>
+			<a href="/app/rx-insurer"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
 			<Button variant="ghost" size="md" icon="lucide-plus" label="Add an insurer" @click="edit(null)" />
 		</template>
 	</PageTop>
@@ -66,8 +68,7 @@
 					</div>
 				</li>
 			</ul>
-			<a href="/app/rx-insurer" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />In the desk</a>
-		</template>
+					</template>
 	</div>
 	<InsurerDialog v-model:open="dlg" :row="editing" :price-lists="o?.price_lists || []" :currency="o?.currency" @saved="load" />
 </template>

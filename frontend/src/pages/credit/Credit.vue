@@ -6,9 +6,11 @@
 <template>
 	<PageTop title="Credit customers" :subtitle="o ? (o.approved_only ? 'Only approved customers buy on account' : 'Anyone may buy on account (Setup)') : 'Who buys on account'" back="/">
 		<template #actions>
+			<a href="/app/rx-credit-customer" title="In the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<Button v-if="tab === 'customers'" variant="solid" size="sm" icon-left="lucide-plus" @click="edit(null)">Add</Button>
 		</template>
 		<template #mobile>
+			<a href="/app/rx-credit-customer"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
 			<Button v-if="tab === 'customers'" variant="ghost" size="md" icon="lucide-plus" label="Add a credit customer" @click="edit(null)" />
 		</template>
 	</PageTop>
@@ -51,9 +53,8 @@
 					</button>
 				</li>
 			</ul>
-			<div class="mt-3 flex items-center justify-between gap-3">
-				<a href="/app/rx-credit-customer" class="inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />In the desk</a>
-				<Button v-if="o.more" variant="subtle" size="sm" :loading="loading" @click="load(true)">Show more</Button>
+			<div v-if="o.more" class="mt-3 flex justify-end">
+				<Button variant="subtle" size="sm" :loading="loading" @click="load(true)">Show more</Button>
 			</div>
 		</template>
 

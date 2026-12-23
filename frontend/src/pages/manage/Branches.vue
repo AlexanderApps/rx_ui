@@ -4,9 +4,11 @@
 <template>
 	<PageTop title="Branches" subtitle="Shops, stores and their tills" back="/">
 		<template #actions>
+			<a href="/app/rx-branch" title="In the desk"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<Button v-if="o?.can_add" variant="solid" size="sm" icon-left="lucide-plus" @click="adding = true">Add branch</Button>
 		</template>
 		<template #mobile>
+			<a href="/app/rx-branch"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
 			<Button v-if="o?.can_add" variant="ghost" size="md" icon="lucide-plus" label="Add branch" @click="adding = true" />
 		</template>
 	</PageTop>
@@ -32,8 +34,7 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<a href="/app/rx-branch" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />In the desk</a>
-		</template>
+					</template>
 	</div>
 	<Dialog v-model:open="adding" title="New branch" size="md">
 		<div class="space-y-3">
