@@ -161,6 +161,7 @@ class SalesOrder(Definition):
 		from rx_ui.api.docs import link
 
 		out = next_steps(so=doc)
+		self._payment_step(doc, out)
 		for x in out["docs"]:
 			lk = link(x["doctype"], x["name"]) or {}
 			if x["doctype"] == "Pick List":
@@ -168,6 +169,28 @@ class SalesOrder(Definition):
 			x.update({k: v for k, v in lk.items() if k in ("to", "href")})
 			x["label"] = {"Delivery Note": _("Delivery note"), "Sales Invoice": _("Invoice"), "Pick List": _("Pick list")}[x["doctype"]]
 		return out
+
+	def _payment_step(self, doc, out) -> None:
+		"""Receive payment (its own screen) while the order's invoices are still owed."""
+		from rx_ui.api import payments
+
+		names = [x["name"] for x in out["docs"] if x["doctype"] == "Sales Invoice" and x.get("docstatus") == 1]
+		owed = sum(flt(v) for v in frappe.get_all("Sales Invoice", {"name": ("in", names or [""])}, pluck="outstanding_amount"))
+		if owed <= 0 or not payments.can_use():
+			return
+		amount = frappe.format(owed, {"fieldtype": "Currency", "options": "currency"}, doc=doc)
+		out["actions"].append(
+			{
+				"key": "pay",
+				"label": _("Receive payment"),
+				"icon": "hand-coins",
+				"to": f"/pay-in/{frappe.utils.quote(doc.customer)}",
+				"hint": _("{0} owed on this order's invoices").format(amount),
+				"primary": bool(out.get("finished")),  # delivered and billed: being paid is what's left
+			}
+		)
+		owing = _("{0} still owed.").format(amount)
+		out["note"] = f"{out['note']} {owing}" if out.get("note") else owing
 
 	def list_tabs(self):
 		from rx_setup.ui_api.sell_steps import flow, waiting_filters

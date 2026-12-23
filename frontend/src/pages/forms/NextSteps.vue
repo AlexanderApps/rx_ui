@@ -34,7 +34,7 @@
 			<Button
 				v-for="(a, i) in steps.actions"
 				:key="a.key"
-				:variant="i === 0 && !steps.finished ? 'solid' : 'subtle'"
+				:variant="(i === 0 && !steps.finished) || a.primary ? 'solid' : 'subtle'"
 				size="md"
 				:icon-left="ICONS[a.icon]"
 				:title="a.hint"
@@ -123,6 +123,7 @@ const ICONS = {
 	"package-open": "lucide-package-open",
 	"file-text": "lucide-file-text",
 	banknote: "lucide-banknote",
+	"hand-coins": "lucide-hand-coins",
 };
 // waiting on money or billing: amber; overdue: red; done: green
 const tone = (d) => (d.docstatus === 0 ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill|return/i.test(d.status) ? "amber" : "green");
