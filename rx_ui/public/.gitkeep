@@ -1,0 +1,2 @@
+# Keeps rx_ui/public in git: bench links /assets/rx_ui only if this folder exists
+# when it runs, which is before the frontend build writes public/frontend.
