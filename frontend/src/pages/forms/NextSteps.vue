@@ -135,7 +135,7 @@ const ICONS = {
 	"hand-coins": "lucide-hand-coins",
 };
 // waiting on money or billing: amber; overdue: red; done: green
-const tone = (d) => (d.docstatus === 0 ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill|return/i.test(d.status) ? "amber" : "green");
+const tone = (d) => (d.docstatus === 0 || d.status === "Closed" ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill|return/i.test(d.status) ? "amber" : "green");
 const partly = (p) => !p.done && p.pct > 0;
 const confirmLabel = computed(() => ({ invoice: "Invoice and issue", deliver: "Issue goods", bill: "Invoice", pick: "Make pick list" })[act.value?.key] || "Confirm");
 

@@ -117,13 +117,13 @@ function cell(r, f) {
 
 // a status's colour, as the desk's lists show it: red stopped / overdue / rejected, amber
 // waiting on someone (pending, to receive, unpaid, waiting for approval), green done, gray
-// neutral (a draft, a return)
+// neutral (a draft, a return) or closed (stopped by hand before it was finished)
 const TONES = {
 	red: ["stopped", "cancelled", "overdue", "rejected", "expired"],
 	amber: ["pending", "pending approval", "partially ordered", "partially received", "partly paid", "unpaid", "to receive and bill", "to receive", "to bill", "to deliver", "on hold", "not started", "open"],
 	blue: ["approved", "ordered", "in transit", "issued"],
-	green: ["transferred", "received", "completed", "paid", "delivered", "closed", "manufactured", "done", "submitted"],
-	gray: ["draft", "return", "debit note issued", "credit note issued", "internal transfer"],
+	green: ["transferred", "received", "completed", "paid", "delivered", "manufactured", "done", "submitted"],
+	gray: ["draft", "return", "debit note issued", "credit note issued", "internal transfer", "closed"],
 };
 const toneOf = (status) => Object.keys(TONES).find((t) => TONES[t].includes(String(status || "").toLowerCase())) || "gray";
 
