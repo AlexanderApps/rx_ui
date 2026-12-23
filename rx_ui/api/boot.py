@@ -2,6 +2,8 @@
 
 Each screen is an ACTION: a key (the route under /rx), a label, and a check saying who
 may use it. Add a screen: add it here, its page in frontend/src/pages, its API module.
+"sidebar": False keeps a screen out of the sidebar (still in Find an action, Home, the
+phone's Start sheet, and the sidebar if the person pins it).
 """
 
 from __future__ import annotations
@@ -49,6 +51,7 @@ ACTIONS = [
 		"section": "Items",
 		"check": "rx_ui.api.items.can_create",
 		"home": {"key": "new_item", "section": "Items", "label": "New item", "order": 80},
+		"sidebar": False,  # reached from Find an action, Home and the Items list (its New item)
 	},
 	{
 		"key": "bundles",
@@ -494,6 +497,7 @@ def actions(user: str | None = None) -> list[dict]:
 	out = links(user) + [
 		{k: a[k] for k in ("key", "icon", "section")}
 		| {"label": _(a["label"]), "description": _(a["description"]), "tone": a.get("tone")}
+		| ({"sidebar": False} if a.get("sidebar") is False else {})
 		for a in ACTIONS
 		if _allowed(a, user)
 	]

@@ -128,7 +128,8 @@ const pinned = computed(() => (b.value?.pins || []).map((k) => byKey.value[k]).f
 const spaceItems = computed(() => {
 	const skip = new Set(b.value?.pins || []);
 	const list = workspaces.value.length ? inWorkspace(workspace.value) : all.value.filter((a) => !a.url);
-	return list.filter((a) => !skip.has(a.key));
+	// sidebar: false: in Find an action and Home, not here (unless the person pinned it)
+	return list.filter((a) => !skip.has(a.key) && a.sidebar !== false);
 });
 // the workspace's first screens (TOP, in that order, up to TOP_COUNT) shown, the rest under
 // More; one with something waiting, or the one open, is always shown

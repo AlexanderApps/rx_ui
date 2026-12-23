@@ -32,6 +32,16 @@ class TestSpaces(unittest.TestCase):
 		self.assertEqual([w["key"] for w in got], ["sell", "stock", "buy"])
 
 
+class TestSidebar(unittest.TestCase):
+	def test_new_item_not_in_the_sidebar(self):
+		from rx_ui.api import boot
+
+		with patch.object(boot, "_allowed", return_value=True), patch.object(boot, "links", return_value=[]):
+			acts = {a["key"]: a for a in boot.actions("Administrator")}
+		self.assertIs(acts["new-item"].get("sidebar"), False)  # Find an action, Home, the Items list
+		self.assertNotIn("sidebar", acts["lookup"])
+
+
 class TestStart(unittest.TestCase):
 	def test_roles_point_the_way(self):
 		with patch.object(W.frappe, "get_roles", return_value=["Sales Manager", "Rx Care Pharmacist"]):
