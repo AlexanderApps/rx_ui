@@ -40,7 +40,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 
 | Action | Screen | API |
 |---|---|---|
-| Receive a delivery | `/rx/receive` | `rx_ui.api.receive` |
+| Receive purchase | `/rx/receive` | `rx_ui.api.receive` |
 | Transfers: send for a request, push, receive (damaged / missing), mark lost | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfers`) |
 | Transfer requests' way through (rx_setup.transfer_requests): To approve — requests waiting for the sending branch's approver (when approval is on), Approve / Decline with a reason; Decline also on a request to send; My requests — the branch's own requests with where each stands (waiting, to send, part sent, declined and why, stopped, sent), Stop / Reopen; on a transfer on its way, Recall (the sender, before any is received) or Refuse and send back (the receiver, with a reason). The approval switch is in Settings → Transfers | `/rx/transfers` | `rx_ui.api.transfers` (on `rx_setup.transfer_requests`) |
 | Sending for a request from a warehouse with logistic areas: each batch line shows where it's taken from (Auto: the areas holding it, in walking order; or one chosen, held stock left out); **Pick list** saves the request's ERPNext Pick List with the lines as chosen (a draft, replaced each time) and opens its Rx Pick List print | `/rx/transfers/send/<request>` | `rx_ui.api.transfers.request`, `.send`, `.pick_list` (on `rx_setup.logistic_areas`) |
@@ -182,7 +182,7 @@ ui_api changes, raise the minimum in `compat.py` with the rx_ui release that nee
 
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):
 **Sell** (the counter), **Care** (refills, vitals, patients' medication, referrals, ADR),
-**Stock**, **Buy**, **Manage** (tills, offline sales, approvals, expenses, money in and out). A screen's workspace comes from its section; Receive a delivery
+**Stock**, **Buy**, **Manage** (tills, offline sales, approvals, expenses, money in and out). A screen's workspace comes from its section; Receive purchase
 is in Stock and Buy, Receive payment, Cheques, Transfer funds and Payments by method in Sell and Manage, Pay a supplier in Buy and Manage, Customers in Sell and
 Care.
 People see only workspaces with screens they may use; with one, there's no switcher.

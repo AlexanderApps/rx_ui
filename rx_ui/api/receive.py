@@ -1,4 +1,4 @@
-"""Receive a delivery: supplier goods into stock (screen /rx/receive).
+"""Receive purchase: supplier goods into stock (screen /rx/receive).
 
 The document is built here, on the server, with ERPNext's own functions (the purchase
 order's mapper, set_missing_values), so the screen sends only what the person checked:

@@ -1,4 +1,4 @@
-"""Receive a delivery (rx_ui.api.receive): the checks on what the screen sends.
+"""Receive purchase (rx_ui.api.receive): the checks on what the screen sends.
 bench --site <test-site> run-tests --module rx_ui.tests.test_receive
 """
 

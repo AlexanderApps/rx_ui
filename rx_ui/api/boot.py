@@ -374,13 +374,13 @@ ACTIONS = [
 	},
 	{
 		"key": "receive",
-		"label": "Receive a delivery",
-		"description": "Supplier goods into stock, with batches and expiry",
+		"label": "Receive purchase",
+		"description": "Goods bought from a supplier into stock, with batches and expiry",
 		"icon": "truck",
 		"section": "Buy",
 		"check": "rx_ui.api.receive.can_use",
-		# replaces Rx Home's own "Receive stock" tile (rx_setup home/tiles.py)
-		"home": {"key": "receive_stock", "section": "Buy", "label": "Receive stock", "order": 40},
+		# replaces Rx Home's own "Receive purchase" tile (rx_setup home/tiles.py)
+		"home": {"key": "receive_stock", "section": "Buy", "label": "Receive purchase", "order": 40},
 	},
 	{
 		"key": "transfers",

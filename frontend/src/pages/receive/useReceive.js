@@ -1,4 +1,4 @@
-// Receive a delivery: the screen's state and rules, kept apart from the views.
+// Receive purchase: the screen's state and rules, kept apart from the views.
 // The server (rx_ui.api.receive) builds and checks the document; this only keeps what the
 // person enters and says early what the server would refuse.
 import { computed, reactive } from "vue";
