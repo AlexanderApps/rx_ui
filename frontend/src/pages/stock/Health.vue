@@ -10,7 +10,7 @@
 		</div>
 
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!data" />
+		<FigureSkeleton v-else-if="!data" :figures="3" grid="grid-cols-3" :lines="6" />
 		<template v-else>
 			<div class="grid grid-cols-3 gap-2 sm:gap-3" role="tablist" aria-label="Stock health">
 				<button
@@ -122,6 +122,7 @@ import { Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import FigureSkeleton from "@/components/skeletons/FigureSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 

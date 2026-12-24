@@ -23,7 +23,7 @@
 		</div>
 
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!data" />
+		<FigureSkeleton v-else-if="!data" grid="grid-cols-3 @3xl:grid-cols-4" first="col-span-3 @3xl:col-span-1" :charts="1" chart-height="h-52" />
 		<div v-else class="relative">
 			<RxLoader cover :show="loading" compact />
 
@@ -153,6 +153,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import DateField from "@/components/DateField.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import FigureSkeleton from "@/components/skeletons/FigureSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 

@@ -16,7 +16,7 @@
 	<div class="@container mx-auto w-full max-w-[1400px] px-4 py-4 sm:px-5">
 		<Choice v-model="period" :options="periodOptions" label="Period" height="9" class="mb-4 @xl:hidden" />
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<FigureSkeleton v-if="!d && !error" :sections="2" titled grid="grid-cols-1 @lg:grid-cols-2 @4xl:grid-cols-4" :charts="1" chart-height="h-80" />
 		<div v-else-if="d && !d.enabled" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			The dashboard is switched off (Rx Setup Settings → Rx Home → Dashboard).
 		</div>
@@ -166,7 +166,7 @@ import { BarChart, DonutChart, HeatmapChart, LineChart, NumberCard } from "frapp
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import FigureSkeleton from "@/components/skeletons/FigureSkeleton.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";
 import { money } from "@/format";
