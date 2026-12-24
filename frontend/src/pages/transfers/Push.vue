@@ -6,7 +6,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!ctx && !error" />
+		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="3" />
 		<SentDone v-if="done" :done="done" :to="toLabel" />
 
 		<template v-else-if="ctx">
@@ -74,7 +74,7 @@
 
 <script setup>
 import Choice from "@/components/Choice.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
 import { Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";

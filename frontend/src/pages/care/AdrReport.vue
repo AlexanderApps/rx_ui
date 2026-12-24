@@ -15,7 +15,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!v && !error" />
+		<LinesSkeleton v-if="!v && !error" look="form" :rows="6" />
 		<template v-else-if="v">
 			<!-- where it stands -->
 			<section v-if="view" class="mb-4 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3">
@@ -179,7 +179,7 @@ import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money } from "@/format";
 import { useLeaveGuard } from "@/leave";

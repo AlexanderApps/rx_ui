@@ -3,7 +3,7 @@
      counted, the difference as it's typed. Mounted open; closes itself when done. -->
 <template>
 	<Dialog v-model:open="open" :title="d ? `Close ${d.till}` : 'Close the till'" size="md">
-		<RxLoader v-if="!d && !error" compact />
+		<LinesSkeleton v-if="!d && !error" look="rows" :rows="4" :delay="200" />
 		<div v-else-if="d" class="space-y-3">
 			<p class="text-sm text-ink-gray-6">{{ d.cashier }}'s shift since {{ dateTime(d.since) }}: {{ d.sales }} {{ d.sales === 1 ? "sale" : "sales" }}, {{ money(d.grand_total, d.currency) }}. Count what's in the till and type it below.</p>
 			<table class="w-full text-sm">
@@ -43,7 +43,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { Button, Dialog, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { dateTime, money } from "@/format";
 

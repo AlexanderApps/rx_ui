@@ -52,7 +52,7 @@
 						<div v-if="o.zones.length" class="w-44"><Choice v-model="zone" :options="[{ value: '', label: 'Every zone' }, ...o.zones]" label="Zone" @change="loadLocs()" /></div>
 						<div v-if="o.areas.length" class="w-44"><Choice v-model="area" :options="[{ value: '', label: 'Every area' }, ...o.areas]" label="Area" @change="loadLocs()" /></div>
 					</div>
-					<RxLoader v-if="!locs" />
+					<ListSkeleton v-if="!locs" :rows="6" />
 					<div v-else-if="!locs.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 						<template v-if="txt || zone || area">No shelf matches.</template>
 						<template v-else>No shelves here yet. <button type="button" class="text-ink-gray-9 underline" @click="blockOpen = true">Make a block of shelves</button> (e.g. aisles A–D, 4 shelves each) or add one.</template>
@@ -94,7 +94,7 @@
 						<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
 						<input v-model="utxt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="laterU" />
 					</label>
-					<RxLoader v-if="!up" />
+					<ListSkeleton v-if="!up" :rows="6" end="none" />
 					<div v-else-if="!up.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ utxt ? "No item matches." : "Every item in stock here has a shelf." }}</div>
 					<template v-else>
 						<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -119,7 +119,7 @@
 
 				<!-- AREAS -->
 				<template v-else-if="tab === 'areas'">
-					<RxLoader v-if="!ar" />
+					<ListSkeleton v-if="!ar" :rows="4" end="none" />
 					<template v-else>
 						<div v-if="!o.uses_areas" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-5">
 							<p class="text-sm text-ink-gray-8">{{ whLabel }} doesn't use logistic areas.</p>

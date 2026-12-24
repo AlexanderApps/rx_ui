@@ -4,7 +4,7 @@
      them. Saved, their card opens. -->
 <template>
 	<Dialog v-model:open="open" title="New customer" size="md">
-		<RxLoader v-if="!ctx && !error" compact />
+		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="3" :delay="200" />
 		<div v-else-if="ctx" class="space-y-3">
 			<div class="grid grid-cols-2 gap-1 rounded-6 bg-surface-gray-2 p-1" role="radiogroup" aria-label="Customer type">
 				<button v-for="t in ['Individual', 'Company']" :key="t" type="button" role="radio" :aria-checked="v.customer_type === t" class="rounded-4 py-1.5 text-sm" :class="v.customer_type === t ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="v.customer_type = t">{{ t === "Individual" ? "A person" : "A company" }}</button>
@@ -66,7 +66,7 @@ import { Button, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 
 const open = defineModel("open", { type: Boolean, default: false });

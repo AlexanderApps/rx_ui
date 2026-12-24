@@ -8,7 +8,7 @@
 	<PageTop title="New item" subtitle="The basics; the rest can wait for the desk" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!ctx && !error" />
+		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="6" class="max-w-2xl" />
 		<form v-else-if="ctx" class="grid items-start gap-x-6 gap-y-4 @3xl:grid-cols-2" @submit.prevent="save">
 			<section class="space-y-3">
 				<label class="block">
@@ -118,7 +118,7 @@ import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { useLeaveGuard } from "@/leave";
 import { bootNow } from "@/boot";

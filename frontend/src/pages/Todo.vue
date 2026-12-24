@@ -7,7 +7,7 @@
 	<PageTop title="To do" subtitle="Work, tasks and notifications for you" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<ListSkeleton v-if="!d && !error" :rows="6" end="badge" />
 		<div v-else-if="d && empty" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center">
 			<div class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
 			<div class="text-base font-medium text-ink-gray-9">Nothing waiting</div>
@@ -75,7 +75,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";

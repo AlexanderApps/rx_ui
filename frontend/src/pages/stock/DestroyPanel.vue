@@ -5,7 +5,7 @@
      here, against the branch. -->
 <template>
 	<ErrorNote v-if="error" :text="error" class="mb-3" />
-	<RxLoader v-if="!ctx && !error" />
+	<ListSkeleton v-if="!ctx && !error" :rows="6" end="amount" />
 	<section v-else-if="done" class="mx-auto max-w-md pt-6 text-center">
 		<div class="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-surface-green-2"><span class="lucide-flame size-6 text-ink-green-7" /></div>
 		<h2 class="text-lg font-semibold text-ink-gray-9">{{ done.submitted ? "Destruction recorded" : "Saved for a manager" }}</h2>
@@ -99,6 +99,7 @@ import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import QtyStepper from "@/components/QtyStepper.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, qty } from "@/format";
 import { confirmAction, useLeaveGuard } from "@/leave";

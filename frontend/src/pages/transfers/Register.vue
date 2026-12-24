@@ -24,7 +24,7 @@
 			</div>
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<TableSkeleton v-if="!d && !error" :cols="6" />
 		<template v-else-if="d">
 			<!-- totals -->
 			<div class="mb-4 grid grid-cols-2 gap-2 @xl:grid-cols-4 @4xl:grid-cols-5">
@@ -204,7 +204,7 @@ import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import TableSkeleton from "@/components/skeletons/TableSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 

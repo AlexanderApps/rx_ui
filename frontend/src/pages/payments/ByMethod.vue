@@ -26,7 +26,7 @@
 			<button v-for="p in PERIODS" :key="p.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="period === p.k ? 'border-outline-gray-4 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-1 text-ink-gray-6 hover:bg-surface-gray-1'" @click="pick(p.k)">{{ p.l }}</button>
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<TableSkeleton v-if="!d && !error" :cols="4" />
 		<template v-else-if="d">
 			<p v-if="!d.manager" class="mb-3 text-sm text-ink-gray-6">Your own takings only.</p>
 			<!-- totals -->
@@ -125,7 +125,7 @@ import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import TableSkeleton from "@/components/skeletons/TableSkeleton.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";
 import { date, money } from "@/format";

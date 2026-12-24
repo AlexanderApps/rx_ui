@@ -5,7 +5,7 @@
 <template>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<DetailSkeleton v-if="!o && !error" :heading="false" :fields="4" :lines="4" />
 		<template v-else-if="o">
 			<div v-if="done" class="mb-4 flex items-center gap-3 rounded-6 px-4 py-3 text-sm" :class="done.state === 'Approved' ? 'bg-surface-green-2 text-ink-green-8' : 'bg-surface-red-2 text-ink-red-8'">
 				<span :class="done.state === 'Approved' ? 'lucide-badge-check' : 'lucide-circle-x'" class="size-5 shrink-0" />
@@ -110,7 +110,7 @@ import { computed, nextTick, onMounted, ref } from "vue";
 import { Badge, Button, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 import { confirmAction } from "@/leave";

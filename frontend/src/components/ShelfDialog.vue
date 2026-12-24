@@ -2,7 +2,7 @@
      through rx_ui.api.items): its main spot there, chosen from the warehouse's locations. -->
 <template>
 	<Dialog v-model:open="open" :title="`Shelf at ${label || ''}`" size="sm">
-		<RxLoader v-if="!d && !error" compact />
+		<LinesSkeleton v-if="!d && !error" look="rows" :rows="4" :delay="200" />
 		<template v-else-if="d">
 			<div v-if="!d.locations.length" class="text-sm text-ink-gray-6">This warehouse has no shelf locations yet. Set them up in Stock → Shelves and areas.</div>
 			<Choice v-else v-model="loc" :options="d.locations" placeholder="Choose the shelf" label="Shelf" :searchable="true" />
@@ -22,7 +22,7 @@ import { ref, watch } from "vue";
 import { Button, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 
 const open = defineModel("open", { type: Boolean, default: false });

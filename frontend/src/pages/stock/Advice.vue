@@ -9,7 +9,7 @@
 		<PageTabs :model-value="tab" :tabs="tabs" label="Stock advice" @update:model-value="go" />
 
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!b && !error" />
+		<ListSkeleton v-if="!b && !error" :rows="6" end="amount" />
 		<div v-else-if="b" class="relative">
 			<RxLoader cover :show="loading" compact />
 			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center">
@@ -66,6 +66,7 @@ import DismissAdviceDialog from "@/components/DismissAdviceDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, dateTime, qty } from "@/format";
 import { isMobile } from "@/screen";

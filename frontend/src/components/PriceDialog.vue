@@ -3,7 +3,7 @@
      prices that list; Keep this price marks it fixed (automatic pricing leaves it alone). -->
 <template>
 	<Dialog v-model:open="open" :title="`Price: ${d?.item_name || ''}`" size="lg">
-		<RxLoader v-if="!d && !error" compact />
+		<LinesSkeleton v-if="!d && !error" look="form" :rows="3" :delay="200" />
 		<ul v-else-if="d" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1">
 			<li v-for="r in d.rows" :key="r.price_list + r.uom" class="px-4 py-3">
 				<div class="flex items-center gap-3">
@@ -33,7 +33,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { Button, Checkbox, Dialog, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 

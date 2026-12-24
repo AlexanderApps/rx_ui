@@ -14,7 +14,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" :rows="5" />
 		<template v-else-if="o">
 			<p v-if="!o.can_apply" class="mb-3 rounded-6 bg-surface-amber-1 px-3 py-2 text-sm text-ink-amber-8">Changes you make here reach the tills when the owner next applies Rx Setup.</p>
 			<ul class="space-y-3">
@@ -139,7 +139,7 @@ import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 

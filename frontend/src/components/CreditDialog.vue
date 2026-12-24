@@ -2,7 +2,7 @@
      approve or stop credit for one customer, with an optional limit and days to pay. -->
 <template>
 	<Dialog v-model:open="open" :title="`Credit for ${label || ''}`" size="sm">
-		<RxLoader v-if="!d && !error" compact />
+		<LinesSkeleton v-if="!d && !error" look="form" :rows="3" :delay="200" />
 		<div v-else-if="d" class="space-y-4">
 			<Checkbox v-model="allow" size="md" label="May buy on account" />
 			<p v-if="!d.approved_only" class="text-xs text-ink-gray-5">Anyone may buy on account at the moment ("Credit only for approved customers" is off in Rx Setup); this record counts once it's on.</p>
@@ -32,7 +32,7 @@
 import { ref, watch } from "vue";
 import { Button, Checkbox, Dialog, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 
 const open = defineModel("open", { type: Boolean, default: false });

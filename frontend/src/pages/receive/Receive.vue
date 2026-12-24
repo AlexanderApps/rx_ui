@@ -3,7 +3,7 @@
 		<template v-if="r.s.step === 'lines'" #actions><LinesFooter :r="r" compact /></template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<RxLoader v-if="!r.s.ctx && r.s.loading" />
+		<LinesSkeleton v-if="!r.s.ctx && r.s.loading" look="form" :rows="3" />
 		<ErrorNote v-if="r.s.error" :text="r.s.error" class="mb-4" />
 		<template v-if="r.s.ctx">
 			<!-- desktop: a step back inside Receive, said plainly (the phone's back does this) -->
@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import ActionBar from "@/components/ActionBar.vue";

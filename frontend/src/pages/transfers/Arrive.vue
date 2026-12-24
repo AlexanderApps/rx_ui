@@ -12,7 +12,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!a && !error" />
+		<DetailSkeleton v-if="!a && !error" :heading="false" :fields="2" :lines="4" />
 
 		<section v-if="finished" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2">
@@ -101,7 +101,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Button, toast } from "frappe-ui";

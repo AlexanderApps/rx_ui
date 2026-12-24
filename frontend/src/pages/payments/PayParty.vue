@@ -4,7 +4,7 @@
 <template>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<template v-if="!ctx || !p"><RxLoader v-if="!error" /></template>
+		<template v-if="!ctx || !p"><DetailSkeleton v-if="!error" :heading="false" :fields="0" :figures="2" :lines="3" /></template>
 
 		<section v-else-if="done" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
@@ -137,7 +137,7 @@
 <script setup>
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
 import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";

@@ -10,7 +10,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!ctx && !error" />
+		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="5" />
 		<template v-else-if="ctx">
 			<section v-if="ctx.name" class="mb-4 flex flex-wrap items-center gap-2 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3">
 				<Badge :theme="{ Active: 'green', Paused: 'amber', Stopped: 'gray' }[ctx.status]" :label="ctx.status" />
@@ -104,7 +104,7 @@ import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";
 import { useLeaveGuard } from "@/leave";

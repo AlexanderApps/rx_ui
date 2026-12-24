@@ -13,7 +13,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="2" :lines="5" />
 
 		<section v-else-if="d && (d.status === 'Reading' || d.status === 'Draft')" class="mx-auto max-w-md pt-8 text-center">
 			<RxLoader v-if="d.status === 'Reading'" compact />
@@ -100,6 +100,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 import { confirmAction, useLeaveGuard } from "@/leave";

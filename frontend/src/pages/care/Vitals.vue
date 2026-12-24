@@ -26,7 +26,7 @@
 			</ul>
 		</template>
 
-		<RxLoader v-else-if="!ctx && !error" />
+		<LinesSkeleton v-else-if="!ctx && !error" look="form" :rows="5" />
 
 		<!-- saved -->
 		<section v-else-if="done" class="mx-auto max-w-md pt-4 text-center">
@@ -145,7 +145,7 @@ import ActionBar from "@/components/ActionBar.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { date } from "@/format";

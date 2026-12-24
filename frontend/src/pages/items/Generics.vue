@@ -78,7 +78,7 @@
 
 		<!-- CODES TO FILL -->
 		<template v-else-if="tab === 'fill'">
-			<RxLoader v-if="!fill" />
+			<ListSkeleton v-if="!fill" :rows="6" end="none" />
 			<div v-else-if="!fill.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Every generic has an ATC code.</div>
 			<template v-else>
 				<p class="mb-3 text-xs text-ink-gray-5">{{ fill.total }} generic{{ fill.total === 1 ? "" : "s" }} without a code. Rx Setup suggests one from the WHO list; check it, pick where a substance has a code per use, and set. Items with the generic and no code get it too.</p>

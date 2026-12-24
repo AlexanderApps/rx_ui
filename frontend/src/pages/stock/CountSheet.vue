@@ -13,7 +13,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!s && !error" />
+		<DetailSkeleton v-if="!s && !error" :heading="false" :fields="0" :figures="3" :lines="5" />
 		<template v-if="s">
 			<div v-if="finished" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center">
 				<div class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
@@ -150,7 +150,7 @@
 
 <script setup>
 import Choice from "@/components/Choice.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Button, toast } from "frappe-ui";

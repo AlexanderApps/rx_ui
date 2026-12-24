@@ -14,7 +14,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!r && !error" />
+		<DetailSkeleton v-if="!r && !error" :heading="false" :fields="2" :lines="4" />
 
 		<SentDone v-if="done" :done="done" :to="r?.to_label" />
 
@@ -87,7 +87,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Checkbox, toast } from "frappe-ui";

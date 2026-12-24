@@ -12,7 +12,7 @@
 			</TabList>
 		</Tabs>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<TableSkeleton v-if="!o && !error" :cols="6" />
 
 		<!-- PRICES -->
 		<template v-else-if="o && tab === 'prices'">
@@ -29,7 +29,7 @@
 					{{ s.l }}<span v-if="s.k !== 'all'" class="tabular-nums opacity-70">{{ p.counts[s.k] || 0 }}</span>
 				</button>
 			</div>
-			<RxLoader v-if="!p" />
+			<TableSkeleton v-if="!p" :cols="6" />
 			<template v-else>
 				<div v-if="!p.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing here.</div>
 				<div v-else class="relative overflow-x-auto rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -75,7 +75,7 @@
 
 		<!-- MARKUPS -->
 		<template v-else-if="o && tab === 'markups'">
-			<RxLoader v-if="!mkInfo" />
+			<TableSkeleton v-if="!mkInfo" :cols="4" :rows="5" />
 			<div v-else class="space-y-4">
 				<section class="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">
 					<label class="block">
@@ -188,6 +188,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import PriceRuleDialog from "@/components/PriceRuleDialog.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import TableSkeleton from "@/components/skeletons/TableSkeleton.vue";
 import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { api, errorText } from "@/api";

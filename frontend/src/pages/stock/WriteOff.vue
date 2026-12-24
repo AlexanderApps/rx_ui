@@ -24,7 +24,7 @@
 		<DestroyPanel v-if="tab === 'destroy'" ref="destroyer" :preferred="target" />
 		<template v-else>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!ctx && !error" />
+		<ListSkeleton v-if="!ctx && !error" :rows="6" end="amount" />
 
 		<section v-if="done" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-archive-x size-6 text-ink-green-7" /></div>
@@ -144,6 +144,7 @@
 import Choice from "@/components/Choice.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import DestroyPanel from "./DestroyPanel.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

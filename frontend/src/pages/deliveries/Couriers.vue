@@ -64,7 +64,7 @@
 		</template>
 
 		<template v-else-if="o && tab === 'setup'">
-			<RxLoader v-if="!st" />
+			<LinesSkeleton v-if="!st" look="form" :rows="5" />
 			<div v-else class="space-y-4">
 				<fieldset :disabled="!st.can_settings" class="grid items-start gap-4 @3xl:grid-cols-2">
 					<section class="space-y-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">
@@ -158,7 +158,7 @@ import Choice from "@/components/Choice.vue";
 import CourierDialog from "@/components/CourierDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";

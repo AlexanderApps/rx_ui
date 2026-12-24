@@ -7,7 +7,7 @@
 	<PageTop :title="d ? `Cash up ${d.courier_name}` : 'Cash-up'" :subtitle="d ? `${d.lines.length} ${d.lines.length === 1 ? 'delivery' : 'deliveries'} since the last cash-up` : ''" :crumbs="[{ label: 'Deliveries', to: '/deliveries' }]" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="0" :figures="3" :lines="4" />
 
 		<section v-else-if="done" class="mx-auto max-w-md pt-4 text-center">
 			<div class="mx-auto mb-4 size-14 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-wallet size-6 text-ink-green-7" /></div>
@@ -85,7 +85,7 @@ import { computed, ref, watch } from "vue";
 import { Badge, Button, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, dateTime, money } from "@/format";
 

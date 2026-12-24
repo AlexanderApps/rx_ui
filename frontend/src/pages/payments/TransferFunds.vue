@@ -6,7 +6,7 @@
 	<PageTop title="Transfer funds" subtitle="Move money between your own accounts" />
 	<div class="@container mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!ctx && !error" />
+		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="4" />
 
 		<section v-else-if="done" class="mx-auto max-w-md pt-6 text-center">
 			<div class="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
@@ -98,7 +98,7 @@ import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 
