@@ -39,6 +39,7 @@ export function useForm(key) {
 		deskFallback: null,
 		dirty: false,
 		changing: false, // a submitted document's items being changed (view.can_update)
+		failed: false, // the last load failed: the next ensure() loads again (its error mustn't stay)
 	});
 
 	const editable = computed(() => !s.view || s.view.can_edit);
@@ -48,6 +49,7 @@ export function useForm(key) {
 	async function load(name) {
 		s.loading = true;
 		s.error = "";
+		s.failed = false;
 		try {
 			s.def = await definitionOf(key);
 			if (name) {
@@ -61,6 +63,7 @@ export function useForm(key) {
 			s.dirty = false;
 		} catch (e) {
 			s.error = errorText(e);
+			s.failed = true;
 		} finally {
 			s.loading = false;
 		}
@@ -69,7 +72,7 @@ export function useForm(key) {
 	// load only if this state isn't already the document asked for (it survives a
 	// change of frame or pane, with what was typed)
 	function ensure(name) {
-		if (s.def && (name ? s.name === name : !s.name)) return Promise.resolve();
+		if (s.def && !s.failed && (name ? s.name === name : !s.name)) return Promise.resolve();
 		return load(name);
 	}
 

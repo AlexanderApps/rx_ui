@@ -137,6 +137,9 @@ class SalesOrder(Definition):
 		if not frappe.db.get_value("Price List", doc.selling_price_list, "selling"):
 			frappe.throw(_("{0} isn't a selling price list.").format(doc.selling_price_list))
 		doc.company = frappe.db.get_value("Warehouse", doc.set_warehouse, "company")
+		# the branch's cost center, as the desk sets it: else ERPNext puts the company's Main on
+		# every line, and staff limited to their branch's cost center can't open the order
+		doc.cost_center = scope.warehouse_cost_center(doc.set_warehouse) or doc.get("cost_center")
 		doc.order_type = doc.order_type or "Sales"
 		doc.transaction_date = doc.transaction_date or nowdate()
 		if doc.delivery_date and str(doc.delivery_date) < str(doc.transaction_date):
@@ -191,6 +194,9 @@ class SalesOrder(Definition):
 		)
 		owing = _("{0} still owed.").format(amount)
 		out["note"] = f"{out['note']} {owing}" if out.get("note") else owing
+
+	def list_filters(self):  # the person's branches only: others' orders they couldn't open
+		return scope.my_warehouse_filter()
 
 	def list_tabs(self):
 		from rx_setup.ui_api.sell_steps import flow, waiting_filters

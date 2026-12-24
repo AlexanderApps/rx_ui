@@ -88,6 +88,22 @@ def branch_cost_center(branch: str | None) -> str | None:
 	return frappe.db.get_value("Rx Branch", branch, "cost_center")
 
 
+def warehouse_cost_center(warehouse: str | None) -> str | None:
+	"""The cost center of the branch a warehouse belongs to (rx_setup); None: no branch."""
+	if not warehouse or not has_rx():
+		return None
+	from rx_setup.ui_api.transfers import branch_of
+
+	return branch_cost_center(branch_of(warehouse))
+
+
+def my_warehouse_filter(field: str = "set_warehouse") -> list:
+	"""A list filter to the person's branches' warehouses; [] when they aren't limited."""
+	if not has_rx() or my_branches() is None:
+		return []
+	return [[field, "in", [w["name"] for w in my_warehouses()] or [""]]]
+
+
 def branch_of_cost_center(cost_center: str | None) -> str | None:
 	if not cost_center or not frappe.db.exists("DocType", "Rx Branch"):
 		return None

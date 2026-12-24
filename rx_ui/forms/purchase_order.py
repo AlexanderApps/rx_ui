@@ -95,6 +95,9 @@ class PurchaseOrder(Definition):
 
 		return uses_orders()
 
+	def list_filters(self):  # the person's branches only: others' orders they couldn't open
+		return scope.my_warehouse_filter()
+
 	def context(self):
 		return {"workflow": workflow_on()}
 
@@ -103,6 +106,9 @@ class PurchaseOrder(Definition):
 		if doc.set_warehouse not in mine:
 			frappe.throw(_("You can't order for {0}.").format(doc.set_warehouse), frappe.PermissionError)
 		doc.company = frappe.db.get_value("Warehouse", doc.set_warehouse, "company")
+		# the branch's cost center, as the desk sets it: else ERPNext puts the company's Main on
+		# every line, and staff limited to their branch's cost center can't open the order
+		doc.cost_center = scope.warehouse_cost_center(doc.set_warehouse) or doc.get("cost_center")
 		doc.transaction_date = doc.transaction_date or nowdate()
 		if doc.schedule_date and str(doc.schedule_date) < str(doc.transaction_date):
 			frappe.throw(_("Needed by can't be before today."))
