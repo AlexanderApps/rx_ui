@@ -20,7 +20,24 @@ def get() -> dict:
 	if frappe.session.user == "Guest":
 		frappe.throw(_("Log in first."), frappe.PermissionError)
 	u = frappe.db.get_value("User", frappe.session.user, [*FIELDS, "email", "full_name"], as_dict=True)
-	return dict(u)
+	return {**u, "staff": _staff(frappe.session.user)}
+
+
+def _staff(user: str) -> dict | None:
+	"""The person's own staff record (rx_setup's Rx Staff), to show: role, other roles, branches.
+	None: not on the staff list (their roles are set in the desk)."""
+	if not frappe.db.exists("DocType", "Rx Staff"):
+		return None
+	s = frappe.db.get_value("Rx Staff", {"user": user, "enabled": 1}, ["name", "role", "all_branches", "home_branch"], as_dict=True)
+	if not s:
+		return None
+	return {
+		"role": s.role,
+		"other_roles": frappe.get_all("Rx Staff Role", {"parent": s.name, "parenttype": "Rx Staff"}, pluck="role_template", order_by="idx"),
+		"all_branches": bool(s.all_branches),
+		"branches": [] if s.all_branches else frappe.get_all("Rx Staff Branch", {"parent": s.name, "parenttype": "Rx Staff"}, pluck="branch", order_by="idx"),
+		"home_branch": s.home_branch,
+	}
 
 
 @frappe.whitelist(methods=["POST"])

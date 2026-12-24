@@ -1,5 +1,6 @@
 <!-- Settings → Profile: the person's name and mobile number (their own User, through
-     rx_ui.api.account), who they're signed in as, their branch and company. -->
+     rx_ui.api.account), who they're signed in as, their branch and company, and, read-only,
+     their staff record's role, other roles and branches (set by a manager in Staff). -->
 <template>
 	<SettingsHeader title="Profile" description="Your name and phone, as the pharmacy sees them." />
 	<SettingsBody>
@@ -10,6 +11,24 @@
 				<div class="truncate text-sm text-ink-gray-5">{{ b?.user }}</div>
 				<div class="truncate text-sm text-ink-gray-5">{{ [b?.branch, b?.company].filter(Boolean).join(" · ") }}</div>
 			</div>
+		</div>
+		<div v-if="staff" class="mb-6 max-w-lg divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-1">
+			<div class="flex items-start gap-3 px-4 py-3">
+				<span class="w-24 shrink-0 text-sm text-ink-gray-5">Role</span>
+				<span class="text-sm font-medium text-ink-gray-9">{{ staff.role || "None" }}</span>
+			</div>
+			<div class="flex items-start gap-3 px-4 py-3">
+				<span class="w-24 shrink-0 text-sm text-ink-gray-5">Other roles</span>
+				<span v-if="staff.other_roles.length" class="flex flex-wrap gap-1">
+					<Badge v-for="r in staff.other_roles" :key="r" theme="gray" :label="r" />
+				</span>
+				<span v-else class="text-sm text-ink-gray-5">None</span>
+			</div>
+			<div class="flex items-start gap-3 px-4 py-3">
+				<span class="w-24 shrink-0 text-sm text-ink-gray-5">Branches</span>
+				<span class="text-sm text-ink-gray-9">{{ staff.all_branches ? "Every branch" : staff.branches.join(", ") || "None" }}<span v-if="staff.home_branch" class="text-ink-gray-5"> · home {{ staff.home_branch }}</span></span>
+			</div>
+			<p class="px-4 py-2.5 text-xs text-ink-gray-5">Your role, other roles and branches are set by a manager in Staff.</p>
 		</div>
 		<form class="max-w-lg space-y-3" @submit.prevent="save">
 			<div class="grid grid-cols-2 gap-3">
@@ -34,7 +53,7 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
-import { Avatar, Button, SettingsBody, SettingsHeader, toast } from "frappe-ui";
+import { Avatar, Badge, Button, SettingsBody, SettingsHeader, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";
@@ -45,12 +64,14 @@ const p = reactive({ first_name: "", last_name: "", mobile_no: "" });
 const busy = ref(false);
 const error = ref("");
 const dirty = ref(false);
+const staff = ref(null);
 watch(dirty, (d) => emit("dirty", d));
 
 (async () => {
 	try {
 		const u = await api("rx_ui.api.account.get");
 		Object.assign(p, { first_name: u.first_name || "", last_name: u.last_name || "", mobile_no: u.mobile_no || "" });
+		staff.value = u.staff;
 	} catch (e) {
 		error.value = errorText(e);
 	}

@@ -55,7 +55,8 @@ const routes = [
 	{ path: "/staff", name: "staff", component: () => import("./pages/manage/Staff.vue"), meta: { action: "staff" } },
 	{ path: "/credit", name: "credit", component: () => import("./pages/credit/Credit.vue"), meta: { action: "credit" } },
 	{ path: "/insurers", name: "insurers", component: () => import("./pages/credit/Insurers.vue"), meta: { action: "insurers" } },
-	{ path: "/settings", name: "settings", component: () => import("./pages/manage/Settings.vue"), meta: { action: "settings" } },
+	// opens the settings dialog: for everyone (the pharmacy's part is checked in the dialog)
+	{ path: "/settings", name: "settings", component: () => import("./pages/manage/Settings.vue") },
 	{ path: "/shifts", name: "shifts", component: () => import("./pages/manage/Shifts.vue"), meta: { action: "shifts" } },
 	{ path: "/shifts/:name", name: "closing", component: () => import("./pages/manage/Closing.vue"), props: true, meta: { action: "shifts" } },
 	{ path: "/offline", name: "offline", component: () => import("./pages/manage/Offline.vue"), meta: { action: "offline" } },

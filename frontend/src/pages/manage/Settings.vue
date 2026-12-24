@@ -5,11 +5,14 @@
 
 <script setup>
 import { useRoute, useRouter } from "vue-router";
+import { bootNow } from "@/boot";
 import { openSettings } from "@/settingsDialog";
 
 const route = useRoute();
 const router = useRouter();
-const tab = typeof route.query.tab === "string" ? route.query.tab : "pharmacy";
+const mayPharmacy = (bootNow()?.actions || []).some((a) => a.key === "settings");
+const asked = typeof route.query.tab === "string" ? route.query.tab : "pharmacy";
+const tab = asked.startsWith("pharmacy") && !mayPharmacy ? "profile" : asked;
 openSettings(tab, typeof route.query.open === "string" ? route.query.open : null);
 router.replace(window.history.state?.back || "/");
 </script>
