@@ -32,6 +32,9 @@ rx_ui.api.report_defs). A definition is a dict:
                shown once the filters they name are set
 
 A filter may be required: until it's set the report isn't run and the screen asks for it.
+A filter (and the period) may show only for some choices of another: when: {fieldname:
+[values]}; otherwise it isn't drawn or sent. Types also include int. A chart's top N may be
+the smallest: order: asc.
 A select's options may be [value] or [{value, label}]. scope may also be cost_center (the
 person's branches' cost centres). A chart may sum columns instead of grouping rows:
 {type, columns: [...], label}. A card may be {label, agg: ratio, num, den} (a percentage).
@@ -81,10 +84,11 @@ def registry() -> dict[str, dict]:
 		if app not in installed:
 			continue
 		try:
-			mod = frappe.get_module(f"{app}.ui_api.reports")
-		except ImportError:
-			continue  # an older version without reports
-		sources.append((app, mod.definitions))
+			sources.append((app, frappe.get_module(f"{app}.ui_api.reports").definitions))
+		except ImportError:  # an app whose ui_api is one module: its report_definitions
+			fn = getattr(frappe.get_module(f"{app}.ui_api"), "report_definitions", None) if _has_module(f"{app}.ui_api") else None
+			if fn:
+				sources.append((app, fn))
 	for app, fn in sources:
 		try:
 			defs = fn()
@@ -95,6 +99,14 @@ def registry() -> dict[str, dict]:
 			if d.get("key") and d.get("report") and d["key"] not in out:
 				out[d["key"]] = {**d, "app": app}
 	return out
+
+
+def _has_module(name: str) -> bool:
+	try:
+		frappe.get_module(name)
+		return True
+	except ImportError:
+		return False
 
 
 def _permitted(d: dict, user: str | None = None) -> bool:
@@ -249,19 +261,25 @@ def resolve(d: dict, given: dict | str | None) -> dict:
 	fixed ones, the period, each scoped one held to the person's own."""
 	given = json.loads(given) if isinstance(given, str) else (given or {})
 	out: dict = {}
+	sel = {f["fieldname"]: given.get(f["fieldname"], _default(f)) for f in d.get("filters") or []}
+	on = lambda x: all(sel.get(k) in vs for k, vs in (x.get("when") or {}).items())  # noqa: E731
 	p = d.get("period")
-	if p:
+	if p and on(p):
 		a, b = _period(p.get("default"))
 		out[p["from"]] = given.get(p["from"]) or a
 		out[p["to"]] = given.get(p["to"]) or b
 		if getdate(out[p["from"]]) > getdate(out[p["to"]]):
 			frappe.throw(_("The period's start is after its end."))
 	for f in d.get("filters") or []:
+		if not on(f):
+			continue
 		v = given.get(f["fieldname"], _default(f))
 		if f.get("multi"):
 			v = [x for x in (v if isinstance(v, list) else [v] if v else []) if x]
 		elif f.get("type") == "check":
 			v = 1 if cint(v) else 0
+		elif f.get("type") == "int":
+			v = cint(v) if v not in (None, "") else None
 		elif f.get("type") == "select" and v not in _values(f) and v not in (None, ""):
 			frappe.throw(_("{0}: no such choice {1}").format(f["label"], v))
 		if f.get("scope"):
@@ -291,7 +309,7 @@ def _held(f: dict, v):
 	if restricted and any(x not in choices for x in wanted):
 		frappe.throw(_("{0}: not one of yours.").format(f["label"]), frappe.PermissionError)
 	if f["scope"] == "warehouse" and not wanted:
-		return choices if f.get("multi") else (choices[0] if choices else None)
+		return choices if f.get("multi") else None  # one warehouse: the report limits itself, or asks
 	if f["scope"] == "cost_center" and not wanted and scope.my_branches() is not None:
 		return choices if f.get("multi") else (choices[0] if choices else None)
 	return v
@@ -403,7 +421,8 @@ def _chart(d: dict, out: dict, rows: list[dict]) -> dict | None:
 		a = acc.setdefault(k, {"label": k, **{y: 0.0 for y in ys}})
 		for y in ys:
 			a[y] += flt(r.get(y))
-	pts = sorted(acc.values(), key=lambda a: -a[ys[0]]) if c.get("top") else list(acc.values())
+	sign = 1 if c.get("order") == "asc" else -1
+	pts = sorted(acc.values(), key=lambda a: sign * a[ys[0]]) if c.get("top") else list(acc.values())
 	if c.get("top"):
 		pts = pts[: c["top"]]
 	return {
@@ -455,7 +474,7 @@ def _link(doctype: str, name) -> dict | None:
 	if not name:
 		return None
 	n = quote(str(name), safe="")
-	own = {"Item": f"/lookup?item={n}", "Customer": f"/customers/{n}", "Supplier": f"/suppliers/{n}", "Batch": f"/batches/{n}"}.get(doctype)
+	own = {"Item": f"/lookup?item={n}", "Customer": f"/customers/{n}", "Supplier": f"/suppliers/{n}", "Batch": f"/batches/{n}", "Rx Stock Count Session": f"/counts/{n}"}.get(doctype)
 	if own:
 		return {"to": own}
 	from rx_ui.api import docs

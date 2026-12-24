@@ -3,7 +3,7 @@
      values whenever one changes. -->
 <template>
 	<div class="grid gap-3">
-		<div v-if="def.period" class="flex flex-wrap items-center gap-2">
+		<div v-if="def.period && shownWhen(def.period)" class="flex flex-wrap items-center gap-2">
 			<div class="flex flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" aria-label="Period">
 				<button v-for="p in PERIODS" :key="p.k" type="button" role="tab" :aria-selected="preset === p.k" class="rounded-3 px-2.5 py-1.5" :class="preset === p.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="pick(p.k)">{{ p.l }}</button>
 			</div>
@@ -33,6 +33,7 @@
 				</template>
 				<Choice v-else-if="f.type === 'select'" :model-value="v[f.fieldname] || ''" :options="opts(f)" :label="f.label" @update:model-value="(x) => set(f.fieldname, x)" />
 				<Checkbox v-else-if="f.type === 'check'" :model-value="!!v[f.fieldname]" size="md" class="h-9" :label="f.label" @update:model-value="(x) => set(f.fieldname, x ? 1 : 0)" />
+				<input v-else-if="f.type === 'int'" :value="v[f.fieldname] ?? ''" inputmode="numeric" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm tabular-nums" :aria-label="f.label" @change="(e) => set(f.fieldname, e.target.value.trim() === '' ? null : parseInt(e.target.value, 10) || 0)" />
 				<DateField v-else-if="f.type === 'date'" :model-value="v[f.fieldname]" @update:model-value="(x) => set(f.fieldname, x)" />
 				<input v-else :value="v[f.fieldname] || ''" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" :aria-label="f.label" @change="(e) => set(f.fieldname, e.target.value.trim() || null)" />
 			</div>
@@ -67,7 +68,9 @@ const labels = reactive({});
 // a select's choices: [value] or [{value, label}]; "" is "All"
 const opts = (f) => (f.options || []).map((o) => (typeof o === "object" ? o : { value: o, label: o === "" ? "All" : o }));
 const tabs = computed(() => props.def.filters.find((f) => f.type === "select" && f.tabs));
-const others = computed(() => props.def.filters.filter((f) => f !== tabs.value));
+// a filter (or the period) drawn only for some choices of another (when: {fieldname: [values]})
+const shownWhen = (x) => Object.entries(x.when || {}).every(([k, vs]) => vs.includes(v[k]));
+const others = computed(() => props.def.filters.filter((f) => f !== tabs.value && shownWhen(f)));
 
 // a preset's dates, as the server works them out (rx_ui.api.reports._period)
 function range(k) {

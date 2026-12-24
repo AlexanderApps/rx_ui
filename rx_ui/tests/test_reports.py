@@ -31,7 +31,7 @@ class TestReports(unittest.TestCase):
 			if p:
 				self.assertIn(p.get("default"), R.PERIODS, d["key"])
 			for f in d.get("filters") or []:
-				self.assertIn(f["type"], ("link", "select", "check", "data", "date"), f["fieldname"])
+				self.assertIn(f["type"], ("link", "select", "check", "data", "date", "int"), f["fieldname"])
 
 	def test_workspace_and_actions(self):
 		from rx_ui import workspaces as W
@@ -84,6 +84,24 @@ class TestReports(unittest.TestCase):
 		d = R.run("debtors", json.dumps({}), fresh=1)
 		self.assertEqual(d["chart"]["series"], ["Amount"])
 		self.assertEqual(len(d["chart"]["rows"]), 5)  # one bar per age
+
+	def test_phase_two(self):
+		reg = R.registry()
+		for k in ("expired-and-damaged", "stock-cover", "demand-forecast", "stock-usage", "count-variance", "stock-by-area", "items-by-location", "debt-write-offs"):
+			self.assertIn(k, reg)
+		self.assertEqual(reg["stock-cover"]["app"], "rx_stock")  # from rx_stock.ui_api.report_definitions
+		d = reg["expired-and-damaged"]
+		at_risk = R.resolve(d, {"view": "At risk"})
+		self.assertNotIn("from_date", at_risk)  # the period is only for the other views
+		self.assertEqual(at_risk["window"], 90)
+		self.assertNotIn("window", R.resolve(d, {"view": "Written off"}))
+		self.assertEqual(R.run("stock-by-area", "{}")["needs"], ["Warehouse"])
+		self.assertNotIn("warehouse", R.resolve(reg["stock-usage"], {}))  # one warehouse: none means the report's own limit
+		c = R.run("stock-cover", json.dumps({"view": "All"}), fresh=1)
+		pts = [r["Days of Cover"] for r in (c["chart"] or {}).get("rows", [])]
+		self.assertEqual(pts, sorted(pts))  # the shortest first
+		for k in ("expired-and-damaged", "demand-forecast", "stock-usage", "count-variance"):
+			self.assertIn("rows", R.run(k, "{}", fresh=1), k)
 
 	def test_tree_totals_count_the_top(self):
 		rows = [{"indent": 0, "v": 10}, {"indent": 1, "v": 4}, {"indent": 1, "v": 6}]
