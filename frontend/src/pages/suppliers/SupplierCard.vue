@@ -18,7 +18,7 @@
 					</div>
 					<div v-if="c.on_hold" class="mt-2"><Badge theme="red" :label="`On hold${c.hold_type ? `: ${c.hold_type}` : ''}`" /></div>
 				</div>
-				<div class="flex shrink-0 flex-wrap gap-1">
+				<div class="ms-auto flex shrink-0 flex-wrap justify-end gap-1">
 					<RouterLink v-if="c.can_order && !c.on_hold" :to="{ path: '/f/purchase_order/new', query: { supplier: c.name, label: c.supplier_name } }">
 						<Button variant="solid" size="sm" icon-left="lucide-file-plus">New order</Button>
 					</RouterLink>

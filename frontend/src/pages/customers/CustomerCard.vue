@@ -21,7 +21,7 @@
 						<button v-if="c.can_credit && !c.walk_in && !c.insurer" type="button" class="text-xs font-medium text-ink-gray-6 underline-offset-2 hover:text-ink-gray-9 hover:underline" @click="creditOpen = true">{{ c.approved === false ? "Approve for credit" : "Credit terms" }}</button>
 					</div>
 				</div>
-				<div class="flex shrink-0 gap-1">
+				<div class="ms-auto flex shrink-0 flex-wrap justify-end gap-1">
 					<RouterLink v-if="c.can_pay && c.owing > 0 && !c.insurer && !c.walk_in" :to="`/pay-in/${encodeURIComponent(c.name)}`">
 						<Button variant="solid" size="sm" icon-left="lucide-hand-coins">Take payment</Button>
 					</RouterLink>
