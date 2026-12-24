@@ -268,6 +268,14 @@ ACTIONS = [
 		"check": "rx_ui.api.batches.can_use",
 	},
 	{
+		"key": "stock-in",
+		"label": "Stock in & repack",
+		"description": "Free goods, samples and donations into stock; one item broken into another",
+		"icon": "package-plus",
+		"section": "Stock",
+		"check": "rx_ui.api.stock_in.can_use",
+	},
+	{
 		"key": "supplier-return",
 		"label": "Return to supplier",
 		"description": "Expired, damaged or recalled stock back to the supplier it came from",
