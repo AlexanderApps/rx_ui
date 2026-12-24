@@ -39,6 +39,7 @@
 							<Badge v-if="r.disabled" theme="gray" label="Switched off" />
 							<Badge v-if="r.in_setup" theme="blue" label="Rx Setup" />
 							<Badge v-if="r.credit" theme="blue" label="Credit group" />
+							<Badge v-if="r.till_tab" theme="green" label="Till tab" />
 						</span>
 						<span v-if="txt && r.parent" class="block truncate text-xs text-ink-gray-5">in {{ r.parent }}</span>
 						<span v-else-if="detail(r)" class="block truncate text-xs text-ink-gray-5">{{ detail(r) }}</span>
@@ -52,7 +53,10 @@
 			</ul>
 			<p class="mt-3 text-xs text-ink-gray-5">
 				Switched off: no longer offered when picking one; what already uses it keeps it.
-				<template v-if="kind === 'item-groups'"> Rx Setup's groups are changed in <button type="button" class="underline" @click="openSettings('pharmacy', 'sb_stock_tables')">Settings → Item Groups</button>.</template>
+				<template v-if="kind === 'item-groups'">
+					Rx Setup's groups are changed in <button type="button" class="underline" @click="openSettings('pharmacy', 'sb_stock_tables')">Settings → Item Groups</button>.
+					The tills' tabs are the groups in <button type="button" class="underline" @click="openSettings('pharmacy', 'sb_pos')">Settings → Till → Till Group Tabs</button>, each with everything under it; with none listed, a tab for each ordinary group (the first 50).
+				</template>
 				<template v-if="kind === 'customer-groups'"> A credit group's limit and terms are set on <RouterLink to="/credit" class="underline">Credit</RouterLink>.</template>
 			</p>
 		</template>
@@ -69,8 +73,12 @@
 				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Under</span>
 				<Choice v-model="v.parent" :options="parents" label="Under" :searchable="true" />
 			</div>
-			<label v-if="d.tree && !row" class="flex items-center gap-2 text-sm text-ink-gray-8">
-				<input v-model="v.is_group" type="checkbox" class="rounded-2" /> A group of groups (others go under it; nothing is put in it directly)
+			<label v-if="d.tree" class="flex items-start gap-2 text-sm text-ink-gray-8">
+				<input v-model="v.is_group" type="checkbox" class="mt-0.5 rounded-2" :disabled="!!row && row.is_group && row.children > 0" />
+				<span>
+					A group of groups: others go under it
+					<span class="block text-xs text-ink-gray-5">{{ row && row.is_group && row.children ? "It has groups under it, so it stays a group of groups." : "Items can still be put in it directly. On the tills it's a tab only when listed in Till Group Tabs (then with everything under it)." }}</span>
+				</span>
 			</label>
 			<template v-for="f in d.fields" :key="f.fieldname">
 				<div>
@@ -148,7 +156,7 @@ watch(
 // what may be done to a row
 function menu(r) {
 	const m = [];
-	if (d.value.can_edit) m.push({ label: r.in_setup ? "Change" : "Rename or move", icon: "lucide-pencil", onClick: () => edit(r) });
+	if (d.value.can_edit) m.push({ label: "Change", icon: "lucide-pencil", onClick: () => edit(r) });
 	if (d.value.can_add && r.is_group) m.push({ label: "Add under it", icon: "lucide-plus", onClick: () => edit(null, r.name) });
 	if (d.value.can_edit && d.value.can_off && !r.in_setup) m.push({ label: r.disabled ? "Switch on" : "Switch off", icon: r.disabled ? "lucide-eye" : "lucide-eye-off", onClick: () => toggle(r) });
 	if (d.value.can_delete && !r.uses && !r.children && !r.in_setup) m.push({ label: "Delete", icon: "lucide-trash-2", theme: "red", onClick: () => remove(r) });
@@ -179,7 +187,7 @@ async function edit(r, under = null) {
 	row.value = r;
 	dlgError.value = "";
 	const top = d.value.rows.find((x) => x.root)?.name || null;
-	Object.assign(v, { name: r?.name || "", parent: r ? r.parent : under || top, is_group: false, values: { ...(r?.values || {}) } });
+	Object.assign(v, { name: r?.name || "", parent: r ? r.parent : under || top, is_group: !!r?.is_group, values: { ...(r?.values || {}) } });
 	dlg.value = true;
 	await nextTick();
 	nameBox.value?.focus();

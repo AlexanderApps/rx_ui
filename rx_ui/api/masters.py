@@ -136,6 +136,7 @@ def rows(kind: str) -> dict:
 	recs = frappe.get_all(k["doctype"], fields=cols, order_by="lft asc" if tree else "name asc", limit_page_length=0)
 	uses = _uses(k, [r.name for r in recs])
 	setup, credit = _managed(kind)
+	tabs = _till_tabs() if kind == "item-groups" else set()
 	children: dict[str, int] = {}
 	if tree:
 		for r in recs:
@@ -160,6 +161,8 @@ def rows(kind: str) -> dict:
 				# Rx Setup's: its item groups are changed in Settings; a credit group's terms on Credit
 				"in_setup": r.name.casefold() in setup,
 				"credit": r.name.casefold() in credit,
+				# a tab on the tills (Rx Setup Settings → POS → Till Group Tabs), with all under it
+				"till_tab": r.name.casefold() in tabs,
 			}
 		)
 	use_word = next((w for _dt, _f, w in k["uses"] if w), "records")
@@ -177,6 +180,14 @@ def rows(kind: str) -> dict:
 		"can_delete": _may(k, "delete"),
 		"desk_url": f"/app/{frappe.scrub(k['doctype']).replace('_', '-')}",
 	}
+
+
+def _till_tabs() -> set:
+	if "rx_setup" not in frappe.get_installed_apps():
+		return set()
+	from rx_setup.ui_api.masters import till_tab_groups
+
+	return {g.casefold() for g in till_tab_groups()}
 
 
 def _setup_guard(kind: str, name: str, what: str) -> None:
@@ -220,6 +231,12 @@ def save(kind: str, values, name: str | None = None) -> dict:
 			if v.get("parent") == doc.name:
 				frappe.throw(_("A group can't go under itself."))
 			doc.set(k["parent"], v.get("parent"))
+		# a group of groups, or an ordinary one again (only with nothing under it): what's placed
+		# directly in it stays there either way
+		if tree and "is_group" in v and cint(v.get("is_group")) != cint(doc.is_group):
+			if not cint(v.get("is_group")) and frappe.db.count(dt, {k["parent"]: doc.name}):
+				frappe.throw(_("{0} has groups under it: move them out first to make it an ordinary group.").format(doc.name))
+			doc.is_group = cint(v.get("is_group"))
 	credit = _managed(kind)[1]
 	for f in fields:
 		if f in v:

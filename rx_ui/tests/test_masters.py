@@ -95,3 +95,21 @@ class TestMasters(unittest.TestCase):
 		for fn in (M.kinds, M.rows, M.save, M.toggle, M.remove, M.search_link):
 			self.assertIn(fn, frappe.whitelisted)
 		self.assertNotIn(M.can_use, frappe.whitelisted)
+
+	def test_group_of_groups_both_ways(self):
+		root = M.rows("item-groups")["rows"][0]["name"]
+		M.save("item-groups", {"name": "QA Medication", "parent": root})
+		M.save("item-groups", {"name": "QA Medication", "is_group": 1}, name="QA Medication")
+		M.save("item-groups", {"name": "QA Antihypertensive", "parent": "QA Medication"})
+		r = self.row("item-groups", "QA Medication")
+		self.assertEqual((r["is_group"], r["children"]), (1, 1))
+		with self.assertRaises(frappe.ValidationError):
+			M.save("item-groups", {"name": "QA Medication", "is_group": 0}, name="QA Medication")  # a group under it
+		M.remove("item-groups", "QA Antihypertensive")
+		M.save("item-groups", {"name": "QA Medication", "is_group": 0}, name="QA Medication")
+		self.assertEqual(self.row("item-groups", "QA Medication")["is_group"], 0)
+
+	def test_till_tabs_marked(self):
+		with patch.object(M, "_till_tabs", return_value={"services"}):
+			r = next(x for x in M.rows("item-groups")["rows"] if x["name"].casefold() == "services")
+			self.assertTrue(r["till_tab"])
