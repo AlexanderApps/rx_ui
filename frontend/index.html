@@ -13,6 +13,16 @@
 				if (!/^(light|dark|system)$/.test(t)) t = localStorage.getItem("theme") || "light"; // dev server: no template
 				if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 				document.documentElement.setAttribute("data-theme", t === "dark" ? "dark" : "light");
+				// the tab and home-screen icons: the site's (RxPharm's logo, or the pharmacy's own
+				// branding; www/rx.py). Added here, not as <link> tags, so the build leaves them be
+				var icons = { icon: "{{ favicon }}", "apple-touch-icon": "{{ touch_icon }}" };
+				for (var rel in icons) {
+					if (icons[rel].charAt(0) !== "/") continue; // dev server: the template isn't filled in
+					var l = document.createElement("link");
+					l.rel = rel;
+					l.href = icons[rel];
+					document.head.appendChild(l);
+				}
 			})();
 		</script>
 	</head>
