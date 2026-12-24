@@ -97,7 +97,7 @@ const YOU = [
 	{ value: "preferences", label: "Preferences", icon: "lucide-sliders-horizontal" },
 	{ value: "pinned", label: "Pinned", icon: "lucide-pin" },
 ];
-const SET_UP = ["branches", "payment-methods", "insurers", "generics", "shelves", "item-names", "bundles"];
+const SET_UP = ["branches", "payment-methods", "insurers", "generics", "lists", "shelves", "item-names", "bundles"];
 const GROUP_ICONS = {
 	business: "lucide-building-2",
 	till: "lucide-monitor",

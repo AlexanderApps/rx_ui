@@ -48,6 +48,8 @@ const routes = [
 	{ path: "/requests", name: "requests", component: () => import("./pages/sales/CustomerRequests.vue"), meta: { action: "requests" } },
 	{ path: "/requests/:name", name: "request", component: () => import("./pages/sales/CustomerRequest.vue"), props: true, meta: { action: "requests" } },
 	{ path: "/pings", name: "pings", component: () => import("./pages/stock/Pings.vue"), meta: { action: "pings" } },
+	{ path: "/lists", redirect: "/lists/item-groups" },
+	{ path: "/lists/:kind", name: "lists", component: () => import("./pages/manage/Lists.vue"), props: true, meta: { action: "lists" } },
 	{ path: "/item-names", name: "item-names", component: () => import("./pages/purchasing/ItemNames.vue"), meta: { action: "item-names" } },
 	{ path: "/couriers", name: "couriers", component: () => import("./pages/deliveries/Couriers.vue"), meta: { action: "couriers" } },
 	{ path: "/shelves", name: "shelves", component: () => import("./pages/stock/Shelves.vue"), meta: { action: "shelves" } },

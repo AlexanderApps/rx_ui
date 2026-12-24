@@ -31,6 +31,7 @@ export const ICONS = {
 	store: "lucide-store",
 	bike: "lucide-bike",
 	tags: "lucide-tags",
+	"folder-tree": "lucide-folder-tree",
 	// Rx Home's tiles with a count (they show in To do)
 	pill: "lucide-pill",
 	"badge-check": "lucide-badge-check",

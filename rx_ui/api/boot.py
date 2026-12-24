@@ -29,6 +29,7 @@ NOT_IN_SIDEBAR = {
 	"shelves": "Settings, Items list",
 	"item-names": "Settings, Items list",
 	"bundles": "Settings, Items list",
+	"lists": "Settings",
 }
 # a hidden screen's count shows on the screen it's reached from
 BADGE_HOST = {"offline": "shifts", "cheques": "pay-in"}
@@ -255,6 +256,14 @@ ACTIONS = [
 		"section": "Manage",
 		"check": "rx_ui.api.pricing.can_use",
 		"home": {"key": "pricing", "section": "Manage", "label": "Pricing", "order": 125},
+	},
+	{
+		"key": "lists",
+		"label": "Groups and brands",
+		"description": "Item, customer and supplier groups; brands and manufacturers",
+		"icon": "folder-tree",
+		"section": "Items",
+		"check": "rx_ui.api.masters.can_use",
 	},
 	{
 		"key": "generics",
