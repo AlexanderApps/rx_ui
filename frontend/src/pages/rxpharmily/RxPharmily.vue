@@ -3,8 +3,8 @@
      this?", each with your matching item, stock by branch and price; Respond sends
      availability, where and cost (never quantities). Asked by us: your own requests (asked
      here, from Asked for or a Customer Request) with the answers that came back; pick the one
-     you went with (Fulfilled), Close or Cancel. Connecting and price sharing stay on the desk
-     (RxPharmily Settings). -->
+     you went with (Fulfilled), Close or Cancel. RxRFQs and Awards: RfqPanel. Connecting and
+     price sharing stay on the desk (RxPharmily Settings). -->
 <template>
 	<PageTop title="RxPharmily" :subtitle="st?.facility ? `Connected as ${st.facility}` : 'The pharmacy marketplace'">
 		<template #actions>
@@ -81,6 +81,10 @@
 				</li>
 			</ul>
 		</template>
+
+		<!-- RXRFQS and AWARDS -->
+		<RfqPanel v-else-if="tab === 'rfqs'" ref="rfqPanel" kind="open" :currency="currency" @count="(n) => (counts.rfqs = n)" />
+		<RfqPanel v-else-if="tab === 'awards'" ref="awardPanel" kind="awarded" :currency="currency" @count="(n) => (counts.awards = n)" />
 
 		<!-- ASKED BY US -->
 		<template v-else-if="tab === 'asked'">
@@ -213,6 +217,8 @@ import { api, errorText } from "@/api";
 import { dateTime, money, qty } from "@/format";
 
 const MediScopeAskDialog = defineAsyncComponent(() => import("@/components/MediScopeAskDialog.vue"));
+const RfqPanel = defineAsyncComponent(() => import("./RfqPanel.vue"));
+const TABS = ["answer", "asked", "rfqs", "awards"];
 const OPEN = ["Published", "Expired"];
 const ASK_STATUS = {
 	Published: { theme: "blue", label: "Open" },
@@ -235,7 +241,10 @@ const error = ref("");
 const loading = ref(false);
 const route = useRoute();
 const router = useRouter();
-const tab = ref(route.query.tab === "asked" ? "asked" : "answer");
+const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : "answer");
+const counts = reactive({ rfqs: null, awards: null });
+const rfqPanel = ref(null);
+const awardPanel = ref(null);
 const asks = ref(null);
 const askShow = ref("open");
 const asking = ref(false);
@@ -255,6 +264,8 @@ const tabs = computed(() => {
 	const out = [];
 	if (st.value?.answer) out.push({ k: "answer", l: "Requests to answer", n: st.value.fillable || null, tone: "bg-surface-blue-2 text-ink-blue-7" });
 	if (st.value?.ask) out.push({ k: "asked", l: "Asked by us", n: st.value.answered || null, tone: "bg-surface-green-2 text-ink-green-7" });
+	if (st.value?.rfqs) out.push({ k: "rfqs", l: "RxRFQs", n: counts.rfqs || null, tone: "bg-surface-amber-2 text-ink-amber-8" });
+	if (st.value?.awards) out.push({ k: "awards", l: "Awards", n: counts.awards || null });
 	return out;
 });
 const askFilters = computed(() => {
@@ -269,7 +280,7 @@ const askShown = computed(() =>
 	(asks.value || []).filter((a) => (askShow.value === "all" ? true : askShow.value === "answered" ? OPEN.includes(a.status) && a.answers.length : OPEN.includes(a.status))),
 );
 const sourceLink = (a) => (a.source_doctype === "Rx Customer Request" && a.source_name ? `/requests/${encodeURIComponent(a.source_name)}` : a.source_doctype === "Rx Ping" ? "/pings" : null);
-watch(tab, (t) => router.replace({ query: t === "asked" ? { tab: "asked" } : {} }));
+watch(tab, (t) => router.replace({ query: t === "answer" ? {} : { tab: t } }));
 const filters = computed(() => {
 	const rs = rows.value || [];
 	return [
@@ -303,8 +314,10 @@ async function load() {
 	loading.value = true;
 	error.value = "";
 	try {
-		st.value = await api("rx_pharmily.ui_api.state");
-		if (!st.value.answer && st.value.ask) tab.value = "asked";
+		st.value = await api("rx_ui.api.rxpharmily.page_state");
+		if (!tabs.value.some((t) => t.k === tab.value) && tabs.value.length) tab.value = tabs.value[0].k;
+		if (tab.value === "rfqs") rfqPanel.value?.load();
+		if (tab.value === "awards") awardPanel.value?.load();
 		const [r, mine] = await Promise.all([
 			st.value.connected && st.value.answer ? api("rx_pharmily.ui_api.mediscope_requests") : null,
 			st.value.connected && st.value.ask ? api("rx_pharmily.ui_api.my_asks", { limit: 60 }) : null,

@@ -159,7 +159,7 @@ ACTIONS = [
 	{
 		"key": "rxpharmily",
 		"label": "RxPharmily",
-		"description": "The pharmacy marketplace: MediScope requests to answer, and asking other facilities",
+		"description": "The pharmacy marketplace: MediScope, RxRFQs to quote, awards won",
 		"icon": "store",
 		"section": "Stock",
 		"check": "rx_ui.api.rxpharmily.can_use",
