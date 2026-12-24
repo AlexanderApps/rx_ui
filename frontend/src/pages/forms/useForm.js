@@ -85,6 +85,27 @@ export function useForm(key) {
 		s.dirty = false;
 	}
 
+	// Duplicate (a document's ⋯): a new, unsaved one with its fields and lines; a date already
+	// past starts at the field's default (or today), to be checked before saving
+	async function copyFrom(name) {
+		s.error = "";
+		try {
+			const v = await api(M + "get", { key, name });
+			const today = new Date().toISOString().slice(0, 10);
+			for (const fd of s.def.fields) {
+				let val = v.values[fd.fieldname];
+				if (val == null) continue;
+				if (fd.type === "date" && String(val) < today) val = fd.default || today;
+				s.values[fd.fieldname] = val;
+			}
+			// the item, quantity and price only: not what's received or billed, nor the documents it came from
+			s.lines = (v.lines || []).map((l) => line({ item_code: l.item_code, item_name: l.item_name, qty: l.qty, uom: l.uom, rate: l.rate, amount: l.amount }));
+			s.dirty = true;
+		} catch (e) {
+			s.error = errorText(e);
+		}
+	}
+
 	function set(fieldname, value, label) {
 		s.values[fieldname] = value;
 		if (label !== undefined) s.labels[fieldname] = label;
@@ -209,5 +230,5 @@ export function useForm(key) {
 		}
 	}
 
-	return { s, editable, linesEditable, load, ensure, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
+	return { s, editable, linesEditable, load, ensure, copyFrom, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
 }

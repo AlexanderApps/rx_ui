@@ -1,5 +1,5 @@
-<!-- A document's other actions, for those allowed (rx_ui.api.doc_actions): hold / resume,
-     close / re-open, stop, amend, cancel, delete, under a ⋯ button. Each says what it does
+<!-- A document's other actions, for those allowed (rx_ui.api.doc_actions): duplicate (opens
+     the copy, unsaved), hold / resume, close / re-open, stop, amend, cancel, delete, under a ⋯ button. Each says what it does
      first; cancel, close, hold and stop take an optional reason (kept as a comment). Emits
      done with the result: { deleted } | { new_name, open } | { docstatus, status }. -->
 <template>
@@ -26,12 +26,14 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { useRouter } from "vue-router";
 import { Button, Dialog, Dropdown, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";
 
 const props = defineProps({ doctype: String, name: String, actions: Array, modified: String, size: { type: String, default: "sm" } });
 const emit = defineEmits(["done"]);
+const router = useRouter();
 
 // written out in full for Tailwind
 const ICONS = {
@@ -41,6 +43,7 @@ const ICONS = {
 	reopen: "lucide-rotate-ccw",
 	stop: "lucide-circle-stop",
 	amend: "lucide-copy-plus",
+	duplicate: "lucide-copy",
 	cancel: "lucide-ban",
 	delete: "lucide-trash-2",
 };
@@ -58,6 +61,7 @@ const options = computed(() =>
 		icon: ICONS[a.key] || "lucide-dot",
 		theme: a.tone === "red" ? "red" : "gray",
 		onClick: () => {
+			if (a.to) return router.push(a.to); // Duplicate: the copy opens unsaved, nothing to confirm
 			picked.value = a;
 			reason.value = "";
 			error.value = "";

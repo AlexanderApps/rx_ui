@@ -1,6 +1,7 @@
 """A document's actions beyond saving it, for those allowed (the documents RxPharm Plus opens:
-its simple forms and its read-only views): cancel, delete, amend (a cancelled one copied to a
-new draft), and the status changes ERPNext has for orders and requests — hold / resume and
+its simple forms and its read-only views): duplicate (a new, unsaved one in the same form, as
+the desk's Duplicate), cancel, delete, amend (a cancelled one copied to a new draft), and the
+status changes ERPNext has for orders and requests — hold / resume and
 close / re-open an order, stop / re-open a stock request.
 
 Who may: frappe's own permissions on that document (cancel, delete, create; submit for an
@@ -31,6 +32,7 @@ ACTIONS = {
 	"close": ("Close", "lucide-circle-check-big", "gray", True),
 	"reopen": ("Re-open", "lucide-rotate-ccw", "gray", False),
 	"stop": ("Stop", "lucide-circle-stop", "gray", True),
+	"duplicate": ("Duplicate", "lucide-copy", "gray", False),
 	"amend": ("Amend", "lucide-copy-plus", "gray", False),
 	"cancel": ("Cancel", "lucide-ban", "red", True),
 	"delete": ("Delete", "lucide-trash-2", "red", False),
@@ -95,13 +97,20 @@ def actions_of(doc) -> list[dict]:
 	keys: list[str] = []
 	if doc.doctype in STATUS and _may_status(doc):
 		keys += _status_moves(doc)
+	form = next((d.key for d in REGISTRY.values() if d.doctype == doc.doctype), None)
+	if form and frappe.has_permission(doc.doctype, "create"):
+		keys.insert(0, "duplicate")  # a new, unsaved one in the same form (nothing made until it's saved)
 	if doc.docstatus == 2 and frappe.has_permission(doc.doctype, "create") and frappe.has_permission(doc.doctype, "submit"):
 		keys.append("amend")
 	if doc.docstatus == 1 and frappe.has_permission(doc.doctype, "cancel", doc=doc):
 		keys.append("cancel")
 	if doc.docstatus in (0, 2) and frappe.has_permission(doc.doctype, "delete", doc=doc):
 		keys.append("delete")
-	return [{"key": k, "label": _(ACTIONS[k][0]), "icon": ACTIONS[k][1], "tone": ACTIONS[k][2], "reason": ACTIONS[k][3], "ask": _(ASK.get(k, ""))} for k in keys]
+	out = [{"key": k, "label": _(ACTIONS[k][0]), "icon": ACTIONS[k][1], "tone": ACTIONS[k][2], "reason": ACTIONS[k][3], "ask": _(ASK.get(k, ""))} for k in keys]
+	for a in out:
+		if a["key"] == "duplicate":  # the page opens the copy itself: nothing to run
+			a["to"] = f"/f/{form}/new?copy={frappe.utils.quote(doc.name)}"
+	return out
 
 
 @frappe.whitelist()
@@ -121,7 +130,7 @@ def _open(doctype: str, name: str) -> dict:
 @frappe.whitelist(methods=["POST"])
 def run(doctype: str, name: str, action: str, reason: str = "", modified: str | None = None) -> dict:
 	doc = _doc(doctype, name)
-	if action not in {a["key"] for a in actions_of(doc)}:
+	if action == "duplicate" or action not in {a["key"] for a in actions_of(doc)}:
 		frappe.throw(_("{0} can't be done on {1} now.").format(_(ACTIONS.get(action, (action,))[0]), name), frappe.PermissionError)
 	if modified and str(doc.modified) != str(modified):
 		frappe.throw(_("{0} was changed by someone else since you opened it. Open it again.").format(name))

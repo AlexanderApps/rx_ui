@@ -191,6 +191,12 @@ def lookup(code: str) -> dict:
 	return {"matches": [{"item_code": r.name, "item_name": r.item_name} for r in rows]}
 
 
+def _can_add_items() -> bool:
+	from rx_ui.api.items import can_create
+
+	return can_create()
+
+
 @frappe.whitelist()
 def card(item_code: str, batch_no: str | None = None) -> dict:
 	_need(can_lookup(), _("item lookup"))
@@ -223,6 +229,8 @@ def card(item_code: str, batch_no: str | None = None) -> dict:
 		"other_branches": _branches_holding(item_code, mine),
 		"can_request": bool(frappe.has_permission("Material Request", "create")),
 		"alternatives": bool(_has("rx_setup") and frappe.db.exists("DocType", "Rx Item Alternative")),
+		# a copy of it under a new code, as the desk's Duplicate (rx_ui.api.items.duplicate)
+		"can_duplicate": not it.variant_of and _can_add_items(),
 		**_item_rights(it.name, {w["warehouse"] for w in whs}),
 		"desk_url": f"/app/item/{frappe.utils.quote(it.name)}",
 	}

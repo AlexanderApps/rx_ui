@@ -52,6 +52,7 @@
 						<div class="mt-3 flex flex-wrap gap-2">
 							<Button v-if="it.can_price" variant="subtle" size="sm" icon-left="lucide-tag" @click="priceOpen = true">{{ it.prices.length ? "Change price" : "Set a price" }}</Button>
 							<Button v-if="it.alternatives" variant="subtle" size="sm" icon-left="lucide-replace" @click="altOpen = true">Alternatives</Button>
+							<Button v-if="it.can_duplicate" variant="subtle" size="sm" icon-left="lucide-copy" @click="dupOpen = true">Duplicate</Button>
 						</div>
 					</section>
 				</div>
@@ -111,17 +112,19 @@
 	</div>
 	<AlternativesDialog v-if="it?.alternatives" v-model:open="altOpen" :item-code="it.item_code" :item-name="it.item_name" @open="(c) => ((altOpen = false), open(c))" />
 	<PriceDialog v-if="it" v-model:open="priceOpen" :item-code="it.item_code" @saved="open(it.item_code)" />
+	<DuplicateItemDialog v-if="it?.can_duplicate" v-model:open="dupOpen" :item-code="it.item_code" @made="(c) => router.push({ path: '/lookup', query: { item: c } })" />
 	<ShelfDialog v-if="it && shelfAt" v-model:open="shelfOpen" :item-code="it.item_code" :warehouse="shelfAt.warehouse" :label="shelfAt.label" @saved="open(it.item_code)" />
 </template>
 
 <script setup>
 import { ref, watch } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import AlternativesDialog from "@/components/AlternativesDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import PriceDialog from "@/components/PriceDialog.vue";
+import DuplicateItemDialog from "@/components/DuplicateItemDialog.vue";
 import ScanBox from "@/components/ScanBox.vue";
 import ShelfDialog from "@/components/ShelfDialog.vue";
 import { api, errorText } from "@/api";
@@ -131,6 +134,7 @@ import { isMobile } from "@/screen";
 const it = ref(null);
 const priceOpen = ref(false);
 const altOpen = ref(false);
+const dupOpen = ref(false);
 const shelfOpen = ref(false);
 const shelfAt = ref(null);
 function openShelf(w) {
@@ -190,6 +194,7 @@ async function search(txt) {
 
 // /lookup?item=<code>: open that item's card (from Stock health and other pages)
 const route = useRoute();
+const router = useRouter();
 const openedFrom = !!route.query.item;
 watch(
 	() => route.query.item,

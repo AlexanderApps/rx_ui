@@ -62,12 +62,14 @@ def _options(doctype: str, fieldname: str) -> list[str]:
 	return [o for o in (f.options or "").split("\n") if o] if f else []
 
 
-def _code_mode(group: str | None) -> dict:
+def _code_mode(group: str | None, current: str | None = None) -> dict:
+	"""rx_setup's item codes: the mode and the next free code; current (a duplicate's
+	original code) → in Typed mode a free copy of it (CODE-2)."""
 	if not _has("rx_setup"):
 		return {"mode": "Typed"}
 	from rx_setup.ui_api.item_codes import next_code
 
-	return next_code(group)
+	return next_code(group, current=current) if current else next_code(group)
 
 
 @frappe.whitelist()
@@ -259,6 +261,56 @@ def create(values) -> dict:
 		ip.insert()
 		priced = ip.price_list_rate
 	return {"item_code": doc.name, "item_name": doc.item_name, "price": priced}
+
+
+# ---- duplicate ------------------------------------------------------------------------------------
+# As the desk's Duplicate: the whole item copied (its units, defaults, taxes, reorder levels,
+# alternatives… what the desk would copy: barcodes and other no-copy fields stay behind), under
+# a new code from rx_setup's item codes (Typed: CODE-2), with the name and group given here.
+def _source(item_code: str):
+	if not can_create():
+		frappe.throw(_("You can't add items."), frappe.PermissionError)
+	src = frappe.get_doc("Item", item_code)
+	src.check_permission("read")
+	if src.variant_of:
+		frappe.throw(_("{0} is a variant of {1}: make another variant from {1} in the desk.").format(src.name, src.variant_of))
+	return src
+
+
+@frappe.whitelist()
+def duplicate_context(item_code: str) -> dict:
+	src = _source(item_code)
+	return {
+		"item_code": src.name,
+		"item_name": src.item_name,
+		"item_group": src.item_group,
+		"groups": frappe.get_all("Item Group", {"is_group": 0}, pluck="name", order_by="name"),
+		"code": _code_mode(src.item_group, current=src.name),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def duplicate(item_code: str, item_name: str, item_group: str | None = None, code: str | None = None) -> dict:
+	src = _source(item_code)
+	name = (item_name or "").strip()
+	if not name:
+		frappe.throw(_("Give the copy a name."))
+	group = item_group or src.item_group
+	new = frappe.copy_doc(src)
+	# as the desk does: a name or description that was only the code isn't carried over
+	if new.description in (src.item_code, src.item_name):
+		new.description = None
+	new.item_name = name
+	new.item_group = group
+	typed = (code or "").strip().upper()
+	if _code_mode(group, current=src.name).get("mode") == "Typed":
+		if not typed or frappe.db.exists("Item", typed):
+			frappe.throw(_("Give the copy a code of its own: this site types item codes."))
+		new.item_code = typed
+	else:
+		new.item_code = src.name  # taken: rx_setup gives it the next free code on insert
+	new.insert()
+	return {"item_code": new.name, "item_name": new.item_name}
 
 
 # ---- price ----------------------------------------------------------------------------------------

@@ -163,6 +163,11 @@ onMounted(async () => {
 			}
 		}
 	}
+	// /f/<form>/new?copy=NAME (Duplicate): that document's fields and lines, unsaved
+	if (!docName && f.s.def && typeof route.query.copy === "string" && route.query.copy) {
+		await f.copyFrom(route.query.copy);
+		toast.info(`A copy of ${route.query.copy}: check it, then save`);
+	}
 	const want = !docName && route.query.item;
 	if (want && f.s.def?.lines && !f.s.lines.some((l) => l.item_code === want)) {
 		const got = await f.searchItems(want);

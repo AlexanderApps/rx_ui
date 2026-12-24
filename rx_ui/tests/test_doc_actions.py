@@ -47,18 +47,18 @@ class TestDocActions(unittest.TestCase):
 
 	def test_order_hold_resume_close_reopen(self):
 		po = _po()
-		self.assertEqual(self.keys("Purchase Order", po.name)[:2], ["hold", "close"])
+		self.assertEqual(self.keys("Purchase Order", po.name)[:3], ["duplicate", "hold", "close"])
 		self.assertIn("cancel", self.keys("Purchase Order", po.name))
 		self.assertNotIn("delete", self.keys("Purchase Order", po.name))
 		A.run("Purchase Order", po.name, "hold", reason="Supplier out of stock")
 		self.assertEqual(frappe.db.get_value("Purchase Order", po.name, "status"), "On Hold")
 		self.assertTrue(frappe.db.exists("Comment", {"reference_name": po.name, "content": ("like", "%Supplier out of stock%")}))
-		self.assertEqual(self.keys("Purchase Order", po.name)[0], "resume")
+		self.assertEqual(self.keys("Purchase Order", po.name)[1], "resume")
 		A.run("Purchase Order", po.name, "resume")
 		self.assertEqual(frappe.db.get_value("Purchase Order", po.name, "status"), "To Receive and Bill")
 		A.run("Purchase Order", po.name, "close")
 		self.assertEqual(frappe.db.get_value("Purchase Order", po.name, "status"), "Closed")
-		self.assertEqual(self.keys("Purchase Order", po.name)[0], "reopen")
+		self.assertEqual(self.keys("Purchase Order", po.name)[1], "reopen")
 		A.run("Purchase Order", po.name, "reopen")
 		self.assertNotEqual(frappe.db.get_value("Purchase Order", po.name, "status"), "Closed")
 
@@ -66,12 +66,12 @@ class TestDocActions(unittest.TestCase):
 		po = _po()
 		r = A.run("Purchase Order", po.name, "cancel", reason="Wrong supplier")
 		self.assertEqual(r["docstatus"], 2)
-		self.assertEqual(self.keys("Purchase Order", po.name), ["amend", "delete"])
+		self.assertEqual(self.keys("Purchase Order", po.name), ["duplicate", "amend", "delete"])
 		r = A.run("Purchase Order", po.name, "amend")
 		new = frappe.get_doc("Purchase Order", r["new_name"])
 		self.assertEqual((new.docstatus, new.amended_from), (0, po.name))
 		self.assertEqual(r["open"], {"to": f"/f/purchase_order/{frappe.utils.quote(new.name)}"})
-		self.assertEqual(self.keys("Purchase Order", new.name), ["delete"])
+		self.assertEqual(self.keys("Purchase Order", new.name), ["duplicate", "delete"])
 		self.assertTrue(A.run("Purchase Order", new.name, "delete")["deleted"])
 		self.assertFalse(frappe.db.exists("Purchase Order", new.name))
 
@@ -106,3 +106,13 @@ class TestDocActions(unittest.TestCase):
 		self.assertIn(A.available, frappe.whitelisted)
 		self.assertIn(A.run, frappe.whitelisted)
 		self.assertNotIn(A.actions_of, frappe.whitelisted)
+
+	def test_duplicate_opens_the_copy(self):
+		po = _po()
+		dup = next(a for a in A.available("Purchase Order", po.name) if a["key"] == "duplicate")
+		self.assertEqual(dup["to"], f"/f/purchase_order/new?copy={frappe.utils.quote(po.name)}")
+		with self.assertRaises(frappe.PermissionError):
+			A.run("Purchase Order", po.name, "duplicate")  # nothing is made on the server
+		si = frappe.get_all("Sales Invoice", {"docstatus": 1}, pluck="name", limit=1)
+		if si:  # a read-only view: no form to copy into
+			self.assertNotIn("duplicate", self.keys("Sales Invoice", si[0]))
