@@ -65,6 +65,7 @@
 				<div class="mt-6 flex flex-col gap-2">
 					<Button variant="solid" size="md" icon-left="lucide-plus" @click="again">Return more</Button>
 					<RouterLink :to="`/suppliers/${encodeURIComponent(supplier)}`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-arrow-left size-4" />Back to {{ data.supplier_name }}</RouterLink>
+					<RouterLink to="/returns?kind=suppliers" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-undo-2 size-4" />All returns to suppliers</RouterLink>
 				</div>
 			</section>
 

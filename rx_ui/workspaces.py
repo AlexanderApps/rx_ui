@@ -57,6 +57,7 @@ ALSO = {
 	"transfer-funds": ["sell"],
 	"cheques": ["sell"],
 	"dashboard": ["sell", "stock", "buy"],
+	"returns": ["buy"],  # supplier returns too
 }
 # a new person's first workspace: the first rule their roles match (and that they have)
 START = [

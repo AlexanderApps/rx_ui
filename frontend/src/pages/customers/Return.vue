@@ -25,6 +25,7 @@
 				<RouterLink :to="`/customers/${encodeURIComponent(inv.customer)}`"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to {{ inv.customer_name }}</Button></RouterLink>
 				<a :href="`/printview?doctype=Sales%20Invoice&name=${encodeURIComponent(done.name)}&trigger_print=1`" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Print the credit note</a>
 				<RouterLink :to="`/doc/sales-invoice/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-file-text size-4" />View {{ done.name }}</RouterLink>
+				<RouterLink to="/returns" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-undo-2 size-4" />All customer returns</RouterLink>
 			</div>
 		</section>
 

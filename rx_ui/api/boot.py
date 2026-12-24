@@ -268,6 +268,14 @@ ACTIONS = [
 		"check": "rx_ui.api.batches.can_use",
 	},
 	{
+		"key": "returns",
+		"label": "Returns",
+		"description": "Returns from customers and to suppliers: credit notes, goods returns, debit notes",
+		"icon": "undo-2",
+		"section": "Sell",
+		"check": "rx_ui.api.return_notes.can_use",
+	},
+	{
 		"key": "stock-in",
 		"label": "Stock in & repack",
 		"description": "Free goods, samples and donations into stock; one item broken into another",
