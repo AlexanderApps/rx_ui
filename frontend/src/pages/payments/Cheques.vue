@@ -13,10 +13,12 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!d && !error" class="mt-2" end="amount" />
 		<template v-else-if="d">
-			<div class="mb-3 flex flex-wrap items-center gap-2">
-				<PageTabs v-model="tab" :tabs="TABS.map((t) => ({ k: t, l: t, n: d.counts[t] }))" label="Cheques" class="min-w-0 flex-1" />
+			<StickyBar class="mb-3">
+			<div class="flex flex-wrap items-center gap-2">
+				<PageTabs v-model="tab" :tabs="TABS.map((t) => ({ k: t, l: t, n: d.counts[t] }))" label="Cheques" :sticky="false" class="!mb-0 min-w-0 flex-1" />
 				<Choice v-if="d.branches.length > 1" v-model="branch" :options="[{ value: '', label: 'All my branches' }, ...d.branches]" label="Branch" height="8" class="w-44" />
 			</div>
+			</StickyBar>
 
 			<div :class="{ 'opacity-60': loading }">
 				<div v-if="!d.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ EMPTY[tab] }}</div>
@@ -101,6 +103,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";

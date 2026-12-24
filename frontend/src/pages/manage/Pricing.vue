@@ -6,29 +6,33 @@
 <template>
 	<PageTop title="Pricing" :subtitle="o ? (o.enabled ? 'Prices are set from cost when stock comes in' : 'Prices from cost are off (Setup)') : 'Markups, price rules, price lists'" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :model-value="tab" class="mb-4" @update:model-value="go">
-			<TabList class="overflow-x-auto [scrollbar-width:none]">
-				<TabTrigger v-for="t in TABS" :key="t.k" :value="t.k" :label="t.l" :icon-left="t.icon" />
-			</TabList>
-		</Tabs>
+		<StickyBar class="mb-4">
+			<Tabs :model-value="tab" @update:model-value="go">
+				<TabList class="overflow-x-auto [scrollbar-width:none]">
+					<TabTrigger v-for="t in TABS" :key="t.k" :value="t.k" :label="t.l" :icon-left="t.icon" />
+				</TabList>
+			</Tabs>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<TableSkeleton v-if="!o && !error" :cols="6" />
 
 		<!-- PRICES -->
 		<template v-else-if="o && tab === 'prices'">
-			<div class="mb-3 flex flex-wrap items-center gap-2">
-				<div v-if="o.rules.length > 1 || rulesInfo?.rules?.length > 1" class="w-56"><Choice v-model="rule" :options="(rulesInfo?.rules || []).map((r) => ({ value: r.key, label: r.label }))" label="Rule" @change="loadPrices(0)" /></div>
-				<div class="w-48"><Choice v-model="group" :options="[{ value: '', label: 'All item groups' }, ...(rulesInfo?.item_groups || [])]" label="Item group" @change="loadPrices(0)" /></div>
-				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-					<input v-model="search" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="later" />
-				</label>
-			</div>
-			<div v-if="p" class="mb-3 flex flex-wrap gap-1.5">
-				<button v-for="s in STATUSES" :key="s.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; loadPrices(0)">
-					{{ s.l }}<span v-if="s.k !== 'all'" class="tabular-nums opacity-70">{{ p.counts[s.k] || 0 }}</span>
-				</button>
-			</div>
+			<StickyBar>
+				<div class="mb-3 flex flex-wrap items-center gap-2">
+					<div v-if="o.rules.length > 1 || rulesInfo?.rules?.length > 1" class="w-56"><Choice v-model="rule" :options="(rulesInfo?.rules || []).map((r) => ({ value: r.key, label: r.label }))" label="Rule" @change="loadPrices(0)" /></div>
+					<div class="w-48"><Choice v-model="group" :options="[{ value: '', label: 'All item groups' }, ...(rulesInfo?.item_groups || [])]" label="Item group" @change="loadPrices(0)" /></div>
+					<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+						<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+						<input v-model="search" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="later" />
+					</label>
+				</div>
+				<div v-if="p" class="mb-3 flex flex-wrap gap-1.5">
+					<button v-for="s in STATUSES" :key="s.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; loadPrices(0)">
+						{{ s.l }}<span v-if="s.k !== 'all'" class="tabular-nums opacity-70">{{ p.counts[s.k] || 0 }}</span>
+					</button>
+				</div>
+			</StickyBar>
 			<TableSkeleton v-if="!p" :cols="6" />
 			<template v-else>
 				<div v-if="!p.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing here.</div>
@@ -180,6 +184,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, TabList, Tabs, TabTrigger, toast } from "frappe-ui";

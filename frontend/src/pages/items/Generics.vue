@@ -15,30 +15,34 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :key="String(!o || o.can_edit)" :model-value="tab" class="mb-4" @update:model-value="go">
-			<TabList class="overflow-x-auto [scrollbar-width:none]">
-				<TabTrigger value="generics" label="Generics" icon-left="lucide-pill">
-					<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.all }}</span></template>
-				</TabTrigger>
-				<TabTrigger v-if="!o || o.can_edit" value="fill" label="Codes to fill" icon-left="lucide-wand-sparkles">
-					<template #suffix><span v-if="o?.counts.uncoded" class="ms-1 rounded-full bg-surface-amber-2 px-1.5 text-xs tabular-nums text-ink-amber-8">{{ o.counts.uncoded }}</span></template>
-				</TabTrigger>
-				<TabTrigger value="atc" label="ATC lookup" icon-left="lucide-book-open" />
-			</TabList>
-		</Tabs>
+		<StickyBar class="mb-4">
+			<Tabs :key="String(!o || o.can_edit)" :model-value="tab" @update:model-value="go">
+				<TabList class="overflow-x-auto [scrollbar-width:none]">
+					<TabTrigger value="generics" label="Generics" icon-left="lucide-pill">
+						<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.all }}</span></template>
+					</TabTrigger>
+					<TabTrigger v-if="!o || o.can_edit" value="fill" label="Codes to fill" icon-left="lucide-wand-sparkles">
+						<template #suffix><span v-if="o?.counts.uncoded" class="ms-1 rounded-full bg-surface-amber-2 px-1.5 text-xs tabular-nums text-ink-amber-8">{{ o.counts.uncoded }}</span></template>
+					</TabTrigger>
+					<TabTrigger value="atc" label="ATC lookup" icon-left="lucide-book-open" />
+				</TabList>
+			</Tabs>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 
 		<!-- GENERICS -->
 		<template v-if="tab === 'generics'">
-			<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Generic, ingredient or ATC code" aria-label="Find a generic" @input="later" />
-			</label>
-			<div v-if="o" class="mb-3 flex flex-wrap gap-1.5">
-				<button v-for="sh in SHOW" :key="sh.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === sh.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = sh.k; load()">
-					{{ sh.l }}<span class="tabular-nums opacity-70">{{ o.counts[sh.k || "all"] }}</span>
-				</button>
-			</div>
+			<StickyBar>
+				<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Generic, ingredient or ATC code" aria-label="Find a generic" @input="later" />
+				</label>
+				<div v-if="o" class="mb-3 flex flex-wrap gap-1.5">
+					<button v-for="sh in SHOW" :key="sh.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === sh.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = sh.k; load()">
+						{{ sh.l }}<span class="tabular-nums opacity-70">{{ o.counts[sh.k || "all"] }}</span>
+					</button>
+				</div>
+			</StickyBar>
 			<ListSkeleton v-if="!o && !error" class="mt-2" />
 			<template v-else-if="o">
 				<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt || show ? "No generic matches." : "No generics yet. A generic is an active ingredient and strength (e.g. Amlodipine 10mg); items with the same generic can replace each other." }}</div>
@@ -102,10 +106,12 @@
 
 		<!-- ATC LOOKUP -->
 		<template v-else-if="tab === 'atc'">
-			<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="atxt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Code or substance, e.g. N02BE01, paracetamol, aspirin" aria-label="Find an ATC code" @input="laterAtc" />
-			</label>
+			<StickyBar>
+				<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="atxt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Code or substance, e.g. N02BE01, paracetamol, aspirin" aria-label="Find an ATC code" @input="laterAtc" />
+				</label>
+			</StickyBar>
 			<div v-if="!atxt" class="mb-3 flex flex-wrap gap-1.5">
 				<button v-for="g in GROUPS" :key="g[0]" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="group[0] === g[0] ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" :title="g[1]" @click="browse(g[0])"><span class="font-mono">{{ g[0] }}</span> {{ g[1] }}</button>
 			</div>
@@ -160,6 +166,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, TabList, Tabs, TabTrigger, toast } from "frappe-ui";

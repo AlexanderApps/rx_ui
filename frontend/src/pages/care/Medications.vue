@@ -16,15 +16,17 @@
 			<LinkInput class="w-full" v-model="patient" :search="findPatient" label="Patient" placeholder="Find the patient by name or phone" @update:model-value="(p) => p && router.push({ path: '/medication/new', query: { patient: p } })" />
 		</section>
 
-		<div class="mb-3 flex flex-wrap items-center gap-2">
-			<label class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm" placeholder="Patient or medicine" aria-label="Find" @input="later" />
-			</label>
-			<div class="flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist" aria-label="Which">
-				<button v-for="t in ['Active', 'Paused', 'Stopped']" :key="t" role="tab" :aria-selected="status === t" class="rounded-3 px-2.5 py-1" :class="status === t ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="status = t; load()">{{ t }}</button>
+		<StickyBar>
+			<div class="mb-3 flex flex-wrap items-center gap-2">
+				<label class="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm" placeholder="Patient or medicine" aria-label="Find" @input="later" />
+				</label>
+				<div class="flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist" aria-label="Which">
+					<button v-for="t in ['Active', 'Paused', 'Stopped']" :key="t" role="tab" :aria-selected="status === t" class="rounded-3 px-2.5 py-1" :class="status === t ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="status = t; load()">{{ t }}</button>
+				</div>
 			</div>
-		</div>
+		</StickyBar>
 
 		<ErrorNote v-if="error" :text="error" />
 		<ListSkeleton v-else-if="!data" class="mt-2" end="none" />
@@ -56,6 +58,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button } from "frappe-ui";

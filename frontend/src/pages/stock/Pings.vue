@@ -12,18 +12,20 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<div class="mb-3 flex flex-wrap items-center gap-2">
-			<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Product" aria-label="Find a product" @input="later" />
-			</label>
-			<div v-if="o && o.branches.length > 1" class="w-44"><Choice v-model="branch" :options="[{ value: '', label: 'Every branch' }, ...o.branches]" label="Branch" @change="load()" /></div>
-		</div>
-		<div v-if="o" class="mb-3 flex flex-wrap gap-1.5">
-			<button v-for="s in STATUS" :key="s" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="status === s ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="status = s; load()">
-				{{ s }}<span class="tabular-nums opacity-70">{{ o.counts[s] }}</span>
-			</button>
-		</div>
+		<StickyBar>
+			<div class="mb-3 flex flex-wrap items-center gap-2">
+				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Product" aria-label="Find a product" @input="later" />
+				</label>
+				<div v-if="o && o.branches.length > 1" class="w-44"><Choice v-model="branch" :options="[{ value: '', label: 'Every branch' }, ...o.branches]" label="Branch" @change="load()" /></div>
+			</div>
+			<div v-if="o" class="mb-3 flex flex-wrap gap-1.5">
+				<button v-for="s in STATUS" :key="s" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="status === s ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="status = s; load()">
+					{{ s }}<span class="tabular-nums opacity-70">{{ o.counts[s] }}</span>
+				</button>
+			</div>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" />
 		<template v-else-if="o">
@@ -122,6 +124,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { defineAsyncComponent, reactive, ref } from "vue";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";

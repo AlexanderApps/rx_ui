@@ -17,16 +17,18 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" />
 		<template v-else-if="o">
-			<div class="mb-3 flex flex-wrap items-center gap-2">
-				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Name, email or mobile" aria-label="Find a staff member" @input="later" />
-				</label>
-				<div v-if="o.branches.length > 1" class="w-48"><Choice v-model="branch" :options="[{ value: '', label: 'Every branch' }, ...o.branches]" label="Branch" @change="load" /></div>
-			</div>
-			<div class="mb-3 flex flex-wrap gap-1.5">
-				<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
-			</div>
+			<StickyBar>
+				<div class="mb-3 flex flex-wrap items-center gap-2">
+					<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+						<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+						<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Name, email or mobile" aria-label="Find a staff member" @input="later" />
+					</label>
+					<div v-if="o.branches.length > 1" class="w-48"><Choice v-model="branch" :options="[{ value: '', label: 'Every branch' }, ...o.branches]" label="Branch" @change="load" /></div>
+				</div>
+				<div class="mb-3 flex flex-wrap gap-1.5">
+					<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
+				</div>
+			</StickyBar>
 			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt || branch || show ? "Nobody here." : "No staff you manage yet." }}</div>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
@@ -69,6 +71,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { ref } from "vue";
 import { Badge, Button, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";

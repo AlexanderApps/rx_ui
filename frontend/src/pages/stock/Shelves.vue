@@ -30,28 +30,32 @@
 					<div class="w-full sm:w-72"><Choice :model-value="o.warehouse" :options="o.warehouses" label="Warehouse" :searchable="true" @change="switchTo" /></div>
 					<span v-if="!o.enabled" class="text-xs text-ink-amber-7">Shelf locations are off at the POS (Settings → Shelf Locations).</span>
 				</div>
-				<Tabs :model-value="tab" class="mb-4" @update:model-value="go">
-					<TabList class="overflow-x-auto [scrollbar-width:none]">
-						<TabTrigger value="shelves" label="Shelves" icon-left="lucide-layout-grid">
-							<template #suffix><span class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.shelves }}</span></template>
-						</TabTrigger>
-						<TabTrigger value="unplaced" label="Not on a shelf" icon-left="lucide-package-search">
-							<template #suffix><span v-if="o.unplaced" class="ms-1 rounded-full bg-surface-amber-2 px-1.5 text-xs tabular-nums text-ink-amber-8">{{ o.unplaced }}</span></template>
-						</TabTrigger>
-						<TabTrigger value="areas" label="Areas" icon-left="lucide-warehouse" />
-					</TabList>
-				</Tabs>
+				<StickyBar class="mb-4">
+					<Tabs :model-value="tab" @update:model-value="go">
+						<TabList class="overflow-x-auto [scrollbar-width:none]">
+							<TabTrigger value="shelves" label="Shelves" icon-left="lucide-layout-grid">
+								<template #suffix><span class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.shelves }}</span></template>
+							</TabTrigger>
+							<TabTrigger value="unplaced" label="Not on a shelf" icon-left="lucide-package-search">
+								<template #suffix><span v-if="o.unplaced" class="ms-1 rounded-full bg-surface-amber-2 px-1.5 text-xs tabular-nums text-ink-amber-8">{{ o.unplaced }}</span></template>
+							</TabTrigger>
+							<TabTrigger value="areas" label="Areas" icon-left="lucide-warehouse" />
+						</TabList>
+					</Tabs>
+				</StickyBar>
 
 				<!-- SHELVES -->
 				<template v-if="tab === 'shelves'">
-					<div class="mb-3 flex flex-wrap items-center gap-2">
-						<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-							<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-							<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Code, zone or note" aria-label="Find a shelf" @input="later" />
-						</label>
-						<div v-if="o.zones.length" class="w-44"><Choice v-model="zone" :options="[{ value: '', label: 'Every zone' }, ...o.zones]" label="Zone" @change="loadLocs()" /></div>
-						<div v-if="o.areas.length" class="w-44"><Choice v-model="area" :options="[{ value: '', label: 'Every area' }, ...o.areas]" label="Area" @change="loadLocs()" /></div>
-					</div>
+					<StickyBar>
+						<div class="mb-3 flex flex-wrap items-center gap-2">
+							<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+								<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+								<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Code, zone or note" aria-label="Find a shelf" @input="later" />
+							</label>
+							<div v-if="o.zones.length" class="w-44"><Choice v-model="zone" :options="[{ value: '', label: 'Every zone' }, ...o.zones]" label="Zone" @change="loadLocs()" /></div>
+							<div v-if="o.areas.length" class="w-44"><Choice v-model="area" :options="[{ value: '', label: 'Every area' }, ...o.areas]" label="Area" @change="loadLocs()" /></div>
+						</div>
+					</StickyBar>
 					<ListSkeleton v-if="!locs" :rows="6" />
 					<div v-else-if="!locs.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 						<template v-if="txt || zone || area">No shelf matches.</template>
@@ -90,10 +94,12 @@
 
 				<!-- NOT ON A SHELF -->
 				<template v-else-if="tab === 'unplaced'">
-					<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-						<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-						<input v-model="utxt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="laterU" />
-					</label>
+					<StickyBar>
+						<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+							<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+							<input v-model="utxt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="laterU" />
+						</label>
+					</StickyBar>
 					<ListSkeleton v-if="!up" :rows="6" end="none" />
 					<div v-else-if="!up.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ utxt ? "No item matches." : "Every item in stock here has a shelf." }}</div>
 					<template v-else>
@@ -164,6 +170,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, TabList, Tabs, TabTrigger, toast } from "frappe-ui";

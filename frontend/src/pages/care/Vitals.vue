@@ -9,10 +9,12 @@
 
 		<!-- who: a patient search when none was given -->
 		<template v-if="!patient">
-			<label class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm" placeholder="Patient's name or phone number" aria-label="Find the patient" autocomplete="off" @input="later" />
-			</label>
+			<StickyBar>
+				<label class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm" placeholder="Patient's name or phone number" aria-label="Find the patient" autocomplete="off" @input="later" />
+				</label>
+			</StickyBar>
 			<ul v-if="found.length" class="mt-3 divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="c in found" :key="c.name">
 					<RouterLink :to="`/vitals/${encodeURIComponent(c.name)}`" class="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1">
@@ -137,6 +139,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import Choice from "@/components/Choice.vue";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute } from "vue-router";

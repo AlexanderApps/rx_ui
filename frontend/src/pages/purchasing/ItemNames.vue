@@ -12,23 +12,27 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :model-value="kind" class="mb-4" @update:model-value="go">
-			<TabList class="overflow-x-auto [scrollbar-width:none]">
-				<TabTrigger value="supplier" label="Suppliers" icon-left="lucide-truck">
-					<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.supplier }}</span></template>
-				</TabTrigger>
-				<TabTrigger value="customer" label="Customers" icon-left="lucide-file-text">
-					<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.customer }}</span></template>
-				</TabTrigger>
-			</TabList>
-		</Tabs>
-		<div class="mb-3 flex flex-wrap items-center gap-2">
-			<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Their words or our item code" aria-label="Find a name" @input="later" />
-			</label>
-			<div v-if="o?.parties.length" class="w-56"><Choice v-model="party" :options="[{ value: '', label: kind === 'supplier' ? 'Every supplier' : 'Every customer' }, ...o.parties]" :label="kind === 'supplier' ? 'Supplier' : 'Customer'" :searchable="true" @change="load()" /></div>
-		</div>
+		<StickyBar class="mb-4">
+			<Tabs :model-value="kind" @update:model-value="go">
+				<TabList class="overflow-x-auto [scrollbar-width:none]">
+					<TabTrigger value="supplier" label="Suppliers" icon-left="lucide-truck">
+						<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.supplier }}</span></template>
+					</TabTrigger>
+					<TabTrigger value="customer" label="Customers" icon-left="lucide-file-text">
+						<template #suffix><span v-if="o" class="ms-1 text-xs tabular-nums text-ink-gray-5">{{ o.counts.customer }}</span></template>
+					</TabTrigger>
+				</TabList>
+			</Tabs>
+		</StickyBar>
+		<StickyBar>
+			<div class="mb-3 flex flex-wrap items-center gap-2">
+				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Their words or our item code" aria-label="Find a name" @input="later" />
+				</label>
+				<div v-if="o?.parties.length" class="w-56"><Choice v-model="party" :options="[{ value: '', label: kind === 'supplier' ? 'Every supplier' : 'Every customer' }, ...o.parties]" :label="kind === 'supplier' ? 'Supplier' : 'Customer'" :searchable="true" @change="load()" /></div>
+			</div>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" end="none" />
 		<template v-else-if="o">
@@ -82,6 +86,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, Dialog, TabList, Tabs, TabTrigger, toast } from "frappe-ui";

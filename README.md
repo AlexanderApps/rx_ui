@@ -216,6 +216,13 @@ change. `rx_ui.api.nav`.
 type to find any action, rx_ui's screens and the rest of Rx Home's tiles (those open in
 the desk, `rx_ui.api.nav.rx_home`). Arrow keys move, Enter opens.
 
+## Tabs and filters stay in view
+
+A page's tabs, search box and filters stay pinned under the header while its list scrolls
+(`components/StickyBar.vue`; `PageTabs` pins itself), on a computer and a phone, and inside a
+list pane beside a document. When a tab has its own search, the search pins under the tabs. A
+hairline appears under them once rows pass beneath.
+
 ## Phones
 
 Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action

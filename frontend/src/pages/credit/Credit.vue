@@ -15,25 +15,29 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :key="tabs.map((t) => t.k).join()" :model-value="tab" class="mb-4" @update:model-value="go">
-			<TabList class="overflow-x-auto [scrollbar-width:none]">
-				<TabTrigger v-for="t in tabs" :key="t.k" :value="t.k" :label="t.l" :icon-left="t.icon" />
-			</TabList>
-		</Tabs>
+		<StickyBar class="mb-4">
+			<Tabs :key="tabs.map((t) => t.k).join()" :model-value="tab" @update:model-value="go">
+				<TabList class="overflow-x-auto [scrollbar-width:none]">
+					<TabTrigger v-for="t in tabs" :key="t.k" :value="t.k" :label="t.l" :icon-left="t.icon" />
+				</TabList>
+			</Tabs>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" end="amount" />
 
 		<!-- CUSTOMERS -->
 		<template v-else-if="o && tab === 'customers'">
-			<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Name or TIN" aria-label="Find a credit customer" @input="later" />
-			</label>
-			<div class="mb-3 flex flex-wrap gap-1.5">
-				<button v-for="s in SHOW" :key="s.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">
-					{{ s.l }}<span v-if="s.k" class="tabular-nums opacity-70">{{ o.counts[s.k] || 0 }}</span>
-				</button>
-			</div>
+			<StickyBar>
+				<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Name or TIN" aria-label="Find a credit customer" @input="later" />
+				</label>
+				<div class="mb-3 flex flex-wrap gap-1.5">
+					<button v-for="s in SHOW" :key="s.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">
+						{{ s.l }}<span v-if="s.k" class="tabular-nums opacity-70">{{ o.counts[s.k] || 0 }}</span>
+					</button>
+				</div>
+			</StickyBar>
 			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt || show ? "Nobody here." : "No credit customers yet. Add the organizations and people who buy on account." }}</div>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
@@ -103,6 +107,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, TabList, Tabs, TabTrigger, toast } from "frappe-ui";

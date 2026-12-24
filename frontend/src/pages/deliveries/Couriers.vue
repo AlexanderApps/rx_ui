@@ -15,13 +15,15 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<Tabs :model-value="tab" class="mb-4" @update:model-value="go">
-			<TabList class="overflow-x-auto [scrollbar-width:none]">
-				<TabTrigger value="couriers" label="Couriers" icon-left="lucide-bike" />
-				<TabTrigger value="zones" label="Zones" icon-left="lucide-map-pin" />
-				<TabTrigger value="setup" label="Setup" icon-left="lucide-settings" />
-			</TabList>
-		</Tabs>
+		<StickyBar class="mb-4">
+			<Tabs :model-value="tab" @update:model-value="go">
+				<TabList class="overflow-x-auto [scrollbar-width:none]">
+					<TabTrigger value="couriers" label="Couriers" icon-left="lucide-bike" />
+					<TabTrigger value="zones" label="Zones" icon-left="lucide-map-pin" />
+					<TabTrigger value="setup" label="Setup" icon-left="lucide-settings" />
+				</TabList>
+			</Tabs>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" />
 
@@ -151,6 +153,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox, Dialog, TabList, Tabs, TabTrigger, toast } from "frappe-ui";

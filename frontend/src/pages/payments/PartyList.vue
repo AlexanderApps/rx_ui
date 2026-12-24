@@ -1,18 +1,20 @@
 <!-- Customers who owe / suppliers who are owed, most first; search by name. -->
 <template>
 	<div :class="compact ? 'p-3' : 'mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5'">
-		<label class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
-			<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-			<input
-				v-model="txt"
-				type="search"
-				class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm"
-				:placeholder="kind === 'in' ? 'Customer name' : 'Supplier name'"
-				:aria-label="kind === 'in' ? 'Find a customer' : 'Find a supplier'"
-				autocomplete="off"
-				@input="later"
-			/>
-		</label>
+		<StickyBar>
+			<label class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
+				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+				<input
+					v-model="txt"
+					type="search"
+					class="min-w-0 flex-1 border-0 bg-transparent p-0 text-base shadow-none focus:ring-0 sm:text-sm"
+					:placeholder="kind === 'in' ? 'Customer name' : 'Supplier name'"
+					:aria-label="kind === 'in' ? 'Find a customer' : 'Find a supplier'"
+					autocomplete="off"
+					@input="later"
+				/>
+			</label>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
 		<ListSkeleton v-if="loading && !rows.length" class="mt-2" end="amount" />
 		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
@@ -45,6 +47,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, onMounted, ref, watch } from "vue";

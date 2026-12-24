@@ -12,10 +12,12 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<PageTabs v-model="state" :tabs="tabs" label="Pick lists" />
-		<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-			<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-			<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Pick list, customer, order or item" aria-label="Find a pick list" @input="later" />
-		</label>
+		<StickyBar>
+			<label class="mb-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Pick list, customer, order or item" aria-label="Find a pick list" @input="later" />
+			</label>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!d && !error" class="mt-2" />
 		<template v-else-if="d">
@@ -39,6 +41,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

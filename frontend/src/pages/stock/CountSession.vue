@@ -91,17 +91,19 @@
 
 				<PageTabs v-model="tab" :tabs="tabs" label="Count" />
 				<template v-if="tab === 'lines'">
-					<div class="mb-3 flex flex-wrap items-center gap-2">
-						<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-							<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-							<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item, batch or shelf" aria-label="Find a line" />
-						</label>
-						<div class="flex flex-wrap gap-1.5">
-							<button v-for="f in filters" :key="f.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === f.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = f.k">
-								{{ f.l }}<span class="tabular-nums opacity-70">{{ f.n }}</span>
-							</button>
+					<StickyBar>
+						<div class="mb-3 flex flex-wrap items-center gap-2">
+							<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+								<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+								<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item, batch or shelf" aria-label="Find a line" />
+							</label>
+							<div class="flex flex-wrap gap-1.5">
+								<button v-for="f in filters" :key="f.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === f.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = f.k">
+									{{ f.l }}<span class="tabular-nums opacity-70">{{ f.n }}</span>
+								</button>
+							</div>
 						</div>
-					</div>
+					</StickyBar>
 					<div v-if="!shown.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing here.</div>
 					<div v-else class="overflow-x-auto rounded-6 border border-outline-gray-1 bg-surface-base">
 						<table class="w-full text-sm">
@@ -197,6 +199,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";

@@ -15,16 +15,18 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScreenLinks :keys="['generics', 'bundles', 'item-names', 'shelves']" class="mb-3" />
-		<div class="mb-3 flex flex-wrap items-center gap-2">
-			<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
-				<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
-				<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Name, code or generic" aria-label="Find an item" @input="later" />
-			</label>
-			<div class="w-52"><Choice v-model="group" :options="[{ value: '', label: 'Every group' }, ...groups]" label="Group" :searchable="true" @change="load()" /></div>
-		</div>
-		<div class="mb-3 flex flex-wrap gap-1.5">
-			<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
-		</div>
+		<StickyBar>
+			<div class="mb-3 flex flex-wrap items-center gap-2">
+				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
+					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
+					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Name, code or generic" aria-label="Find an item" @input="later" />
+				</label>
+				<div class="w-52"><Choice v-model="group" :options="[{ value: '', label: 'Every group' }, ...groups]" label="Group" :searchable="true" @change="load()" /></div>
+			</div>
+			<div class="mb-3 flex flex-wrap gap-1.5">
+				<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
+			</div>
+		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" end="amount" />
 		<template v-else-if="o">
@@ -54,6 +56,7 @@
 </template>
 
 <script setup>
+import StickyBar from "@/components/StickyBar.vue";
 import ScreenLinks from "@/components/ScreenLinks.vue";
 import { ref } from "vue";
 import { Button } from "frappe-ui";
