@@ -1,5 +1,5 @@
 <!-- One Rx Setup option, drawn by its type: a switch-like checkbox, a choice, a number, text,
-     a link (search), several links (chips) or an image (uploaded as a public file, e.g. the
+     a link (search), several links (chips), a table (SettingTable) or an image (uploaded as a public file, e.g. the
      company logo). Its label and help are Rx Setup's; a search match is highlighted. -->
 <template>
 	<div :class="field.type === 'check' ? 'flex items-start gap-3' : ''">
@@ -37,6 +37,7 @@
 					<span v-if="uploadError" class="text-xs text-ink-red-7">{{ uploadError }}</span>
 				</div>
 			</div>
+			<SettingTable v-else-if="field.type === 'table'" :field="field" :model-value="modelValue || []" :section="section" :disabled="disabled" @update:model-value="(v) => emit('update:modelValue', v)" />
 			<textarea v-else-if="field.type === 'text'" :value="modelValue || ''" rows="3" :disabled="disabled" class="w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 py-2 text-sm disabled:opacity-60" @input="emit('update:modelValue', $event.target.value)" />
 			<input
 				v-else
@@ -58,6 +59,7 @@
 import { ref } from "vue";
 import { Checkbox } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
+import SettingTable from "@/components/settings/SettingTable.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import { api } from "@/api";
 import { uploadFile } from "@/upload";

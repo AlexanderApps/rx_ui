@@ -24,15 +24,17 @@
 			<ErrorNote v-if="error" :text="error" class="mb-2" />
 			<template v-if="data">
 				<div class="space-y-3">
-					<SettingField
-						v-for="f in visible"
-						:key="f.fieldname"
-						v-model="values[f.fieldname]"
-						:field="f"
-						:section="meta.key"
-						:disabled="!data.editable || busy"
-						:query="query"
-					/>
+					<div v-for="f in visible" :key="f.fieldname">
+						<SettingField
+							:model-value="values[f.fieldname]"
+							:field="f"
+							:section="meta.key"
+							:disabled="!data.editable || busy"
+							:query="query"
+							@update:model-value="(v) => change(f, v)"
+						/>
+						<p v-if="custom(f)" class="mt-1 text-xs text-ink-gray-5"><Badge theme="amber" label="Custom" /> {{ custom(f) }} {{ custom(f) === 1 ? "tick differs" : "ticks differ" }} from the flow.</p>
+					</div>
 				</div>
 				<button v-if="query && hidden" type="button" class="mt-2 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="showAll = true">Show the other {{ hidden }} {{ hidden === 1 ? "option" : "options" }}</button>
 				<div v-if="data.editable" class="mt-4 flex items-center justify-end gap-2 border-t border-outline-gray-1 pt-3">
@@ -88,6 +90,18 @@ function mark(text) {
 	if (!q.value) return t;
 	const i = t.toLowerCase().indexOf(q.value);
 	return i < 0 ? t : `${t.slice(0, i)}<mark class="rounded-sm bg-surface-amber-2 text-ink-gray-9">${t.slice(i, i + q.value.length)}</mark>${t.slice(i + q.value.length)}`;
+}
+
+// a choice that ticks other options (a purchase or selling flow): picking it fills them in;
+// ticks changed afterwards make it "Custom" (shown, as the desk form does)
+// (ticks in another section, e.g. Approve Purchase Orders, are set by the server on save)
+function change(f, v) {
+	values[f.fieldname] = v;
+	for (const [k, t] of Object.entries(f.fills?.[v] || {})) if (k in values) values[k] = t;
+}
+function custom(f) {
+	const ticks = f.fills?.[values[f.fieldname]];
+	return ticks ? Object.entries(ticks).filter(([k, t]) => k in values && Number(values[k] || 0) !== t).length : 0;
 }
 
 function show(d) {

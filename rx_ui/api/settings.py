@@ -1,5 +1,9 @@
-"""Settings (/rx/settings): the parts of Rx Setup Settings a pharmacy changes for itself (its
-"business" sections, and taxes for accounts staff), in groups of collapsible sections.
+"""Settings (the settings dialog): every part of Rx Setup Settings a pharmacy changes for itself
+(its "business" sections, and the accounts ones for accounts staff), in groups of collapsible
+sections. Only the platform sections (rx_setup.levels: company, modules, features, email,
+backups…) stay in the desk. Price rules, markups by item group and credit customer groups are
+on their own screens (Pricing, Credit). Tables (item groups, units, print documents) are edited
+row by row here too.
 
 index    every section's title, description and its options' labels (no values): enough to
          draw the closed sections and search every option, quick to load
@@ -23,18 +27,33 @@ from frappe.utils import cint, flt
 SETTINGS = "Rx Setup Settings"
 GROUPS = [
 	("Business", ["sb_company_details"]),
-	("Till", ["sb_pos_screen", "sb_pos_search", "sb_cart_preview", "sb_printing_receipts"]),
+	("Till", ["sb_pos", "sb_pos_credit", "sb_pos_screen", "sb_pos_search", "sb_cart_preview", "sb_printing_receipts"]),
 	("Pricing", ["sb_pricing", "sb_pricing_defaults"]),
-	("Stock and items", ["sb_item_codes", "sb_item_defaults", "sb_shelf", "sb_alternatives", "sb_transfers", "sb_pings"]),
-	("Selling", ["sb_credit_customers", "sb_controlled"]),
-	("Taxes", ["sb_taxes"]),
+	("Buying", ["sb_purchasing", "sb_po_approval"]),
+	("Selling", ["sb_selling", "sb_credit_customers", "sb_controlled"]),
+	(
+		"Stock and items",
+		["sb_stock_tables", "sb_item_codes", "sb_item_defaults", "sb_uoms", "sb_uom_units", "sb_counts", "sb_shelf", "sb_alternatives", "sb_transfers", "sb_pings"],
+	),
+	("Printing", ["sb_printing"]),
+	("Chat", ["sb_chat"]),
+	("Accounts", ["sb_taxes", "sb_withholding", "sb_write_offs", "sb_cheques"]),
 ]
-AFTER_APPLY = {"sb_item_defaults", "sb_taxes", "sb_company_details"}
+# a section with no fields of its own above its table: drawn as one card with the one before it
+CONTINUES = {"sb_printing_tables": "sb_printing"}
+# a section break with no label of its own
+LABELS = {"sb_stock_tables": "Item Groups"}
+AFTER_APPLY = {
+	"sb_item_defaults", "sb_taxes", "sb_company_details", "sb_pos", "sb_pos_credit", "sb_purchasing", "sb_po_approval",
+	"sb_stock_tables", "sb_uoms", "sb_uom_units", "sb_printing", "sb_chat", "sb_withholding", "sb_write_offs", "sb_cheques",
+}
 TYPES = {
 	"Check": "check", "Select": "select", "Data": "data", "Small Text": "text", "Text": "text", "Int": "int",
 	"Float": "float", "Currency": "currency", "Percent": "percent", "Link": "link", "Autocomplete": "link",
-	"Table MultiSelect": "multi", "Attach Image": "image",
+	"Table MultiSelect": "multi", "Attach Image": "image", "Table": "table",
 }
+# a table's columns: these types only (others stay in the desk)
+COLUMN_TYPES = {k: v for k, v in TYPES.items() if v in ("check", "select", "data", "int", "float", "currency", "percent", "link")}
 # Autocomplete fields with no options of their own: what they pick from
 AUTOCOMPLETE = {"credit_default_group": "Customer Group"}
 
@@ -68,9 +87,9 @@ def _sections() -> dict[str, dict]:
 	out, cur = {}, None
 	for df in frappe.get_meta(SETTINGS).fields:
 		if df.fieldtype == "Section Break":
-			cur = df.fieldname if df.fieldname in wanted else None
-			if cur:
-				out[cur] = {"label": _(df.label or ""), "description": _(df.description or ""), "fields": []}
+			cur = df.fieldname if df.fieldname in wanted else CONTINUES.get(df.fieldname) if CONTINUES.get(df.fieldname) in out else None
+			if cur and cur not in out:
+				out[cur] = {"label": _(df.label or LABELS.get(cur, "")), "description": _(df.description or ""), "fields": []}
 			continue
 		if cur and df.fieldtype in TYPES and not df.hidden:
 			out[cur]["fields"].append(df)
@@ -135,7 +154,65 @@ def _field(df) -> dict:
 		out["doctype"] = df.options if df.fieldtype == "Link" else AUTOCOMPLETE.get(df.fieldname)
 	elif t == "multi":
 		out["doctype"] = _multi_link(df)[1]
+	elif t == "table":
+		cols = _columns(df)
+		out["columns"] = [_column(c) for c in cols]
+		# rows can be added and taken out unless the table is a fixed list (only ticks change)
+		out["can_add"] = any(not c.read_only for c in cols if COLUMN_TYPES[c.fieldtype] != "check")
 	return out
+
+
+def _columns(df) -> list:
+	return [c for c in frappe.get_meta(df.options).fields if c.fieldtype in COLUMN_TYPES and not c.hidden]
+
+
+def _column(c) -> dict:
+	t = COLUMN_TYPES[c.fieldtype]
+	out = {"fieldname": c.fieldname, "label": _(c.label or ""), "type": t, "read_only": cint(c.read_only), "reqd": cint(c.reqd)}
+	if t == "select":
+		out["options"] = (c.options or "").split("\n")
+	elif t == "link":
+		out["doctype"] = c.options
+	return out
+
+
+def _coerce(t: str, v):
+	if t == "check":
+		return cint(v)
+	if t == "int":
+		return cint(v) if v not in (None, "") else None
+	if t in ("float", "currency", "percent"):
+		return flt(v) if v not in (None, "") else None
+	return v if v not in ("",) else None
+
+
+def _set_table(doc, df, rows) -> None:
+	"""A table's rows as edited: existing rows (by name) keep what can't be edited; new rows and
+	taking rows out only where the table allows it."""
+	cols = _columns(df)
+	editable = [c for c in cols if not c.read_only]
+	can_add = any(not c.read_only for c in cols if COLUMN_TYPES[c.fieldtype] != "check")
+	existing = {r.name: r for r in doc.get(df.fieldname) or []}
+	out, seen = [], set()
+	for i, row in enumerate(rows or [], start=1):
+		r = existing.get(row.get("name"))
+		if r is None and not can_add:
+			continue
+		values = {c.fieldname: _coerce(COLUMN_TYPES[c.fieldtype], row.get(c.fieldname)) for c in editable}
+		if not any(v not in (None, 0) for v in values.values()) and r is None:
+			continue  # an empty new row
+		for c in editable:
+			if c.reqd and values[c.fieldname] in (None, ""):
+				frappe.throw(_("{0}, row {1}: {2} is needed.").format(_(df.label), i, _(c.label)))
+		if r is None:
+			out.append(values)
+		else:
+			r.update(values)
+			out.append(r)
+			seen.add(r.name)
+	if not can_add:  # a fixed list: rows not sent stay as they are
+		out += [r for n, r in existing.items() if n not in seen]
+	doc.set(df.fieldname, out)
 
 
 def _value(doc, df):
@@ -144,6 +221,9 @@ def _value(doc, df):
 	if t == "multi":
 		field, _dt = _multi_link(df)
 		return [r.get(field) for r in v or [] if r.get(field)]
+	if t == "table":
+		cols = _columns(df)
+		return [{"name": r.name, **{c.fieldname: r.get(c.fieldname) for c in cols}} for r in v or []]
 	if t == "check":
 		return cint(v)
 	return v
@@ -156,12 +236,23 @@ def section(key: str) -> dict:
 	if not s:
 		frappe.throw(_("No section {0}").format(key))
 	doc = frappe.get_cached_doc(SETTINGS)
+	fields = [_field(df) for df in s["fields"]]
+	fills = _presets()
+	for f in fields:  # a choice that ticks other options (a purchase or selling flow)
+		if f["fieldname"] in fills:
+			f["fills"] = fills[f["fieldname"]]
 	return {
 		"key": key,
 		"editable": _level_of(key) in _levels(),
-		"fields": [_field(df) for df in s["fields"]],
+		"fields": fields,
 		"values": {df.fieldname: _value(doc, df) for df in s["fields"]},
 	}
+
+
+def _presets() -> dict:
+	from rx_setup.ui_api.settings_form import presets
+
+	return presets()
 
 
 @frappe.whitelist(methods=["POST"])
@@ -175,6 +266,14 @@ def save(key: str, values) -> dict:
 		frappe.throw(_("You can't change {0}.").format(s["label"]), frappe.PermissionError)
 	values = json.loads(values) if isinstance(values, str) else (values or {})
 	doc = frappe.get_single(SETTINGS)
+	# a flow picked anew also sets its ticks kept in another section (Approve Purchase Orders), as
+	# the desk form does
+	mine = {df.fieldname for df in s["fields"]}
+	for select, choices in _presets().items():
+		if select in mine and values.get(select) and values[select] != doc.get(select):
+			for f, tick in (choices.get(values[select]) or {}).items():
+				if f not in mine:
+					doc.set(f, tick)
 	for df in s["fields"]:
 		if df.fieldname not in values:
 			continue
@@ -183,6 +282,8 @@ def save(key: str, values) -> dict:
 		if t == "multi":
 			field, _dt = _multi_link(df)
 			doc.set(df.fieldname, [{field: x} for x in dict.fromkeys(v or []) if x])
+		elif t == "table":
+			_set_table(doc, df, v)
 		elif t == "check":
 			doc.set(df.fieldname, cint(v))
 		elif t in ("int",):
@@ -198,15 +299,20 @@ def save(key: str, values) -> dict:
 
 
 @frappe.whitelist()
-def search_link(key: str, fieldname: str, txt: str = "") -> list[dict]:
-	"""Choices for a link or multi-select option of a section."""
+def search_link(key: str, fieldname: str, txt: str = "", column: str | None = None) -> list[dict]:
+	"""Choices for a link or multi-select option of a section, or a table's link column."""
 	_need()
 	s = _sections().get(key)
 	df = next((f for f in (s or {}).get("fields", []) if f.fieldname == fieldname), None)
 	if not df:
 		frappe.throw(_("No option {0}").format(fieldname))
-	f = _field(df)
-	dt = f.get("doctype")
+	if column:
+		c = next((c for c in _columns(df) if c.fieldname == column and COLUMN_TYPES[c.fieldtype] == "link"), None)
+		if not c:
+			frappe.throw(_("No column {0}").format(column))
+		dt = c.options
+	else:
+		dt = _field(df).get("doctype")
 	if not dt:
 		return []
 	meta = frappe.get_meta(dt)
@@ -215,6 +321,8 @@ def search_link(key: str, fieldname: str, txt: str = "") -> list[dict]:
 		filters["disabled"] = 0
 	if meta.has_field("enabled"):
 		filters["enabled"] = 1
+	if dt == "DocType":
+		filters.update({"istable": 0, "issingle": 0})  # documents only
 	if meta.has_field("is_group") and dt in ("Item Group", "Customer Group", "Supplier Group"):
 		pass  # groups of groups can be chosen too
 	rows = frappe.get_list(dt, filters=filters, or_filters=[["name", "like", f"%{txt}%"]] if txt else None, pluck="name", order_by="name", limit_page_length=30)

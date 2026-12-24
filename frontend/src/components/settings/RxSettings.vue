@@ -80,7 +80,18 @@ const YOU = [
 	{ value: "pinned", label: "Pinned", icon: "lucide-pin" },
 ];
 const SET_UP = ["branches", "payment-methods", "insurers", "generics", "shelves", "item-names", "bundles"];
-const GROUP_ICONS = { till: "lucide-monitor", pricing: "lucide-tag", stock: "lucide-package", selling: "lucide-shopping-cart", taxes: "lucide-percent" };
+const GROUP_ICONS = {
+	business: "lucide-building-2",
+	till: "lucide-monitor",
+	pricing: "lucide-tag",
+	buying: "lucide-truck",
+	selling: "lucide-shopping-cart",
+	stock: "lucide-package",
+	printing: "lucide-printer",
+	chat: "lucide-message-circle",
+	accounts: "lucide-landmark",
+	taxes: "lucide-percent",
+};
 const groupIcon = (label) => GROUP_ICONS[Object.keys(GROUP_ICONS).find((k) => label.toLowerCase().startsWith(k))] || "lucide-settings-2";
 
 const router = useRouter();
