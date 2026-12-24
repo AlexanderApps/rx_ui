@@ -25,9 +25,10 @@
 			<!-- approved: the quotation -->
 			<section v-if="d.status === 'Approved'" class="mb-4 flex flex-wrap items-center gap-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3">
 				<span class="lucide-circle-check size-5 text-ink-green-7" />
-				<div class="min-w-0 flex-1 text-sm text-ink-gray-8">Draft quotation <span class="font-medium">{{ d.quotation }}</span>: check it and send it from the desk.</div>
+				<div class="min-w-0 flex-1 text-sm text-ink-gray-8">Draft quotation <span class="font-medium">{{ d.quotation }}</span>: check it and confirm it{{ canQuote ? "" : " in the desk" }}.</div>
 				<a :href="d.quotation_pdf"><Button variant="subtle" size="sm" icon-left="lucide-file-down">PDF</Button></a>
-				<a :href="d.quotation_url"><Button variant="solid" size="sm" icon-left="lucide-external-link">Open the quotation</Button></a>
+				<RouterLink v-if="canQuote" :to="`/f/quotation/${encodeURIComponent(d.quotation)}`"><Button variant="solid" size="sm" icon-left="lucide-file-text">Open the quotation</Button></RouterLink>
+				<a v-else :href="d.quotation_url"><Button variant="solid" size="sm" icon-left="lucide-external-link">Open the quotation</Button></a>
 			</section>
 			<section v-else-if="d.status === 'Rejected'" class="mb-4 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm text-ink-gray-6">Rejected: not quoted.</section>
 
@@ -102,7 +103,10 @@ import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
+import { bootNow } from "@/boot";
 import { date, money, qty } from "@/format";
+// the quotation opens in its own form (rx_ui.forms.quotation) for those who have it
+const canQuote = (bootNow()?.actions || []).some((a) => a.key === "f/quotation");
 import { confirmAction, useLeaveGuard } from "@/leave";
 
 const props = defineProps({ name: String });

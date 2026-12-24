@@ -1,6 +1,7 @@
 <!-- A placed order's Next step. A purchase order's steps (rx_ui.forms.purchase_order.steps)
      each open their own screen (action.to: Receive goods, Record supplier invoice, Pay
-     supplier). A confirmed Sales Order's (rx_setup.sell_steps, by the selling flow): how far
+     supplier). A quotation's (rx_ui.forms.quotation.steps): Make sales order (action.run:
+     its own call, then the screen of what it made). A confirmed Sales Order's (rx_setup.sell_steps, by the selling flow): how far
      it is (ordered, picked, delivered, invoiced), what's still missing for the stock and the
      accounts, the step to do (and the others), and what was made from it. A step that moves
      stock or bills is confirmed first, with its lines and total, then made and submitted.
@@ -133,6 +134,7 @@ const ICONS = {
 	"file-text": "lucide-file-text",
 	banknote: "lucide-banknote",
 	"hand-coins": "lucide-hand-coins",
+	"clipboard-list": "lucide-clipboard-list",
 };
 // waiting on money or billing: amber; overdue: red; done: green
 const tone = (d) => (d.docstatus === 0 || d.status === "Closed" ? "gray" : /overdue/i.test(d.status) ? "red" : /unpaid|partly|to bill|return/i.test(d.status) ? "amber" : "green");
@@ -141,6 +143,7 @@ const confirmLabel = computed(() => ({ invoice: "Invoice and issue", deliver: "I
 
 async function start(a) {
 	if (a.to) return router.push(a.to); // a step done on its own screen (a purchase order's Receive, Pay…)
+	if (a.run) return runOwn(a); // a step with its own call that opens what it made (a quotation's Make sales order)
 	if (a.key === "rider" || (a.key === "pick" && a.label.startsWith("Print"))) return go(a); // nothing to check first
 	act.value = a;
 	pv.value = null;
@@ -151,6 +154,19 @@ async function start(a) {
 		pv.value = await api("rx_ui.api.sell_steps.preview", { order: props.order, step: a.key });
 	} catch (e) {
 		error.value = errorText(e);
+	}
+}
+
+async function runOwn(a) {
+	busy.value = a.key;
+	try {
+		const r = await api(a.run, a.args || {});
+		toast.success(`${r.name} made: check it, then confirm`);
+		router.push(r.to);
+	} catch (e) {
+		toast.error(errorText(e));
+	} finally {
+		busy.value = "";
 	}
 }
 

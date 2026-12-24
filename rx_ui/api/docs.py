@@ -33,7 +33,7 @@ def link(doctype: str, name: str | None) -> dict | None:
 		return {"label": name, "doctype": doctype, "to": f"/doc/{slug}/{frappe.utils.quote(name)}"}
 	if doctype == "Pick List":
 		return {"label": name, "doctype": doctype, "to": f"/pick-lists/{frappe.utils.quote(name)}"}
-	form = {"Sales Order": "sales_order", "Purchase Order": "purchase_order", "Material Request": "material_request"}.get(doctype)
+	form = {"Quotation": "quotation", "Sales Order": "sales_order", "Purchase Order": "purchase_order", "Material Request": "material_request"}.get(doctype)
 	if form:
 		return {"label": name, "doctype": doctype, "to": f"/f/{form}/{frappe.utils.quote(name)}"}
 	return {"label": name, "doctype": doctype, "href": f"/app/{frappe.scrub(doctype).replace('_', '-')}/{frappe.utils.quote(name)}"}

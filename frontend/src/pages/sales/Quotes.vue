@@ -3,7 +3,11 @@
      matched to items, then reviewed on /quotes/<name>. Requests waiting first, then the
      latest approved or rejected. -->
 <template>
-	<PageTop title="Quote from a request" subtitle="A customer's LPO, tender or list, into a quotation" back="/" />
+	<PageTop title="Quote from a request" subtitle="A customer's LPO, tender or list, into a quotation" back="/">
+		<template v-if="canQuote" #actions>
+			<RouterLink to="/f/quotation"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Quotations</Button></RouterLink>
+		</template>
+	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 
@@ -55,6 +59,10 @@ import PageTop from "@/components/PageTop.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";
+import { bootNow } from "@/boot";
+
+// the quotations themselves (rx_ui.forms.quotation), typed in or made here
+const canQuote = (bootNow()?.actions || []).some((a) => a.key === "f/quotation");
 import { uploadFile } from "@/upload";
 
 const router = useRouter();
