@@ -63,6 +63,13 @@ const PERIODS = [
 	{ k: "custom", l: "Dates" },
 ];
 const v = reactive({ ...Object.fromEntries(props.def.filters.map((f) => [f.fieldname, f.default])), ...props.start });
+// values from a link (?only_compared=0) come as text: a tick is 1 or 0, a number a number
+for (const f of props.def.filters) {
+	if (typeof v[f.fieldname] !== "string") continue;
+	if (f.type === "check") v[f.fieldname] = Number(v[f.fieldname]) ? 1 : 0;
+	if (f.type === "int") v[f.fieldname] = parseInt(v[f.fieldname], 10) || 0;
+	if (f.multi) v[f.fieldname] = [v[f.fieldname]];
+}
 const preset = ref(props.start._period || props.def.period?.default || "this_month");
 const labels = reactive({});
 // a select's choices: [value] or [{value, label}]; "" is "All"

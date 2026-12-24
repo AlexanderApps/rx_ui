@@ -103,6 +103,21 @@ class TestReports(unittest.TestCase):
 		for k in ("expired-and-damaged", "demand-forecast", "stock-usage", "count-variance"):
 			self.assertIn("rows", R.run(k, "{}", fresh=1), k)
 
+	def test_phase_three(self):
+		reg = R.registry()
+		for k in ("purchase-analytics", "purchase-register", "creditors", "supplier-price-comparison", "supplier-invoice-imports"):
+			self.assertIn(k, reg)
+			self.assertIn("rows", R.run(k, "{}", fresh=1), k)
+		pr = R.run("purchase-register", "{}", fresh=1)
+		names = [c["fieldname"] for c in pr["columns"]]
+		self.assertNotIn("payable_account", names)
+		self.assertFalse(any(str(r.get("voucher_type")) == "Total" or r.get("voucher_no") in (None, "") for r in pr["rows"]))  # its Total row is the screen's
+		total = next(c for c in pr["cards"] if c["label"] == "Total")
+		self.assertAlmostEqual(total["value"], sum(r.get("grand_total") or 0 for r in pr["rows"]), places=2)
+		cr = R.run("creditors", "{}", fresh=1)
+		self.assertEqual(len(cr["chart"]["rows"]), 5)
+		self.assertTrue(cr["rows"][0]["_links"]["party"]["to"].startswith("/suppliers/") if cr["rows"] else True)
+
 	def test_tree_totals_count_the_top(self):
 		rows = [{"indent": 0, "v": 10}, {"indent": 1, "v": 4}, {"indent": 1, "v": 6}]
 		self.assertEqual(R.leaves(rows), [rows[0]])
