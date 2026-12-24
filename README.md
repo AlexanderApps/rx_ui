@@ -106,7 +106,7 @@ Add one: a module in `rx_ui/forms/` with a `Definition` subclass as `DEF`, liste
 | Stock advice (rx_stock): transfers between branches and batches at risk of expiry for the person's branches, by priority with the reason; tick, change quantities, Move (draft transfer requests in the simple form) or Take on; Dismiss with Rx Stock's reasons for 7–90 days (also on Purchase orders' suggestions) | `/rx/advice` | `rx_ui.api.advice` (on `rx_stock.demand.advice`) |
 | Stock health: a branch's running low (with open stock advice), expiring / expired batches and stock not sold for 90 days; each item opens its card | `/rx/stock-health` | `rx_ui.api.health` |
 | Stock count (the counter's sheet of an open count) | `/rx/count` | `rx_stock.api` |
-| Write off expired / damaged stock | `/rx/write-off` | `rx_ui.api.stock` (rx_stock's Expired / Damaged entries) |
+| Write off expired / damaged stock: Write off — expired batches (ticked) or damaged stock (scanned) out of a shelf warehouse into the branch's Expired-Damaged (a transfer with its reason); To destroy — what waits there, recorded as destroyed with the date, authority (FDA, EPA, Other), its reference / certificate no., witnesses and the certificate (rx_stock's Destroyed entry: the value leaves the books here, against the branch's cost center) | `/rx/write-off`, `?tab=destroy` | `rx_ui.api.stock` (rx_stock's Expired / Damaged / Destroyed entries) |
 
 Scanning: a hardware scanner (types the code, then Enter), typing, or on phones whose
 browser reads barcodes (BarcodeDetector: Chrome on Android) the camera.

@@ -401,8 +401,9 @@ def expired_count() -> int:
 @frappe.whitelist(methods=["POST"])
 def write_off(warehouse: str, reason: str, lines, note: str | None = None) -> dict:
 	"""Expired or damaged stock out of a sellable warehouse into the branch's Expired-Damaged
-	one: rx_stock's "Expired" / "Damaged" Stock Entry (its reason, its loss posting).
-	Submitted when the person may, else saved for a manager to submit."""
+	one: rx_stock's "Expired" / "Damaged" Stock Entry (a transfer with its reason; the stock's
+	value is written off when it's destroyed, below). Submitted when the person may, else saved
+	for a manager to submit."""
 	_need(can_write_off(), _("write-offs"))
 	if reason not in ("Expired", "Damaged"):
 		frappe.throw(_("Write off as Expired or Damaged."))
@@ -424,12 +425,15 @@ def write_off(warehouse: str, reason: str, lines, note: str | None = None) -> di
 	se.rx_write_off_reason = reason
 	if note:
 		se.remarks = note
+	cc = scope.warehouse_cost_center(warehouse)
 	for l in lines:
 		f = flags.get(l.item_code)
 		if not f:
 			frappe.throw(_("Unknown item {0}.").format(l.item_code))
 		row = {"item_code": l.item_code, "qty": flt(l.qty), "uom": f.stock_uom, "stock_uom": f.stock_uom, "conversion_factor": 1,
 			"transfer_qty": flt(l.qty), "s_warehouse": warehouse, "t_warehouse": to}
+		if cc:  # the branch's cost center, not the company's Main
+			row["cost_center"] = cc
 		if f.has_batch_no:
 			if not l.get("batch_no"):
 				frappe.throw(_("{0}: choose the batch.").format(f.item_name or l.item_code))
@@ -442,3 +446,96 @@ def write_off(warehouse: str, reason: str, lines, note: str | None = None) -> di
 		se.submit()
 		submitted = True
 	return {"name": se.name, "submitted": submitted, "to": to, "desk_url": f"/app/stock-entry/{se.name}"}
+
+
+# ---- destroying written-off stock (rx_stock's "Destroyed" entry) ----------------------------------
+DESTROY_FIELDS = ("rx_destruction_date", "rx_destruction_authority", "rx_destruction_ref", "rx_witnessed_by", "rx_destruction_certificate")
+
+
+def _destroy_warehouses() -> list[dict]:
+	"""The Expired-Damaged warehouses of the person's branches (where their write-offs go)."""
+	seen, out = set(), []
+	for w in _sellable():
+		to = _write_off_to(w["name"])
+		if to and to not in seen:
+			seen.add(to)
+			out.append({"name": to, "label": frappe.db.get_value("Warehouse", to, "warehouse_name") or to})
+	return out
+
+
+@frappe.whitelist()
+def destroy_context() -> dict:
+	_need(can_write_off(), _("write-offs"))
+	df = frappe.get_meta(SE).get_field("rx_destruction_authority")
+	return {
+		"warehouses": _destroy_warehouses(),
+		"authorities": [o for o in ((df.options if df else "") or "").split("\n") if o],
+		"can_submit": bool(frappe.has_permission(SE, "submit")),
+	}
+
+
+@frappe.whitelist()
+def to_destroy(warehouse: str) -> list[dict]:
+	"""What sits in an Expired-Damaged warehouse: batches (rx_stock.write_offs.batches_in) and
+	items without batches."""
+	_need(can_write_off(), _("write-offs"))
+	if warehouse not in {w["name"] for w in _destroy_warehouses()}:
+		frappe.throw(_("Not one of your branches' write-off warehouses: {0}").format(warehouse), frappe.PermissionError)
+	from rx_stock.ui_api import batches_in
+
+	rows = [{"item_code": r.item_code, "batch_no": r.batch_no, "expiry_date": str(r.expiry) if r.expiry else None, "qty": flt(r.qty)} for r in batches_in([warehouse])]
+	batched = {r["item_code"] for r in rows}
+	for b in frappe.get_all("Bin", {"warehouse": warehouse, "actual_qty": (">", 0)}, ["item_code", "actual_qty"]):
+		if b.item_code not in batched and not frappe.get_cached_value("Item", b.item_code, "has_batch_no"):
+			rows.append({"item_code": b.item_code, "batch_no": None, "expiry_date": None, "qty": flt(b.actual_qty)})
+	for r in rows:
+		n = frappe.get_cached_value("Item", r["item_code"], ["item_name", "stock_uom"], as_dict=True) or {}
+		r.update(item_name=n.get("item_name"), uom=n.get("stock_uom"))
+	return sorted(rows, key=lambda r: (r["item_name"] or "", r["expiry_date"] or ""))
+
+
+@frappe.whitelist(methods=["POST"])
+def destroy(warehouse: str, lines, destruction_date: str, authority: str, reference: str, witnessed_by: str | None = None, certificate: str | None = None, note: str | None = None) -> dict:
+	"""Written-off stock destroyed: rx_stock's "Destroyed" Stock Entry (Material Issue) out of the
+	Expired-Damaged warehouse, with the date, the authority and its reference (rx_stock checks
+	them, and that the stock was written off first). Its value leaves the books here. Submitted
+	when the person may, else saved for a manager to submit."""
+	_need(can_write_off(), _("write-offs"))
+	if warehouse not in {w["name"] for w in _destroy_warehouses()}:
+		frappe.throw(_("Not one of your branches' write-off warehouses: {0}").format(warehouse), frappe.PermissionError)
+	if not (destruction_date and (reference or "").strip()):
+		frappe.throw(_("Enter the destruction date and the authority's reference / certificate number."))
+	lines = json.loads(lines) if isinstance(lines, str) else (lines or [])
+	lines = [frappe._dict(l) for l in lines if flt((l or {}).get("qty")) > 0]
+	if not lines:
+		frappe.throw(_("Nothing to destroy: tick at least one line."))
+	se = frappe.new_doc(SE)
+	se.stock_entry_type = "Destroyed"
+	se.purpose = "Material Issue"
+	se.company = frappe.db.get_value("Warehouse", warehouse, "company")
+	se.from_warehouse = warehouse
+	se.rx_destruction_date = destruction_date
+	se.rx_destruction_authority = authority
+	se.rx_destruction_ref = reference.strip()
+	se.rx_witnessed_by = (witnessed_by or "").strip() or None
+	se.rx_destruction_certificate = certificate or None
+	cc = scope.warehouse_cost_center(warehouse)
+	if note:
+		se.remarks = note
+	for l in lines:
+		uom = frappe.get_cached_value("Item", l.item_code, "stock_uom")
+		if not uom:
+			frappe.throw(_("Unknown item {0}.").format(l.item_code))
+		row = {"item_code": l.item_code, "qty": flt(l.qty), "uom": uom, "stock_uom": uom, "conversion_factor": 1, "transfer_qty": flt(l.qty), "s_warehouse": warehouse}
+		if cc:  # the branch's, not the company's Main: the loss shows against the branch
+			row["cost_center"] = cc
+		if l.get("batch_no"):
+			row.update(batch_no=l.batch_no, use_serial_batch_fields=1)
+		se.append("items", row)
+	se.set_missing_values()
+	se.insert()
+	submitted = False
+	if frappe.has_permission(SE, "submit", doc=se):
+		se.submit()
+		submitted = True
+	return {"name": se.name, "submitted": submitted, "desk_url": f"/app/stock-entry/{se.name}"}

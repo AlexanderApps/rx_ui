@@ -1,9 +1,17 @@
 <!-- Write off: expired batches (listed, ticked) or damaged stock (scanned) out of a shelf
-     warehouse into the branch's Expired-Damaged (rx_stock's Expired / Damaged entries).
-     Destroying written-off stock (with the authority's reference) is done in the desk. -->
+     warehouse into the branch's Expired-Damaged (rx_stock's Expired / Damaged entries). To
+     destroy (DestroyPanel): what waits there, recorded as destroyed with the authority's
+     reference (rx_stock's Destroyed entry), when its value leaves the books. -->
 <template>
 	<PageTop title="Write off" :subtitle="sub" back="/">
-		<template v-if="ctx && !done" #actions>
+		<template v-if="tab === 'destroy' && destroyer?.ready && !destroyer?.done" #actions>
+			<div class="text-right text-sm">
+				<div class="font-medium text-ink-gray-9">{{ destroyer.chosen.length }} {{ destroyer.chosen.length === 1 ? "line" : "lines" }} destroyed</div>
+				<div class="text-xs" :class="destroyer.missing ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ destroyer.missing || "out of stock and off the books" }}</div>
+			</div>
+			<Button variant="solid" size="sm" icon-left="lucide-flame" :loading="destroyer.busy" :disabled="!destroyer.ok" @click="destroyer.go()">Record destruction</Button>
+		</template>
+		<template v-else-if="ctx && !done && tab === 'write-off'" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ chosen.length }} {{ chosen.length === 1 ? "line" : "lines" }}</div>
 				<div class="text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : (toLabel ? `to ${toLabel}` : 'nowhere to put it') }}</div>
@@ -12,6 +20,9 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+		<PageTabs v-model="tab" :tabs="TABS" label="Write off" />
+		<DestroyPanel v-if="tab === 'destroy'" ref="destroyer" :preferred="target" />
+		<template v-else>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<RxLoader v-if="!ctx && !error" />
 
@@ -111,13 +122,14 @@
 							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
 							<input v-model="note" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="Optional: what happened" />
 						</label>
-						<a href="/app/stock-entry/new?stock_entry_type=Destroyed" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Destroying written-off stock (with the authority's reference): in the desk →</a>
+						<button type="button" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9" @click="tab = 'destroy'">Written-off stock destroyed? Record it under To destroy →</button>
 					</div>
 				</div>
 			</template>
 		</template>
+		</template>
 	</div>
-	<ActionBar v-if="ctx?.warehouses.length && !done">
+	<ActionBar v-if="ctx?.warehouses.length && !done && tab === 'write-off'">
 		<div class="flex items-center gap-3">
 			<div class="min-w-0 flex-1 text-sm">
 				<div class="font-medium text-ink-gray-9">{{ chosen.length }} {{ chosen.length === 1 ? "line" : "lines" }} · {{ reason.toLowerCase() }}</div>
@@ -130,8 +142,11 @@
 
 <script setup>
 import Choice from "@/components/Choice.vue";
+import PageTabs from "@/components/PageTabs.vue";
 import RxLoader from "@/components/RxLoader.vue";
-import { computed, onMounted, ref } from "vue";
+import DestroyPanel from "./DestroyPanel.vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
@@ -145,6 +160,15 @@ import { date, qty } from "@/format";
 import { confirmAction, useLeaveGuard } from "@/leave";
 
 const M = "rx_ui.api.stock.";
+const route = useRoute();
+const router = useRouter();
+const TABS = [
+	{ k: "write-off", l: "Write off" },
+	{ k: "destroy", l: "To destroy" },
+];
+const tab = ref(route.query.tab === "destroy" ? "destroy" : "write-off");
+const destroyer = ref(null);
+watch(tab, (t) => router.replace({ query: { ...route.query, tab: t === "destroy" ? "destroy" : undefined } }));
 const ctx = ref(null);
 const warehouse = ref(null);
 const reason = ref("Expired");
@@ -269,5 +293,5 @@ async function again() {
 	await loadExpired();
 }
 
-useLeaveGuard(() => !done.value && damaged.value.length > 0);
+useLeaveGuard(() => !done.value && tab.value === "write-off" && damaged.value.length > 0);
 </script>
