@@ -3,7 +3,8 @@
      this?", each with your matching item, stock by branch and price; Respond sends
      availability, where and cost (never quantities). Asked by us: your own requests (asked
      here, from Asked for or a Customer Request) with the answers that came back; pick the one
-     you went with (Fulfilled), Close or Cancel. RxRFQs and Awards: RfqPanel. Connecting and
+     you went with (Fulfilled), Close or Cancel. A request's photo opens docked beside the list
+     (PhotoPane; over it on a phone). RxRFQs and Awards: RfqPanel. Connecting and
      price sharing stay on the desk (RxPharmily Settings). -->
 <template>
 	<PageTop title="RxPharmily" :subtitle="st?.facility ? `Connected as ${st.facility}` : 'The pharmacy marketplace'">
@@ -17,7 +18,8 @@
 			<Button variant="ghost" size="md" icon="lucide-refresh-cw" label="Refresh" :loading="loading" @click="load" />
 		</template>
 	</PageTop>
-	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+	<div class="mx-auto flex w-full items-start gap-4 px-4 py-4 sm:px-5" :class="photo ? 'max-w-[1500px]' : 'max-w-[1000px]'">
+	<div class="@container min-w-0 flex-1">
 		<PageTabs v-if="tabs.length > 1" v-model="tab" :tabs="tabs" label="RxPharmily" />
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 
@@ -44,10 +46,10 @@
 				{{ rows.length ? "Nothing matches." : "No open MediScope requests for your facility right now." }}
 			</div>
 			<ul v-else-if="rows" class="space-y-3">
-				<li v-for="r in shown" :key="r.id" class="flex gap-3 rounded-6 border border-outline-gray-1 bg-surface-base p-3 sm:p-4">
-					<a v-if="r.image_url" :href="r.image_url" target="_blank" rel="noopener" class="shrink-0" :aria-label="`Photo of ${r.product}`">
-						<img :src="r.image_url" alt="" class="size-14 rounded-4 border border-outline-gray-1 object-cover sm:size-16" loading="lazy" />
-					</a>
+				<li v-for="r in shown" :key="r.id" class="flex gap-3 rounded-6 border bg-surface-base p-3 transition-colors sm:p-4" :class="photo?.id === r.id ? 'border-outline-gray-4' : 'border-outline-gray-1'">
+					<button v-if="r.image_url" type="button" class="shrink-0" :aria-label="`Photo of ${r.product}`" :aria-pressed="photo?.id === r.id" @click="showPhoto(r.id, r.image_url, r.product, [r.code, r.requester?.name].filter(Boolean).join(' · '))">
+						<img :src="r.image_url" alt="" class="size-14 rounded-4 border border-outline-gray-1 object-cover hover:opacity-90 sm:size-16" loading="lazy" />
+					</button>
 					<div v-else class="grid size-14 shrink-0 place-items-center rounded-4 bg-surface-gray-2 text-lg font-semibold text-ink-gray-6 sm:size-16">{{ (r.product || "?").slice(0, 1).toUpperCase() }}</div>
 					<div class="min-w-0 flex-1">
 						<div class="flex flex-wrap items-start gap-x-3 gap-y-2">
@@ -99,9 +101,9 @@
 				<div v-if="!asks.length" class="mt-2"><button type="button" class="font-medium text-ink-gray-7 underline" @click="asking = true">Ask on MediScope</button></div>
 			</div>
 			<ul v-else-if="asks" class="space-y-3">
-				<li v-for="a in askShown" :key="a.name" class="rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="a in askShown" :key="a.name" class="rounded-6 border bg-surface-base transition-colors" :class="photo?.id === a.name ? 'border-outline-gray-4' : 'border-outline-gray-1'">
 					<div class="flex flex-wrap items-start gap-x-3 gap-y-2 p-3 sm:p-4">
-						<a v-if="a.image_url" :href="a.image_url" target="_blank" rel="noopener" class="shrink-0"><img :src="a.image_url" alt="" class="size-12 rounded-4 border border-outline-gray-1 object-cover" loading="lazy" /></a>
+						<button v-if="a.image_url" type="button" class="shrink-0" :aria-label="`Photo of ${a.product}`" :aria-pressed="photo?.id === a.name" @click="showPhoto(a.name, a.image_url, a.product, [a.code, 'asked by us'].filter(Boolean).join(' · '))"><img :src="a.image_url" alt="" class="size-12 rounded-4 border border-outline-gray-1 object-cover hover:opacity-90" loading="lazy" /></button>
 						<div class="min-w-0 flex-1 basis-48">
 							<div class="flex flex-wrap items-center gap-2">
 								<span class="text-sm font-semibold text-ink-gray-9">{{ a.product }}</span>
@@ -141,6 +143,8 @@
 				</li>
 			</ul>
 		</template>
+	</div>
+	<PhotoPane :photo="photo" @close="photo = null" />
 	</div>
 
 	<MediScopeAskDialog v-if="st?.ask" v-model:open="asking" @asked="afterAsk" />
@@ -212,6 +216,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import PageTop from "@/components/PageTop.vue";
+import PhotoPane from "@/components/PhotoPane.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { dateTime, money, qty } from "@/format";
@@ -243,6 +248,11 @@ const route = useRoute();
 const router = useRouter();
 const tab = ref(TABS.includes(route.query.tab) ? route.query.tab : "answer");
 const counts = reactive({ rfqs: null, awards: null });
+// a request's photo, docked beside the list (another one swaps it; the same one again closes it)
+const photo = ref(null);
+function showPhoto(id, src, title, sub) {
+	photo.value = photo.value?.id === id ? null : { id, src, title, sub };
+}
 const rfqPanel = ref(null);
 const awardPanel = ref(null);
 const asks = ref(null);
@@ -280,7 +290,10 @@ const askShown = computed(() =>
 	(asks.value || []).filter((a) => (askShow.value === "all" ? true : askShow.value === "answered" ? OPEN.includes(a.status) && a.answers.length : OPEN.includes(a.status))),
 );
 const sourceLink = (a) => (a.source_doctype === "Rx Customer Request" && a.source_name ? `/requests/${encodeURIComponent(a.source_name)}` : a.source_doctype === "Rx Ping" ? "/pings" : null);
-watch(tab, (t) => router.replace({ query: t === "answer" ? {} : { tab: t } }));
+watch(tab, (t) => {
+	photo.value = null;
+	router.replace({ query: t === "answer" ? {} : { tab: t } });
+});
 const filters = computed(() => {
 	const rs = rows.value || [];
 	return [
