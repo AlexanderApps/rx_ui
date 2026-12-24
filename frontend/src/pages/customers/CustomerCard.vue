@@ -28,7 +28,8 @@
 					<a v-if="c.till && !c.walk_in" :href="`/pos?customer=${encodeURIComponent(c.name)}`" target="_blank" rel="noopener" title="Opens the till with this customer chosen">
 						<Button variant="subtle" size="sm" icon-left="lucide-shopping-cart">Sell</Button>
 					</a>
-					<a v-if="c.statement" :href="statementUrl"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Statement</Button></a>
+					<RouterLink v-if="c.statement && statementHere" :to="{ path: '/report/customer-statement', query: { customer: c.name } }"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Statement</Button></RouterLink>
+					<a v-else-if="c.statement" :href="statementUrl"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Statement</Button></a>
 					<a :href="`/app/customer/${encodeURIComponent(c.name)}`" title="Open in the desk"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
 				</div>
 			</section>
@@ -126,6 +127,7 @@ import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import CreditDialog from "@/components/CreditDialog.vue";
 import { api, errorText } from "@/api";
+import { bootNow } from "@/boot";
 import { date, money } from "@/format";
 import { isMobile } from "@/screen";
 
@@ -149,6 +151,8 @@ onMounted(async () => {
 	}
 });
 
+// the statement opens in RxPharm Plus's Reports when the person has it there, else in the desk
+const statementHere = (bootNow()?.actions || []).some((a) => a.key === "report/customer-statement");
 const statementUrl = computed(() => `/app/query-report/Customer Statement?customer=${encodeURIComponent(props.name)}`);
 const canReturn = (s) => c.value.can_return && !c.value.walk_in && !c.value.insurer && !s.is_return && !s.all_back;
 const hasCare = computed(() => !!(c.value?.care && !c.value.walk_in && (c.value.care.medications.length || c.value.care.check || c.value.can_medication)));

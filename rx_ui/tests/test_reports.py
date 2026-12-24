@@ -70,6 +70,42 @@ class TestReports(unittest.TestCase):
 		self.assertEqual(s["mobile"][0], "period")
 		self.assertTrue(s["cards"])
 
+	def test_phase_one(self):
+		reg = R.registry()
+		for k in ("sales-analytics", "gross-profit", "debtors", "customer-sales", "sales-by-atc-group", "insurance-claims", "customer-statement"):
+			self.assertIn(k, reg)
+		self.assertEqual(R.run("customer-statement", "{}")["needs"], ["Customer"])  # not run until chosen
+		gp = R.run("gross-profit", json.dumps({}), fresh=1)
+		self.assertNotIn("currency", [c["fieldname"] for c in gp["columns"]])
+		m = next(c for c in gp["cards"] if c.get("percent"))
+		sales = sum(r["selling_amount"] for r in gp["rows"])
+		if sales:
+			self.assertAlmostEqual(m["value"], round(100 * sum(r["gross_profit"] for r in gp["rows"]) / sales, 1), places=1)
+		d = R.run("debtors", json.dumps({}), fresh=1)
+		self.assertEqual(d["chart"]["series"], ["Amount"])
+		self.assertEqual(len(d["chart"]["rows"]), 5)  # one bar per age
+
+	def test_tree_totals_count_the_top(self):
+		rows = [{"indent": 0, "v": 10}, {"indent": 1, "v": 4}, {"indent": 1, "v": 6}]
+		self.assertEqual(R.leaves(rows), [rows[0]])
+		self.assertEqual(R.leaves([{"v": 1}, {"v": 2}]), [{"v": 1}, {"v": 2}])
+
+	def test_sales_analytics_managers_only(self):
+		from unittest.mock import patch
+
+		d = R.registry()["sales-analytics"]
+		with patch.object(R.scope, "my_branches", return_value=["Adenta"]):
+			self.assertFalse(R._permitted(d))
+
+	def test_cost_centres_held(self):
+		from unittest.mock import patch
+
+		d = R.registry()["gross-profit"]
+		with patch.object(R.scope, "my_branches", return_value=["Adenta"]), patch.object(R.scope, "branch_cost_center", return_value="Adenta - RTL"):
+			self.assertEqual(R.resolve(d, {})["cost_center"], ["Adenta - RTL"])
+			with self.assertRaises(frappe.PermissionError):
+				R.resolve(d, {"cost_center": ["Main - RTL"]})
+
 	def test_unknown_and_refused(self):
 		with self.assertRaises(frappe.PermissionError):
 			R.get("no-such-report")

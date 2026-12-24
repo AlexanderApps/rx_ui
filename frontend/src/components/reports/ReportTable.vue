@@ -18,7 +18,7 @@
 				<ListRows :items="page" :row-key="(r, i) => i">
 					<template #default="{ item }">
 						<ListRow>
-							<ListCell v-for="c in shown" :key="c.fieldname" :class="isNum(c) ? 'justify-end tabular-nums' : ''">
+							<ListCell v-for="(c, ci) in shown" :key="c.fieldname" :class="[isNum(c) ? 'justify-end tabular-nums' : '', item.bold || (tree && !item.indent) ? 'font-medium' : '']" :style="ci === 0 && item.indent ? { paddingInlineStart: `${item.indent * 16}px` } : undefined">
 								<RouterLink v-if="item._links?.[c.fieldname]?.to" :to="item._links[c.fieldname].to" class="truncate text-ink-gray-9 hover:underline">{{ show(c, item[c.fieldname]) }}</RouterLink>
 								<a v-else-if="item._links?.[c.fieldname]?.href" :href="item._links[c.fieldname].href" class="truncate text-ink-gray-9 hover:underline">{{ show(c, item[c.fieldname]) }}</a>
 								<span v-else class="truncate" :class="tone(c, item[c.fieldname])" :title="String(item[c.fieldname] ?? '')">{{ show(c, item[c.fieldname]) }}</span>
@@ -67,6 +67,8 @@ const mobileCols = computed(() => {
 const shown = computed(() => (isMobile.value ? mobileCols.value : props.columns));
 const tracks = computed(() => ({ base: mobileCols.value.map(track), md: props.columns.map(track) }));
 const minWidth = computed(() => (isMobile.value ? 0 : props.columns.reduce((t, c, i) => t + (i === 0 ? 180 : width(c)) + 16, 32)));
+// a tree (rows with an indent): its rows stay in order, indented; the top ones in bold
+const tree = computed(() => props.rows.some((r) => "indent" in r));
 const hasTotals = computed(() => Object.keys(props.totals || {}).length > 0 && props.rows.length > 1);
 
 function toggle(f) {
@@ -75,7 +77,7 @@ function toggle(f) {
 }
 const sorted = computed(() => {
 	const { by, dir } = sort.value;
-	if (!by) return props.rows;
+	if (!by || tree.value) return props.rows;
 	const c = props.columns.find((x) => x.fieldname === by);
 	const k = (r) => (c && isNum(c) ? Number(r[by]) || 0 : String(r[by] ?? "").toLowerCase());
 	return [...props.rows].sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0) * (dir === "asc" ? 1 : -1));

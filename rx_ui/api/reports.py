@@ -22,9 +22,21 @@ rx_ui.api.report_defs). A definition is a dict:
                that must be non-zero}]
   totals       True (every number column but rates and percentages) or [columns]
   links        {column: doctype} or {column: [doctype, column holding the name]}: the cell
-               opens it here (items, customers, suppliers, batches, documents) or in the desk
+               opens it here (items, customers, suppliers, batches, documents) or in the desk;
+               "@<column>" as the doctype reads it off the row (a statement's voucher type)
   mobile       the columns a phone shows ("@first": the report's first column)
-  money        number columns shown as money
+  money        number columns shown as money ("@numbers": all of them)
+  hide         columns never shown (the report's hidden ones never are)
+  unrestricted_only  only for those not held to branches (the report can't be limited)
+  actions      [{label, icon, to: "/pay-in/{customer}", action: the screen it needs}]: buttons
+               shown once the filters they name are set
+
+A filter may be required: until it's set the report isn't run and the screen asks for it.
+A select's options may be [value] or [{value, label}]. scope may also be cost_center (the
+person's branches' cost centres). A chart may sum columns instead of grouping rows:
+{type, columns: [...], label}. A card may be {label, agg: ratio, num, den} (a percentage).
+Rows with an indent (a tree) are shown indented, and totals count only its top rows (they
+hold the rest), so nothing is counted twice.
 
 Results are kept two minutes per person and filters (Refresh runs it again); the first
 MAX_ROWS rows come to the screen, Export has them all.
@@ -88,6 +100,8 @@ def registry() -> dict[str, dict]:
 def _permitted(d: dict, user: str | None = None) -> bool:
 	if not frappe.db.exists("Report", d["report"]):
 		return False
+	if d.get("unrestricted_only") and scope.my_branches() is not None:
+		return False
 	try:
 		rep = frappe.get_cached_doc("Report", d["report"])
 		return bool(rep.is_permitted()) and not cint(rep.disabled)
@@ -148,11 +162,21 @@ def get(key: str) -> dict:
 		"period": d.get("period"),
 		"filters": [{**f, "default": _default(f)} for f in d.get("filters") or []],
 		"can_export": _can_export(d),
+		"print": True,
+		"actions": [a for a in d.get("actions") or [] if not a.get("action") or a["action"] in _screens()],
 		"desk_url": f"/app/query-report/{quote(d['report'])}",
 	}
 
 
+def _screens() -> set[str]:
+	from rx_ui.api.boot import actions as screens
+
+	return {a["key"] for a in screens()}
+
+
 def _default(f: dict):
+	if f.get("default") == "@today":
+		return nowdate()
 	if f.get("default") is not None:
 		return f["default"]
 	return [] if f.get("multi") else None
@@ -185,6 +209,15 @@ def _scope_choices(kind: str) -> list[dict]:
 		labels = _places()[0]
 		return [{"value": w, "label": l} for w, l in labels.items()]
 	mine = scope.my_branches()
+	if kind == "cost_center":
+		if mine is None:
+			return [{"value": c.name, "label": c.cost_center_name or c.name} for c in frappe.get_all("Cost Center", {"is_group": 0, "disabled": 0, "company": scope.default_company()}, ["name", "cost_center_name"], order_by="name")]
+		out = []
+		for b in mine:
+			cc = scope.branch_cost_center(b)
+			if cc:
+				out.append({"value": cc, "label": b})
+		return out
 	names = mine if mine is not None else frappe.get_all("Rx Branch", pluck="name", order_by="name") if frappe.db.exists("DocType", "Rx Branch") else []
 	return [{"value": b, "label": b} for b in names]
 
@@ -229,7 +262,7 @@ def resolve(d: dict, given: dict | str | None) -> dict:
 			v = [x for x in (v if isinstance(v, list) else [v] if v else []) if x]
 		elif f.get("type") == "check":
 			v = 1 if cint(v) else 0
-		elif f.get("type") == "select" and v not in (f.get("options") or []) and v is not None:
+		elif f.get("type") == "select" and v not in _values(f) and v not in (None, ""):
 			frappe.throw(_("{0}: no such choice {1}").format(f["label"], v))
 		if f.get("scope"):
 			v = _held(f, v)
@@ -238,6 +271,15 @@ def resolve(d: dict, given: dict | str | None) -> dict:
 	for k, v in (d.get("fixed") or {}).items():
 		out[k] = scope.default_company() if v == "@company" else v
 	return out
+
+
+def _values(f: dict) -> list:
+	return [o["value"] if isinstance(o, dict) else o for o in f.get("options") or []]
+
+
+def missing(d: dict, f: dict) -> list[str]:
+	"""The required filters not set yet."""
+	return [x["label"] for x in d.get("filters") or [] if x.get("required") and f.get(x["fieldname"]) in (None, "", [])]
 
 
 def _held(f: dict, v):
@@ -249,6 +291,8 @@ def _held(f: dict, v):
 	if restricted and any(x not in choices for x in wanted):
 		frappe.throw(_("{0}: not one of yours.").format(f["label"]), frappe.PermissionError)
 	if f["scope"] == "warehouse" and not wanted:
+		return choices if f.get("multi") else (choices[0] if choices else None)
+	if f["scope"] == "cost_center" and not wanted and scope.my_branches() is not None:
 		return choices if f.get("multi") else (choices[0] if choices else None)
 	return v
 
@@ -270,7 +314,7 @@ def _columns(raw: list) -> list[dict]:
 			ft, _s, opts = (parts[1] if len(parts) > 1 else "Data").partition("/")
 			c = {"label": label, "fieldtype": ft or "Data", "options": opts}
 		fn = c.get("fieldname") or frappe.scrub(c.get("label") or "")
-		out.append({"fieldname": fn, "label": _(c.get("label") or fn), "type": c.get("fieldtype") or "Data", "options": c.get("options")})
+		out.append({"fieldname": fn, "label": _(c.get("label") or fn), "type": c.get("fieldtype") or "Data", "options": c.get("options"), "hidden": bool(c.get("hidden"))})
 	return out
 
 
@@ -293,11 +337,23 @@ def _execute(d: dict, filters: dict) -> dict:
 	rows = _rows(cols, res.get("result") or [])
 	if res.get("add_total_row") and not res.get("skip_total_row") and rows:
 		rows = rows[:-1]  # Frappe's total row: the screen totals for itself
+	elif rows and cols and str(rows[-1].get(cols[0]["fieldname"]) or "").strip("'") in ("Total", _("Total")):
+		rows = rows[:-1]  # a report's own total row (Gross Profit's), likewise
 	return {"columns": cols, "rows": rows, "chart": res.get("chart"), "summary": res.get("report_summary"), "message": res.get("message")}
 
 
 def _numbers(d: dict, cols: list[dict]) -> set[str]:
 	return {c["fieldname"] for c in cols if c["type"] in NUMBER}
+
+
+def leaves(rows: list[dict]) -> list[dict]:
+	"""What a tree's totals count: its top rows, which hold everything under them (a parent
+	may hold its own figures too, as an item group with items of its own does); all rows when
+	it isn't a tree."""
+	if not any("indent" in r for r in rows):
+		return rows
+	top = min(cint(r.get("indent")) for r in rows)
+	return [r for r in rows if cint(r.get("indent")) == top]
 
 
 def _totals(d: dict, cols: list[dict], rows: list[dict]) -> dict:
@@ -306,6 +362,7 @@ def _totals(d: dict, cols: list[dict], rows: list[dict]) -> dict:
 		return {}
 	if t is True:
 		t = [c["fieldname"] for c in cols if c["type"] in ("Currency", "Float", "Int") and "rate" not in c["fieldname"]]
+	rows = leaves(rows)
 	return {k: flt(sum(flt(r.get(k)) for r in rows), 3) for k in t}
 
 
@@ -325,18 +382,30 @@ def _chart(d: dict, out: dict, rows: list[dict]) -> dict | None:
 		}
 	if not isinstance(c, dict):
 		return None
+	labels = {col["fieldname"]: col["label"] for col in out["columns"]}
+	money = _money(d, out["columns"])
+	rows = leaves(rows)
+	if c.get("columns"):  # one bar per column, its sum
+		have = [k for k in c["columns"] if k in labels]
+		return {
+			"type": c.get("type") or "bar",
+			"label": c.get("label") or "",
+			"rows": [{"label": labels[k], _("Amount"): flt(sum(flt(r.get(k)) for r in rows), 2)} for k in have],
+			"series": [_("Amount")],
+			"horizontal": bool(c.get("horizontal")),
+			"money": all(k in money for k in have),
+		}
+	x = out["columns"][0]["fieldname"] if c.get("x") == "@first" and out["columns"] else c["x"]
 	ys = c["y"] if isinstance(c["y"], list) else [c["y"]]
 	acc: dict[str, dict] = {}
 	for r in rows:
-		k = str(r.get(c["x"]) or _("(none)"))
+		k = str(r.get(x) or _("(none)"))
 		a = acc.setdefault(k, {"label": k, **{y: 0.0 for y in ys}})
 		for y in ys:
 			a[y] += flt(r.get(y))
 	pts = sorted(acc.values(), key=lambda a: -a[ys[0]]) if c.get("top") else list(acc.values())
 	if c.get("top"):
 		pts = pts[: c["top"]]
-	labels = {col["fieldname"]: col["label"] for col in out["columns"]}
-	money = set(d.get("money") or []) | {col["fieldname"] for col in out["columns"] if col["type"] == "Currency"}
 	return {
 		"type": c.get("type") or "bar",
 		"label": c.get("label") or "",
@@ -347,20 +416,32 @@ def _chart(d: dict, out: dict, rows: list[dict]) -> dict | None:
 	}
 
 
+def _money(d: dict, cols: list[dict]) -> set[str]:
+	m = set(d.get("money") or [])
+	if "@numbers" in m:
+		m |= {c["fieldname"] for c in cols if c["type"] in ("Float", "Int", "Currency")}
+	return m | {c["fieldname"] for c in cols if c["type"] == "Currency"}
+
+
 def _cards(d: dict, out: dict, rows: list[dict]) -> list[dict]:
 	c = d.get("cards")
 	if c == "report":
 		return [
-			{"label": s.get("label"), "value": flt(s.get("value")) if s.get("datatype") in NUMBER else s.get("value"), "money": s.get("datatype") == "Currency", "tone": (s.get("indicator") or "").lower()}
+			{"label": s.get("label"), "value": flt(s.get("value")) if s.get("datatype") in NUMBER else s.get("value"), "money": s.get("datatype") == "Currency", "percent": s.get("datatype") == "Percent", "tone": (s.get("indicator") or "").lower()}
 			for s in out.get("summary") or []
 			if isinstance(s, dict) and s.get("label")
 		]
 	if not isinstance(c, list):
 		return []
-	money = set(d.get("money") or []) | {col["fieldname"] for col in out["columns"] if col["type"] == "Currency"}
+	money = _money(d, out["columns"])
+	rows = leaves(rows)
 	cards = []
 	for x in c:
 		pick = [r for r in rows if not x.get("where") or flt(r.get(x["where"]))]
+		if x.get("agg") == "ratio":
+			den = sum(flt(r.get(x["den"])) for r in pick)
+			cards.append({"label": x["label"], "value": flt(100 * sum(flt(r.get(x["num"])) for r in pick) / den, 1) if den else 0, "percent": True})
+			continue
 		if x.get("agg") == "count":
 			v = len({r.get(x["column"]) for r in pick})
 		else:
@@ -387,15 +468,19 @@ def _links(d: dict, rows: list[dict]) -> None:
 	for col, spec in (d.get("links") or {}).items():
 		dt, src = (spec[0], spec[1]) if isinstance(spec, (list, tuple)) else (spec, col)
 		for r in rows:
-			lk = _link(dt, r.get(src))
+			kind = r.get(dt[1:]) if dt.startswith("@") else dt
+			if not kind or not frappe.db.exists("DocType", kind):
+				continue
+			lk = _link(kind, r.get(src))
 			if lk:
 				r.setdefault("_links", {})[col] = lk
 
 
 def _shown(d: dict, cols: list[dict]) -> list[dict]:
 	want = d.get("columns")
+	hide = set(d.get("hide") or [])
 	if not want:
-		return cols
+		return [c for c in cols if not c.get("hidden") and c["fieldname"] not in hide]
 	by = {c["fieldname"]: c for c in cols}
 	return [by[f] for f in want if f in by]
 
@@ -411,6 +496,9 @@ def run(key: str, filters=None, fresh: int = 0) -> dict:
 	their totals, and where it is in the desk."""
 	d = _def(key)
 	f = resolve(d, filters)
+	need = missing(d, f)
+	if need:  # not run until they're chosen
+		return {"key": key, "needs": need, "filters": f, "desk_url": _desk_url(d, f)}
 	ck = _key(d, f)
 	if not cint(fresh):
 		hit = frappe.cache.get_value(ck)
@@ -420,7 +508,7 @@ def run(key: str, filters=None, fresh: int = 0) -> dict:
 	out = _execute(d, f)
 	rows = out["rows"]
 	cols = _shown(d, out["columns"])
-	money = set(d.get("money") or [])
+	money = _money(d, out["columns"])
 	for c in cols:
 		if c["fieldname"] in money:
 			c["type"] = "Currency"
@@ -467,8 +555,11 @@ def export(key: str, filters=None, file_format: str = "xlsx") -> None:
 	d = _def(key)
 	if not _can_export(d):
 		frappe.throw(_("You can't export this report."), frappe.PermissionError)
-	out = _execute(d, resolve(d, filters))
-	cols = out["columns"]
+	f = resolve(d, filters)
+	if missing(d, f):
+		frappe.throw(_("Choose {0} first.").format(", ".join(missing(d, f))))
+	out = _execute(d, f)
+	cols = [c for c in out["columns"] if not c.get("hidden")]
 	def cell(c, v):
 		if c["type"] in ("Currency", "Float", "Percent") and isinstance(v, (int, float)):
 			return round(v, 2 if c["type"] == "Currency" else 3)

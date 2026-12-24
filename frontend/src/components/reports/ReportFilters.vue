@@ -15,13 +15,15 @@
 			<span v-else class="text-xs text-ink-gray-5">{{ date(v[def.period.from]) }} – {{ date(v[def.period.to]) }}</span>
 		</div>
 		<div v-if="tabs" class="flex w-fit flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" :aria-label="tabs.label">
-			<button v-for="o in tabs.options" :key="o" type="button" role="tab" :aria-selected="v[tabs.fieldname] === o" class="rounded-3 px-2.5 py-1.5" :class="v[tabs.fieldname] === o ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="set(tabs.fieldname, o)">{{ tabs.label }}: {{ o }}</button>
+			<span class="px-2 py-1.5 text-ink-gray-5">{{ tabs.label }}</span>
+			<button v-for="o in opts(tabs)" :key="o.value" type="button" role="tab" :aria-selected="v[tabs.fieldname] === o.value" class="rounded-3 px-2.5 py-1.5" :class="v[tabs.fieldname] === o.value ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="set(tabs.fieldname, o.value)">{{ o.label }}</button>
 		</div>
 		<div v-if="others.length" class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
 			<div v-for="f in others" :key="f.fieldname">
-				<span class="mb-1 block text-xs font-medium text-ink-gray-6">{{ f.label }}</span>
+				<span v-if="f.type !== 'check'" class="mb-1 block text-xs font-medium text-ink-gray-6">{{ f.label }}<span v-if="f.required" class="text-ink-red-6"> *</span></span>
+				<span v-else class="mb-1 block text-xs" aria-hidden="true">&nbsp;</span>
 				<template v-if="f.type === 'link'">
-					<LinkInput v-if="!f.multi" :model-value="v[f.fieldname] || null" :search="(t) => find(f, t)" :label="f.label" :placeholder="f.scope ? `All yours` : 'All'" class="w-full" @update:model-value="(x) => set(f.fieldname, x || null)" />
+					<LinkInput v-if="!f.multi" :model-value="v[f.fieldname] || null" :search="(t) => find(f, t)" :label="f.label" :placeholder="f.required ? 'Choose' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => set(f.fieldname, x || null)" />
 					<template v-else>
 						<LinkInput :key="`${f.fieldname}-${(v[f.fieldname] || []).length}`" :model-value="null" :search="(t) => find(f, t)" :label="f.label" :placeholder="(v[f.fieldname] || []).length ? 'Add another' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => add(f.fieldname, x)" />
 						<div v-if="(v[f.fieldname] || []).length" class="mt-1.5 flex flex-wrap gap-1.5">
@@ -29,8 +31,8 @@
 						</div>
 					</template>
 				</template>
-				<Choice v-else-if="f.type === 'select'" :model-value="v[f.fieldname]" :options="(f.options || []).map((o) => ({ value: o, label: o }))" :label="f.label" @update:model-value="(x) => set(f.fieldname, x)" />
-				<Checkbox v-else-if="f.type === 'check'" :model-value="!!v[f.fieldname]" size="md" :label="f.label" @update:model-value="(x) => set(f.fieldname, x ? 1 : 0)" />
+				<Choice v-else-if="f.type === 'select'" :model-value="v[f.fieldname] || ''" :options="opts(f)" :label="f.label" @update:model-value="(x) => set(f.fieldname, x)" />
+				<Checkbox v-else-if="f.type === 'check'" :model-value="!!v[f.fieldname]" size="md" class="h-9" :label="f.label" @update:model-value="(x) => set(f.fieldname, x ? 1 : 0)" />
 				<DateField v-else-if="f.type === 'date'" :model-value="v[f.fieldname]" @update:model-value="(x) => set(f.fieldname, x)" />
 				<input v-else :value="v[f.fieldname] || ''" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" :aria-label="f.label" @change="(e) => set(f.fieldname, e.target.value.trim() || null)" />
 			</div>
@@ -62,6 +64,8 @@ const PERIODS = [
 const v = reactive({ ...Object.fromEntries(props.def.filters.map((f) => [f.fieldname, f.default])), ...props.start });
 const preset = ref(props.start._period || props.def.period?.default || "this_month");
 const labels = reactive({});
+// a select's choices: [value] or [{value, label}]; "" is "All"
+const opts = (f) => (f.options || []).map((o) => (typeof o === "object" ? o : { value: o, label: o === "" ? "All" : o }));
 const tabs = computed(() => props.def.filters.find((f) => f.type === "select" && f.tabs));
 const others = computed(() => props.def.filters.filter((f) => f !== tabs.value));
 
