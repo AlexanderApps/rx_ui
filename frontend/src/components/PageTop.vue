@@ -1,7 +1,8 @@
 <!-- A page's header, in whichever frame is showing: the desktop header (title, or
      breadcrumbs for a page under another; the page's actions on the right, then Chat) or
      the mobile one (back to the screen before, centred title, one small action: the page's,
-     else Chat). The shells pin it above the page.
+     else Chat). On a phone every screen but the tab bar's (Home, To do, Drafts, Me: the
+     route's meta.tab) has the back arrow; back=false leaves it out. The shells pin it above the page.
      Chat is Rx Home's: Raven, at the person's branch channel, in a new tab (boot.chat). -->
 <template>
 	<PageHeader v-if="!isMobile">
@@ -18,7 +19,7 @@
 		</div>
 	</PageHeader>
 	<PageHeaderMobile v-else :title="title">
-		<template v-if="back || onBack || crumbs?.length" #prefix>
+		<template v-if="showBack" #prefix>
 			<Button variant="ghost" size="md" icon="lucide-chevron-left" label="Back" @click="goBack" />
 		</template>
 		<template v-if="$slots.mobile" #suffix>
@@ -33,7 +34,7 @@
 
 <script setup>
 import { computed } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { Breadcrumbs, Button, PageHeader, PageHeaderMobile } from "frappe-ui";
 import { bootNow } from "@/boot";
 import { isMobile } from "@/screen";
@@ -47,10 +48,13 @@ const props = defineProps({
 	title: String,
 	subtitle: String,
 	crumbs: Array,
-	back: [String, Object, Boolean],
+	back: { type: [String, Object, Boolean], default: undefined }, // absent: shown off the tab bar; false: never
 	onBack: Function,
 });
 const router = useRouter();
+const route = useRoute();
+// the tab bar's screens are where people start; every other one can go back
+const showBack = computed(() => props.back !== false && (!!props.back || !!props.onBack || !!props.crumbs?.length || !route.meta?.tab));
 const chat = computed(() => bootNow()?.chat);
 const openChat = () => window.open(chat.value, "_blank", "noopener");
 
