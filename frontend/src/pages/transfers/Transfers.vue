@@ -11,7 +11,7 @@
 			<RouterLink to="/transfers/push"><Button variant="ghost" size="md" icon="lucide-send" label="Send stock" /></RouterLink>
 		</template>
 	</PageTop>
-	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<PageTabs v-model="tab" :tabs="tabs" label="Transfers" />
 
@@ -59,6 +59,16 @@
 			</ul>
 
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<!-- wide: a table, each detail in its own column -->
+				<li class="hidden items-center gap-3 bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @3xl:flex" aria-hidden="true">
+					<span class="w-9 shrink-0" />
+					<span class="min-w-0 flex-1">{{ tab === "arriving" ? "From" : "To" }}</span>
+					<span class="w-16 shrink-0 text-end">Items</span>
+					<span class="w-28 shrink-0">{{ tab === "to_send" ? "Needed" : "Sent" }}</span>
+					<span class="w-40 shrink-0">{{ tab === "to_send" ? "Asked by" : "Delivery" }}</span>
+					<span class="w-44 shrink-0">{{ tab === "to_send" ? "Request" : "Transfer" }}</span>
+					<span class="w-32 shrink-0" />
+				</li>
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink :to="link(r)" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2">
@@ -70,17 +80,26 @@
 								<template v-else-if="tab === 'arriving'">From {{ r.from_label }}</template>
 								<template v-else>To {{ r.to_label }}</template>
 							</div>
-							<div class="truncate text-xs text-ink-gray-5">
+							<div class="truncate text-xs text-ink-gray-5 @3xl:hidden">
 								{{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}
 								<template v-if="tab === 'to_send'"><span v-if="r.needed_by"> · needed {{ when(r.needed_by) }}</span> · asked by {{ r.asked_by }}</template>
 								<template v-else> · sent {{ r.days === 0 ? "today" : `${r.days} d ago` }}<span v-if="r.delivery"> · {{ r.delivery }}</span></template>
 								· {{ r.name }}
 							</div>
 						</div>
-						<Badge v-if="r.overdue" theme="red" :label="tab === 'to_send' ? late(r) : 'Overdue'" />
-						<Badge v-else-if="r.part_sent" theme="amber" label="Part sent" />
-						<Badge v-else-if="tab === 'arriving' && !r.can_receive" theme="gray" label="View" />
-						<span class="lucide-chevron-right size-4 text-ink-gray-4" />
+						<span class="hidden w-16 shrink-0 text-end text-sm tabular-nums text-ink-gray-7 @3xl:block">{{ r.lines }}</span>
+						<span class="hidden w-28 shrink-0 text-sm text-ink-gray-7 @3xl:block">
+							<template v-if="tab === 'to_send'">{{ r.needed_by ? when(r.needed_by) : "—" }}</template>
+							<template v-else>{{ r.days === 0 ? "today" : `${r.days} d ago` }}</template>
+						</span>
+						<span class="hidden w-40 shrink-0 truncate text-sm text-ink-gray-7 @3xl:block">{{ tab === "to_send" ? r.asked_by : r.delivery || "—" }}</span>
+						<span class="hidden w-44 shrink-0 truncate text-xs text-ink-gray-5 @3xl:block">{{ r.name }}</span>
+						<span class="flex shrink-0 items-center justify-end gap-3 @3xl:w-32">
+							<Badge v-if="r.overdue" theme="red" :label="tab === 'to_send' ? late(r) : 'Overdue'" />
+							<Badge v-else-if="r.part_sent" theme="amber" label="Part sent" />
+							<Badge v-else-if="tab === 'arriving' && !r.can_receive" theme="gray" label="View" />
+							<span class="lucide-chevron-right size-4 text-ink-gray-4" />
+						</span>
 					</RouterLink>
 				</li>
 			</ul>

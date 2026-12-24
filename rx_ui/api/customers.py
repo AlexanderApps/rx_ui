@@ -86,6 +86,46 @@ def search(txt: str = "") -> list[dict]:
 	return rows
 
 
+@frappe.whitelist()
+def overview() -> dict:
+	"""Beside the search when no customer is open (a computer): who owes the most, and who was
+	served last (not the walk-in customer). Sales the person may see (their permissions)."""
+	_need()
+	w = walk_in()
+	owing: dict[str, dict] = {}
+	for r in frappe.get_list(
+		SI,
+		filters={"docstatus": 1, "outstanding_amount": [">", 0]},
+		fields=["customer", "customer_name", "outstanding_amount", "due_date"],
+		order_by="outstanding_amount desc",
+		limit_page_length=500,
+	):
+		if r.customer == w:
+			continue
+		e = owing.setdefault(r.customer, {"name": r.customer, "customer_name": r.customer_name, "owing": 0.0, "overdue": False})
+		e["owing"] = flt(e["owing"] + flt(r.outstanding_amount), 2)
+		e["overdue"] = e["overdue"] or bool(r.due_date and getdate(r.due_date) < getdate(nowdate()))
+	recent, seen = [], set()
+	for r in frappe.get_list(
+		SI,
+		filters={"docstatus": 1, "is_return": 0},
+		fields=["customer", "customer_name", "grand_total", "posting_date", "posting_time"],
+		order_by="posting_date desc, posting_time desc",
+		limit_page_length=60,
+	):
+		if r.customer == w or r.customer in seen:
+			continue
+		seen.add(r.customer)
+		recent.append({"name": r.customer, "customer_name": r.customer_name, "total": flt(r.grand_total, 2), "on": str(r.posting_date)})
+		if len(recent) == 6:
+			break
+	return {
+		"owing": sorted(owing.values(), key=lambda e: -e["owing"])[:6],
+		"recent": recent,
+		"currency": frappe.get_cached_value("Company", scope.default_company(), "default_currency"),
+	}
+
+
 def _credit_limit(customer: str) -> float | None:
 	company = scope.default_company()
 	v = frappe.db.get_value("Customer Credit Limit", {"parent": customer, "parenttype": "Customer", "company": company}, "credit_limit")

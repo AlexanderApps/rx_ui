@@ -11,7 +11,7 @@
 			<Button variant="ghost" size="md" icon="lucide-plus" label="New request" @click="openNew" />
 		</template>
 	</PageTop>
-	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
 		<StickyBar>
 			<div class="mb-3 flex flex-wrap items-center gap-2">
 				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
@@ -32,8 +32,28 @@
 			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt ? "Nothing matches." : status === "active" ? "No open requests. Take one when you promise a customer something you don't have yet: you're told when it arrives." : "Nothing here." }}</div>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
+				<!-- wide: a table, each detail in its own column -->
+				<li class="hidden items-center gap-3 bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @3xl:flex" aria-hidden="true">
+					<span class="w-48 shrink-0">Customer</span>
+					<span class="w-32 shrink-0">Phone</span>
+					<span v-if="o.branches.length > 1" class="w-28 shrink-0">Branch</span>
+					<span class="min-w-0 flex-1">Asked for</span>
+					<span class="w-28 shrink-0">Needed by</span>
+					<span class="w-40 shrink-0" />
+				</li>
 				<li v-for="r in o.rows" :key="r.name">
-					<RouterLink :to="`/requests/${encodeURIComponent(r.name)}`" class="block px-4 py-2.5 hover:bg-surface-gray-1">
+					<RouterLink :to="`/requests/${encodeURIComponent(r.name)}`" class="hidden items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1 @3xl:flex">
+						<span class="w-48 shrink-0 truncate text-sm text-ink-gray-9">{{ r.customer_name }}</span>
+						<span class="w-32 shrink-0 truncate text-sm text-ink-gray-7">{{ r.phone || "—" }}</span>
+						<span v-if="o.branches.length > 1" class="w-28 shrink-0 truncate text-sm text-ink-gray-7">{{ r.branch }}</span>
+						<span class="min-w-0 flex-1 truncate text-sm text-ink-gray-7">{{ r.lines.map((l) => `${l.product}${l.qty !== 1 ? ` ×${qty(l.qty)}` : ""}`).join(", ") }}</span>
+						<span class="w-28 shrink-0 text-sm text-ink-gray-7">{{ r.needed_by ? date(r.needed_by) : "—" }}</span>
+						<span class="flex w-40 shrink-0 flex-wrap justify-end gap-1">
+							<Badge :theme="THEME[r.status] || 'gray'" :label="r.status === 'Ready' ? 'Ready: arrived' : r.status" />
+							<Badge v-if="r.late" theme="red" label="Late" />
+						</span>
+					</RouterLink>
+					<RouterLink :to="`/requests/${encodeURIComponent(r.name)}`" class="block px-4 py-2.5 hover:bg-surface-gray-1 @3xl:hidden">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="text-sm text-ink-gray-9">{{ r.customer_name }}</span>
 							<Badge :theme="THEME[r.status] || 'gray'" :label="r.status === 'Ready' ? 'Ready: arrived' : r.status" />

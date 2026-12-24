@@ -227,6 +227,11 @@ Filter chips (`rx-chips` in `index.css`): a choice with nothing in it is faded (
 on a phone the row stays one line and scrolls sideways. Transfers list requests most overdue
 first, saying how late ("8 days late"), with the needed-by date ahead of the request number.
 
+On a computer, Transfers, Stock count and Customer requests are tables (from 768px of room:
+each detail in its own column, under headings), up to 1200px wide; Customers, with nobody
+open, shows who owes the most and who was served lately beside the search
+(`rx_ui.api.customers.overview`).
+
 ## Phones
 
 Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action

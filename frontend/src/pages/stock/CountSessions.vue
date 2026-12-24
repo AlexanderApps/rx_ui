@@ -11,7 +11,7 @@
 			<Button variant="ghost" size="md" icon="lucide-plus" label="New count" @click="creating = true" />
 		</template>
 	</PageTop>
-	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
+	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
 		<PageTabs v-if="canManage" v-model="tab" :tabs="tabs" label="Stock counts" />
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 
@@ -26,15 +26,29 @@
 				<template v-else><div class="mt-1">A manager starts one.</div></template>
 			</div>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<!-- wide: a table, each detail in its own column -->
+				<li class="hidden items-center gap-3 bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @3xl:flex" aria-hidden="true">
+					<span class="w-9 shrink-0" />
+					<span class="min-w-0 flex-1">Count</span>
+					<span class="w-48 shrink-0">Store</span>
+					<span class="w-28 shrink-0">Type</span>
+					<span class="w-28 shrink-0">Date</span>
+					<span class="w-32 shrink-0" />
+				</li>
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink :to="`/count/${encodeURIComponent(r.name)}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2"><span class="lucide-clipboard-check size-4 text-ink-gray-7" /></div>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium text-ink-gray-9">{{ r.title || r.name }}</div>
-							<div class="truncate text-xs text-ink-gray-5">{{ r.warehouse }} · {{ r.count_type }}<span v-if="r.blind"> · blind</span> · {{ date(r.posting_date) }}</div>
+							<div class="truncate text-xs text-ink-gray-5 @3xl:hidden">{{ r.warehouse }} · {{ r.count_type }}<span v-if="r.blind"> · blind</span> · {{ date(r.posting_date) }}</div>
 						</div>
-						<Badge v-if="r.pending_count" theme="amber" :label="`${r.pending_count} to count`" />
-						<span class="lucide-chevron-right size-4 text-ink-gray-4" />
+						<span class="hidden w-48 shrink-0 truncate text-sm text-ink-gray-7 @3xl:block">{{ r.warehouse }}</span>
+						<span class="hidden w-28 shrink-0 text-sm text-ink-gray-7 @3xl:block">{{ r.count_type }}<span v-if="r.blind" class="text-ink-gray-5"> · blind</span></span>
+						<span class="hidden w-28 shrink-0 text-sm text-ink-gray-7 @3xl:block">{{ date(r.posting_date) }}</span>
+						<span class="flex shrink-0 items-center justify-end gap-3 @3xl:w-32">
+							<Badge v-if="r.pending_count" theme="amber" :label="`${r.pending_count} to count`" />
+							<span class="lucide-chevron-right size-4 text-ink-gray-4" />
+						</span>
 					</RouterLink>
 				</li>
 			</ul>

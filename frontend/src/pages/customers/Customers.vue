@@ -12,12 +12,7 @@
 			</div>
 			<div class="min-w-0 flex-1 overflow-y-auto">
 				<CustomerCard v-if="name" :key="name" :name="name" />
-				<div v-else class="grid h-full place-items-center px-6 text-center text-sm text-ink-gray-5">
-					<div>
-						<span class="lucide-users mx-auto mb-2 block size-6 text-ink-gray-4" />
-						Find a customer by name or phone number.
-					</div>
-				</div>
+				<CustomersOverview v-else />
 			</div>
 		</div>
 	</template>
@@ -47,6 +42,7 @@ import { bootNow } from "@/boot";
 import { isMobile, isWide } from "@/screen";
 import CustomerCard from "./CustomerCard.vue";
 import CustomerList from "./CustomerList.vue";
+import CustomersOverview from "./CustomersOverview.vue";
 
 const canAdd = computed(() => !!bootNow()?.can?.customer);
 const adding = ref(false);
