@@ -36,8 +36,8 @@
 						<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
 						<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Product or facility" aria-label="Find a request" />
 					</label>
-					<div class="flex flex-wrap gap-1.5">
-						<button v-for="f in filters" :key="f.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === f.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = f.k">
+					<div class="rx-chips flex flex-wrap gap-1.5">
+						<button v-for="f in filters" :key="f.k" type="button" :data-empty="f.n === 0" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === f.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = f.k">
 							{{ f.l }}<span v-if="f.n != null" class="tabular-nums opacity-70">{{ f.n }}</span>
 						</button>
 					</div>
@@ -92,8 +92,8 @@
 
 		<!-- ASKED BY US -->
 		<template v-else-if="tab === 'asked'">
-			<div class="mb-3 flex flex-wrap gap-1.5">
-				<button v-for="f in askFilters" :key="f.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="askShow === f.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="askShow = f.k">
+			<div class="mb-3 rx-chips flex flex-wrap gap-1.5">
+				<button v-for="f in askFilters" :key="f.k" type="button" :data-empty="f.n === 0" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="askShow === f.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="askShow = f.k">
 					{{ f.l }}<span v-if="f.n != null" class="tabular-nums opacity-70">{{ f.n }}</span>
 				</button>
 			</div>

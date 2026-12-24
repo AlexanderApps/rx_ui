@@ -23,7 +23,7 @@
 				</label>
 				<div class="w-52"><Choice v-model="group" :options="[{ value: '', label: 'Every group' }, ...groups]" label="Group" :searchable="true" @change="load()" /></div>
 			</div>
-			<div class="mb-3 flex flex-wrap gap-1.5">
+			<div class="mb-3 rx-chips flex flex-wrap gap-1.5">
 				<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
 			</div>
 		</StickyBar>
@@ -40,7 +40,7 @@
 							<div class="truncate text-xs text-ink-gray-5">{{ [r.item_code !== r.item_name ? r.item_code : null, r.item_group, r.generic].filter(Boolean).join(" · ") }}</div>
 						</div>
 						<div class="shrink-0 text-end">
-							<div class="text-sm tabular-nums text-ink-gray-8">{{ r.price != null ? money(r.price, o.currency) : "—" }}</div>
+							<div v-if="r.price != null" class="text-sm tabular-nums text-ink-gray-8">{{ money(r.price, o.currency) }}</div>
 							<div class="text-xs tabular-nums" :class="r.stock == null ? 'text-ink-gray-4' : r.stock > 0 ? 'text-ink-gray-6' : 'text-ink-red-6'">{{ r.stock == null ? "not stocked" : `${qty(r.stock)} ${r.uom}` }}</div>
 						</div>
 						<span class="lucide-chevron-right size-4 shrink-0 text-ink-gray-4" />

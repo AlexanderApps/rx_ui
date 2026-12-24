@@ -37,8 +37,8 @@
 					<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />
 					<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Generic, ingredient or ATC code" aria-label="Find a generic" @input="later" />
 				</label>
-				<div v-if="o" class="mb-3 flex flex-wrap gap-1.5">
-					<button v-for="sh in SHOW" :key="sh.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === sh.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = sh.k; load()">
+				<div v-if="o" class="mb-3 rx-chips flex flex-wrap gap-1.5">
+					<button v-for="sh in SHOW" :key="sh.k" type="button" :data-empty="!o.counts[sh.k || 'all']" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === sh.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = sh.k; load()">
 						{{ sh.l }}<span class="tabular-nums opacity-70">{{ o.counts[sh.k || "all"] }}</span>
 					</button>
 				</div>
@@ -112,7 +112,7 @@
 					<input v-model="atxt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Code or substance, e.g. N02BE01, paracetamol, aspirin" aria-label="Find an ATC code" @input="laterAtc" />
 				</label>
 			</StickyBar>
-			<div v-if="!atxt" class="mb-3 flex flex-wrap gap-1.5">
+			<div v-if="!atxt" class="mb-3 rx-chips flex flex-wrap gap-1.5">
 				<button v-for="g in GROUPS" :key="g[0]" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="group[0] === g[0] ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" :title="g[1]" @click="browse(g[0])"><span class="font-mono">{{ g[0] }}</span> {{ g[1] }}</button>
 			</div>
 			<div v-if="code" class="mb-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">

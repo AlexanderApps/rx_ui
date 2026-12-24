@@ -20,8 +20,8 @@
 				</label>
 				<div v-if="o && o.branches.length > 1" class="w-44"><Choice v-model="branch" :options="[{ value: '', label: 'Every branch' }, ...o.branches]" label="Branch" @change="load()" /></div>
 			</div>
-			<div v-if="o" class="mb-3 flex flex-wrap gap-1.5">
-				<button v-for="s in STATUS" :key="s" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="status === s ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="status = s; load()">
+			<div v-if="o" class="mb-3 rx-chips flex flex-wrap gap-1.5">
+				<button v-for="s in STATUS" :key="s" type="button" :data-empty="!o.counts[s]" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="status === s ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="status = s; load()">
 					{{ s }}<span class="tabular-nums opacity-70">{{ o.counts[s] }}</span>
 				</button>
 			</div>

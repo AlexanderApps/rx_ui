@@ -274,3 +274,27 @@ textarea::placeholder {
 		overflow-x: auto;
 	}
 }
+
+/* filter chips (rx-chips): a choice with nothing in it is faded, unless it's the one picked;
+   on a phone the row stays one line and scrolls sideways */
+.rx-chips > button[data-empty="true"]:not(.bg-surface-gray-9) {
+	opacity: 0.5;
+}
+@media (max-width: 639px) {
+	.rx-chips {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		margin-inline: -1rem;
+		padding-inline: 1rem;
+		min-width: 0;
+		flex-basis: calc(100% + 2rem); /* a row of its own inside a filter row */
+	}
+	.rx-chips::-webkit-scrollbar {
+		display: none;
+	}
+	.rx-chips > * {
+		flex-shrink: 0;
+		white-space: nowrap;
+	}
+}

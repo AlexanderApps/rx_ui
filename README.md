@@ -223,6 +223,10 @@ A page's tabs, search box and filters stay pinned under the header while its lis
 list pane beside a document. When a tab has its own search, the search pins under the tabs. A
 hairline appears under them once rows pass beneath.
 
+Filter chips (`rx-chips` in `index.css`): a choice with nothing in it is faded (unless picked);
+on a phone the row stays one line and scrolls sideways. Transfers list requests most overdue
+first, saying how late ("8 days late"), with the needed-by date ahead of the request number.
+
 ## Phones
 
 Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action

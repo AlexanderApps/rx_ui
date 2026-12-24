@@ -27,8 +27,8 @@
 						<input v-model="search" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Item" aria-label="Find an item" @input="later" />
 					</label>
 				</div>
-				<div v-if="p" class="mb-3 flex flex-wrap gap-1.5">
-					<button v-for="s in STATUSES" :key="s.k" type="button" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; loadPrices(0)">
+				<div v-if="p" class="mb-3 rx-chips flex flex-wrap gap-1.5">
+					<button v-for="s in STATUSES" :key="s.k" type="button" :data-empty="s.k !== 'all' && !p.counts[s.k]" class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; loadPrices(0)">
 						{{ s.l }}<span v-if="s.k !== 'all'" class="tabular-nums opacity-70">{{ p.counts[s.k] || 0 }}</span>
 					</button>
 				</div>

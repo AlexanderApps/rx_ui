@@ -25,7 +25,7 @@
 					</label>
 					<div v-if="o.branches.length > 1" class="w-48"><Choice v-model="branch" :options="[{ value: '', label: 'Every branch' }, ...o.branches]" label="Branch" @change="load" /></div>
 				</div>
-				<div class="mb-3 flex flex-wrap gap-1.5">
+				<div class="mb-3 rx-chips flex flex-wrap gap-1.5">
 					<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
 				</div>
 			</StickyBar>

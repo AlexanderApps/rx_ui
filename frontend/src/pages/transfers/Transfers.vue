@@ -29,9 +29,9 @@
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-amber-1"><span class="lucide-badge-check size-4 text-ink-amber-7" /></div>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium text-ink-gray-9">{{ r.to_label }} asks {{ r.from_label }}</div>
-							<div class="truncate text-xs text-ink-gray-5">{{ r.name }} · {{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}<span v-if="r.needed_by"> · needed {{ date(r.needed_by) }}</span> · asked by {{ r.asked_by }}</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}<span v-if="r.needed_by"> · needed {{ when(r.needed_by) }}</span> · asked by {{ r.asked_by }} · {{ r.name }}</div>
 						</div>
-						<Badge v-if="r.overdue" theme="red" label="Late" />
+						<Badge v-if="r.overdue" theme="red" :label="late(r)" />
 					</RouterLink>
 					<div v-if="r.can_decide" class="flex gap-2">
 						<Button variant="subtle" theme="red" size="sm" icon-left="lucide-x" @click="ask(r)">Decline</Button>
@@ -48,7 +48,7 @@
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2"><span class="lucide-clipboard-list size-4 text-ink-gray-7" /></div>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium text-ink-gray-9">From {{ r.from_label }} <span class="font-normal text-ink-gray-5">for {{ r.to_label }}</span></div>
-							<div class="truncate text-xs text-ink-gray-5">{{ r.name }} · {{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}<span v-if="r.needed_by"> · needed {{ date(r.needed_by) }}</span> · asked by {{ r.asked_by }}</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}<span v-if="r.needed_by"> · needed {{ when(r.needed_by) }}</span> · asked by {{ r.asked_by }} · {{ r.name }}</div>
 							<div v-if="r.reason" class="mt-0.5 text-xs text-ink-red-7">{{ r.decided_by ? `${r.decided_by}: ` : "" }}{{ r.reason }}</div>
 						</div>
 						<Badge :theme="STATES[r.state]?.theme || 'gray'" :label="r.part_sent && r.state === 'To Send' ? 'Part sent' : STATES[r.state]?.label || r.state" />
@@ -71,12 +71,13 @@
 								<template v-else>To {{ r.to_label }}</template>
 							</div>
 							<div class="truncate text-xs text-ink-gray-5">
-								{{ r.name }} · {{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}
-								<template v-if="tab === 'to_send'"><span v-if="r.needed_by"> · needed {{ date(r.needed_by) }}</span> · asked by {{ r.asked_by }}</template>
+								{{ r.lines }} {{ r.lines === 1 ? "item" : "items" }}
+								<template v-if="tab === 'to_send'"><span v-if="r.needed_by"> · needed {{ when(r.needed_by) }}</span> · asked by {{ r.asked_by }}</template>
 								<template v-else> · sent {{ r.days === 0 ? "today" : `${r.days} d ago` }}<span v-if="r.delivery"> · {{ r.delivery }}</span></template>
+								· {{ r.name }}
 							</div>
 						</div>
-						<Badge v-if="r.overdue" theme="red" :label="tab === 'to_send' ? 'Late' : 'Overdue'" />
+						<Badge v-if="r.overdue" theme="red" :label="tab === 'to_send' ? late(r) : 'Overdue'" />
 						<Badge v-else-if="r.part_sent" theme="amber" label="Part sent" />
 						<Badge v-else-if="tab === 'arriving' && !r.can_receive" theme="gray" label="View" />
 						<span class="lucide-chevron-right size-4 text-ink-gray-4" />
@@ -155,7 +156,24 @@ const empty = {
 	sent: "Nothing you sent is still on its way.",
 	asked: "Your branch hasn't asked for stock lately.",
 };
-const rows = computed(() => o.value?.[tab.value] || []);
+// requests by when they're needed: the most overdue first, those with no date last
+const NEEDED = ["to_approve", "to_send", "asked"];
+const rows = computed(() => {
+	const list = o.value?.[tab.value] || [];
+	if (!NEEDED.includes(tab.value)) return list;
+	return [...list].sort((a, b) => (a.needed_by || "9999").localeCompare(b.needed_by || "9999"));
+});
+// a needed-by date, without the year when it's this year's ("Dec 16")
+function when(d) {
+	const t = new Date(`${d}T00:00:00`);
+	if (Number.isNaN(+t)) return d;
+	return t.getFullYear() === new Date().getFullYear() ? t.toLocaleDateString(undefined, { day: "numeric", month: "short" }) : date(d);
+}
+// how late a request is: "3 days late" (from its needed-by date)
+function late(r) {
+	const d = r.needed_by && Math.round((new Date(new Date().toDateString()) - new Date(`${r.needed_by}T00:00:00`)) / 86400000);
+	return d > 0 ? `${d} ${d === 1 ? "day" : "days"} late` : "Late";
+}
 const canRegister = (bootNow()?.actions || []).some((a) => a.key === "transfer-register");
 const link = (r) => (tab.value === "to_send" ? `/transfers/send/${encodeURIComponent(r.name)}` : `/transfers/arrive/${encodeURIComponent(r.name)}`);
 

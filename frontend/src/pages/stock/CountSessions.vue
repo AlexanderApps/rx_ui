@@ -42,7 +42,7 @@
 
 		<!-- ALL COUNTS (managers) -->
 		<template v-else>
-			<div class="mb-3 flex flex-wrap gap-1.5">
+			<div class="mb-3 rx-chips flex flex-wrap gap-1.5">
 				<button
 					v-for="f in FILTERS"
 					:key="f.k"
