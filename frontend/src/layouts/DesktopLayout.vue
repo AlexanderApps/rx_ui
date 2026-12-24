@@ -17,6 +17,7 @@ import AppSidebar from "@/components/AppSidebar.vue";
 import SearchDialog from "@/components/SearchDialog.vue";
 import { searchOpen } from "@/search";
 import { isWide } from "@/screen";
+import { listKeys } from "@/listKeys";
 import { followRoute, workspaceKeys } from "@/workspace";
 
 const route = useRoute();
@@ -24,12 +25,14 @@ followRoute(route);
 const split = computed(() => !!route.meta.split && isWide.value);
 // Ctrl K / ⌘K anywhere opens search (and closes it again)
 // Alt+1…4 (⌃1…4 on a Mac) switch workspace
+// "/" the page's search, ↓ / ↑ through a list's rows (listKeys)
 function key(e) {
 	if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
 		e.preventDefault();
 		searchOpen.value = !searchOpen.value;
 		return;
 	}
+	if (listKeys(e)) return;
 	workspaceKeys(e);
 }
 onMounted(() => window.addEventListener("keydown", key));

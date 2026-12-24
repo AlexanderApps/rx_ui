@@ -19,8 +19,10 @@
 		<div v-if="workspaces.length > 1" ref="sentinel" aria-hidden="true" />
 		<div
 			v-if="workspaces.length > 1"
+			ref="chipRow"
 			class="sticky top-0 z-10 mb-2 flex gap-1.5 overflow-x-auto border-b bg-surface-base py-2 transition-colors"
-			:class="[isMobile ? '-mx-4 px-4 [scrollbar-width:none]' : '-mx-5 flex-wrap px-5', stuck ? 'border-outline-gray-1' : 'border-transparent']"
+			:class="[isMobile ? '-mx-4 px-4 [scrollbar-width:none]' : '-mx-5 flex-wrap px-5', stuck ? 'border-outline-gray-1' : 'border-transparent', isMobile && more ? '[mask-image:linear-gradient(to_right,#000_82%,transparent)]' : '']"
+			@scroll.passive="measure"
 			role="tablist"
 			aria-label="Workspaces"
 		>
@@ -107,6 +109,16 @@ watch(sentinel, (el) => {
 	seen.observe(el);
 });
 onBeforeUnmount(() => seen?.disconnect());
+// a phone: the chips fade out on the right while there are more to scroll to
+const chipRow = ref(null);
+const more = ref(false);
+const measure = () => {
+	const el = chipRow.value;
+	more.value = !!el && el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+};
+watch(chipRow, () => setTimeout(measure, 0));
+window.addEventListener("resize", measure);
+onBeforeUnmount(() => window.removeEventListener("resize", measure));
 const view = computed(() => (everything.value || !workspaces.value.length ? "all" : workspace.value));
 const tabs = computed(() => [
 	...workspaces.value.map((w) => ({ ...w, count: counts.value[w.key] })),

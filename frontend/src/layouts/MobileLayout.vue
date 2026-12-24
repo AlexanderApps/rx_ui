@@ -4,7 +4,7 @@
        · To do (work waiting, with its count; drafts are in it) · Me -->
 <template>
 	<MobileShell>
-		<RouterView :key="viewKey" />
+		<RouterView :key="`${viewKey}:${fresh}`" />
 		<template #nav>
 			<MobileNav v-if="route.meta.tab">
 				<MobileNavItem label="Home" :icon="ICONS.house" :route="{ name: 'home' }" />
@@ -29,6 +29,15 @@
 		</template>
 	</MobileShell>
 	<QuickSheet v-model:open="sheet" />
+	<!-- pull to refresh: the arrow follows the pull, and turns once letting go would reload -->
+	<div
+		v-if="pull || busy"
+		class="pointer-events-none fixed left-1/2 top-14 z-30 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-outline-gray-2 bg-surface-base shadow-sm"
+		:style="{ transform: `translate(-50%, ${busy ? 12 : pull / 2}px)` }"
+		aria-hidden="true"
+	>
+		<span class="lucide-refresh-cw size-4" :class="busy ? 'animate-spin text-ink-gray-7' : pull >= READY ? 'text-ink-gray-9' : 'text-ink-gray-4'" :style="busy ? null : { transform: `rotate(${pull * 3}deg)` }" />
+	</div>
 </template>
 
 <script setup>
@@ -36,7 +45,9 @@ import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { MobileNav, MobileNavItem, MobileShell } from "frappe-ui";
 import QuickSheet from "@/components/QuickSheet.vue";
-import { bootNow } from "@/boot";
+import { bootNow, refreshCounts } from "@/boot";
+import { useLongPressLabels } from "@/longPress";
+import { usePullRefresh } from "@/pullRefresh";
 import { ICONS } from "@/icons";
 import { followRoute } from "@/workspace";
 
@@ -46,4 +57,14 @@ const viewKey = computed(() => route.params.key || route.name);
 const b = computed(() => bootNow());
 const canScan = computed(() => (b.value?.actions || []).some((a) => a.key === "lookup"));
 const sheet = ref(false);
+useLongPressLabels();
+// pull to refresh: the page drawn afresh (its own loading), the counts fetched again
+const fresh = ref(0);
+const { pull, busy, READY } = usePullRefresh(
+	() => document.querySelector('[data-slot="mobile-shell-scroll"]'),
+	async () => {
+		fresh.value++;
+		await refreshCounts().catch(() => {});
+	},
+);
 </script>

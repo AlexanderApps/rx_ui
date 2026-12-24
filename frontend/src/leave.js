@@ -25,8 +25,14 @@ export function askLeave(canSave = false) {
 
 /** In a page: ask before leaving while dirty() is true (nothing to save as a draft):
  * our dialog inside the app, the browser's own when the tab is closed or reloaded. */
+// the pages open now that have unsaved changes to ask about (pull to refresh asks too)
+const guards = new Set();
+export const anyDirty = () => [...guards].some((d) => d());
+
 export function useLeaveGuard(dirty) {
 	onBeforeRouteLeave(async () => (dirty() ? (await askLeave(false)) === "leave" : true));
+	onMounted(() => guards.add(dirty));
+	onBeforeUnmount(() => guards.delete(dirty));
 	const unload = (e) => {
 		if (dirty()) {
 			e.preventDefault();

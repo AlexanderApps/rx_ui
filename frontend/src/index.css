@@ -298,3 +298,17 @@ textarea::placeholder {
 		white-space: nowrap;
 	}
 }
+
+/* a list row reached with ↓ / ↑ (listKeys) */
+main ul > li > a:focus-visible {
+	outline: 2px solid var(--outline-gray-4, #a3a3a3);
+	outline-offset: -2px;
+	background-color: var(--surface-gray-1, #f8f8f8);
+}
+
+/* sideways swipes change tabs (PageTabs): not the browser's back and forward */
+html,
+body,
+[data-slot="mobile-shell-scroll"] {
+	overscroll-behavior-x: none;
+}

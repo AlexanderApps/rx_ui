@@ -126,10 +126,19 @@ import FigureSkeleton from "@/components/skeletons/FigureSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 
+// nothing to show: says so, and offers the other lists that have something in them
+const OTHERS = { low: "Running low", expiring: "Expiring", still: "Not moving" };
 const Empty = (props) =>
 	h("div", { class: "rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center" }, [
 		h("div", { class: "mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2" }, [h("span", { class: "lucide-check size-6 text-ink-green-7" })]),
 		h("div", { class: "text-base font-medium text-ink-gray-9" }, props.text),
+		h(
+			"div",
+			{ class: "mt-3 flex flex-wrap justify-center gap-2" },
+			Object.entries(OTHERS)
+				.filter(([k]) => k !== tab.value && data.value?.[k]?.length)
+				.map(([k, l]) => h(Button, { variant: "subtle", size: "sm", onClick: () => (tab.value = k) }, () => `${l} (${data.value[k].length})`)),
+		),
 	]);
 Empty.props = ["text"];
 

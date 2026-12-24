@@ -3,7 +3,7 @@
      Nothing when none may be used. Used for screens kept out of the sidebar
      (rx_ui.api.boot.NOT_IN_SIDEBAR): Settings → Set up, the Items list. -->
 <template>
-	<nav v-if="links.length" class="flex flex-wrap items-center gap-1.5" :aria-label="label">
+	<nav v-if="links.length" class="rx-chips flex flex-wrap items-center gap-1.5" :aria-label="label">
 		<span v-if="label" class="me-1 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ label }}</span>
 		<RouterLink
 			v-for="a in links"

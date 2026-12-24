@@ -44,6 +44,9 @@
 
 			<div v-if="!data.sales && !data.returns.count" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
 				No sales {{ date === data.today ? "yet today" : "that day" }}.
+				<div v-if="date === data.today && pos" class="mt-3">
+					<a :href="pos.url" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-shopping-cart">Open POS</Button></a>
+				</div>
 			</div>
 
 			<div v-else class="mt-4 grid items-start gap-4 @3xl:grid-cols-2">
@@ -155,6 +158,7 @@ import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import FigureSkeleton from "@/components/skeletons/FigureSkeleton.vue";
 import { api, errorText } from "@/api";
+import { bootNow } from "@/boot";
 import { money } from "@/format";
 
 // small pieces, only used here
@@ -192,6 +196,8 @@ List.props = ["rows"];
 
 const route = useRoute();
 const router = useRouter();
+// the till, for an empty day (Rx Setup's POS action, when they may open it)
+const pos = computed(() => (bootNow()?.actions || []).find((x) => (x.key === "link/pos" || x.key === "pos") && x.url));
 const data = ref(null);
 const loading = ref(false);
 const error = ref("");

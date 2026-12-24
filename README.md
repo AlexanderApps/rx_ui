@@ -232,6 +232,15 @@ each detail in its own column, under headings), up to 1200px wide; Customers, wi
 open, shows who owes the most and who was served lately beside the search
 (`rx_ui.api.customers.overview`).
 
+On a phone: pull a page down from its top to reload it (`pullRefresh.js`; asks first with
+unsaved changes); hold an icon-only button to see what it does (`longPress.js`); swipe
+sideways across a page with tabs to change tab (`PageTabs`; the browser's own swipe-back is
+off, `overscroll-behavior-x`); shortcut chips (`ScreenLinks`) stay on one line; Home's
+workspace chips fade on the right while there are more. On a computer (`listKeys.js`): `/`
+jumps to the page's search, ↓ / ↑ move through a list's rows, Enter opens one. Empty
+screens offer a next step (Today's sales: Open POS; Stock health: the other lists with
+something in them).
+
 ## Phones
 
 Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action
