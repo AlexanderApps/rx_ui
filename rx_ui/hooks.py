@@ -13,8 +13,9 @@ website_route_rules = [
 	{"from_route": "/rx/<path:app_path>", "to_route": "rx"},
 ]
 
-# Rx Home (rx_setup): a tile for each screen the person may use
-rx_home_tiles = "rx_ui.api.boot.home_tiles"
+# Rx Home (rx_setup) keeps its own cards, pointing at the desk (RxPharm): rx_ui adds none and
+# replaces none. ACTIONS' `home` entries only say which rx_ui screen a card's key opens here
+# (rx_ui.api.nav: To do, badges).
 
 # rx_ui is the default view (rx_ui.landing): regular staff land in /rx after logging in and at
 # the desk's front door; System Managers and the Rx Power User role keep the desk

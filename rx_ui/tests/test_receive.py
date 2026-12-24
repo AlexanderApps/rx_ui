@@ -62,10 +62,12 @@ class TestBatch(unittest.TestCase):
 
 
 class TestBoot(unittest.TestCase):
-	def test_tiles_point_at_screens(self):
-		t = boot.home_tiles()
-		self.assertTrue(all(x["kind"] == "url" and x["target"].startswith("/rx/") for x in t))
-		self.assertIn("receive_stock", [x["key"] for x in t])
+	def test_rx_home_stays_on_the_desk(self):
+		# Rx Home's cards point at the desk (RxPharm): rx_ui adds or replaces none
+		self.assertFalse(frappe.get_hooks("rx_home_tiles", app_name="rx_ui"))
+		from rx_setup.home.registry import all_tiles
+
+		self.assertFalse([t["key"] for t in all_tiles() if str(t.get("target", "")).startswith("/rx/")])
 
 	def test_broken_check_hides_only_that_screen(self):
 		bad = {"key": "x", "label": "X", "description": "", "icon": "", "check": "rx_ui.nope.can_use"}

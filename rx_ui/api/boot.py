@@ -1,9 +1,11 @@
-"""What the /rx app needs at start, and its tiles on Rx Home.
+"""What the /rx app needs at start.
 
 Each screen is an ACTION: a key (the route under /rx), a label, and a check saying who
 may use it. Add a screen: add it here, its page in frontend/src/pages, its API module.
 NOT_IN_SIDEBAR: screens kept out of the sidebar (still in Find an action, Home, the phone's
 Start sheet, and the sidebar if the person pins it), each reached from another screen too.
+An action's `home`: the Rx Home card key(s) it answers to here (To do, badges: rx_ui.api.nav).
+Rx Home itself keeps its own cards, pointing at the desk: rx_ui adds or replaces none.
 """
 
 from __future__ import annotations
@@ -310,7 +312,7 @@ ACTIONS = [
 		"check": "rx_ui.api.approvals.can_use",
 		"badge": "rx_ui.api.boot.approvals_badge",
 		"tone": "orange",
-		# Rx Home's two approval tiles open here (each for its own approvers, with its badge)
+		# Rx Home's two approval cards answer to this screen here (each for its own approvers, with its badge)
 		"home": [
 			{"key": "approve_orders", "section": "Buy", "label": "Orders to approve", "order": 33, "query": "?type=po",
 			 "check": "rx_ui.api.approvals.po_can_use", "badge": "rx_setup.ui_api.purchasing.pending_approval"},
@@ -379,7 +381,7 @@ ACTIONS = [
 		"icon": "truck",
 		"section": "Buy",
 		"check": "rx_ui.api.receive.can_use",
-		# replaces Rx Home's own "Receive purchase" tile (rx_setup home/tiles.py)
+		# Rx Home's "Receive purchase" card answers to this screen here (rx_setup home/tiles.py)
 		"home": {"key": "receive_stock", "section": "Buy", "label": "Receive purchase", "order": 40},
 	},
 	{
@@ -772,31 +774,3 @@ def _drafts() -> int:
 @frappe.whitelist()
 def get_boot() -> dict:
 	return boot()
-
-
-def home_tiles() -> list[dict]:
-	"""hooks rx_home_tiles: a url tile for each screen (the check runs per person). A screen
-	may stand in for several of Rx Home's tiles (home: a list), each with its own check,
-	query and badge. stands_in: where rx_stock, rx_care or rx_delivery adds a tile with the
-	same key, this one takes its place quietly (rx_setup home/registry.py)."""
-	out = []
-	for a in ACTIONS:
-		homes = a.get("home")
-		if not homes:
-			continue
-		for h in homes if isinstance(homes, list) else [homes]:
-			t = {
-				"key": h["key"],
-				"order": h.get("order"),
-				"label": h.get("label") or a["label"],
-				"section": h["section"],
-				"icon": h.get("icon") or a["icon"],
-				"kind": "url",
-				"target": f"/rx/{a['key']}{h.get('query') or ''}",
-				"check": h.get("check") or a["check"],
-				"stands_in": True,
-			}
-			if h.get("badge"):
-				t["badge"] = h["badge"]
-			out.append(t)
-	return out
