@@ -3,7 +3,8 @@
      You: Profile, Password, Preferences (branch, workspace, theme), Pinned. Pharmacy (who may use
      Settings): All settings with a search, then one tab per group of rx_ui.api.settings. Set up:
      the screens set once (branches, payment methods, …): they open as pages, closing the dialog.
-     Advanced → Platform (the RxPharm administrator): company, modules, features, Rx Home, email…
+     Advanced → Platform (the RxPharm administrator): company, modules, features, Rx Home, email…;
+     Preview & Apply (whoever Rx Setup lets apply): the setup put onto the system.
      Closing with unsaved changes asks first. -->
 <template>
 	<SettingsDialog v-model:open="open" v-model:tab="settings.tab" :unmount-on-hide="false" :keyboard-shortcut="false" size="5xl">
@@ -32,11 +33,16 @@
 					{{ g.label }}
 				</SettingsNavItem>
 			</SettingsNavGroup>
-			<!-- the platform's sections: the RxPharm administrator only (the server sends them to no one else) -->
-			<SettingsNavGroup v-if="(idx?.groups || []).some((x) => x.advanced)" label="Advanced">
+			<!-- the platform's sections: the RxPharm administrator only (the server sends them to no one
+			     else); Preview & Apply: whoever Rx Setup lets apply (the owner too) -->
+			<SettingsNavGroup v-if="canPharmacy && ((idx?.groups || []).some((x) => x.advanced) || idx?.can_apply)" label="Advanced">
 				<SettingsNavItem v-for="g in idx.groups.filter((x) => x.advanced)" :key="g.label" :value="`pharmacy:${g.label}`">
 					<template #prefix><span class="lucide-shield size-4 shrink-0 text-ink-gray-6" /></template>
 					Platform
+				</SettingsNavItem>
+				<SettingsNavItem v-if="idx.can_apply" value="apply">
+					<template #prefix><span class="lucide-rocket size-4 shrink-0 text-ink-gray-6" /></template>
+					Preview &amp; Apply
 				</SettingsNavItem>
 			</SettingsNavGroup>
 			<SettingsNavGroup v-if="setUp.length" label="Set up">
@@ -60,6 +66,7 @@
 				<SettingsPanel v-for="g in idx?.groups || []" :key="g.label" :value="`pharmacy:${g.label}`">
 					<PharmacyPanel :idx="idx" :group="g" :section="settings.tab === `pharmacy:${g.label}` ? settings.section : null" @dirty="mark" />
 				</SettingsPanel>
+				<SettingsPanel v-if="idx?.can_apply" value="apply"><ApplyPanel v-if="settings.tab === 'apply'" /></SettingsPanel>
 			</template>
 		</SettingsContent>
 	</SettingsDialog>
@@ -70,6 +77,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Avatar, Button, SettingsContent, SettingsDialog, SettingsNavGroup, SettingsNavItem, SettingsPanel, SettingsSidebar } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
+import ApplyPanel from "./ApplyPanel.vue";
 import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import PasswordPanel from "./PasswordPanel.vue";
 import PharmacyPanel from "./PharmacyPanel.vue";

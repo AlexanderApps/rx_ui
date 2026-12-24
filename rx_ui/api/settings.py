@@ -16,7 +16,7 @@ save     one section's changes, saved as the desk form would (Rx Setup's rules: 
 
 The options are Rx Setup's own (labels, help text, choices, depends-on): this module picks
 which sections show and draws nothing itself. Most take effect at once; those marked
-"after Apply" reach the system when the owner runs Preview & Apply in Rx Setup.
+"after Apply" reach the system at the next Preview & Apply (Advanced → Preview & Apply, rx_ui.api.setup_apply).
 """
 
 from __future__ import annotations
@@ -158,7 +158,9 @@ def index() -> dict:
 			)
 		if rows:
 			groups.append({"label": _(label), "sections": rows, "advanced": label in ADVANCED})
-	return {"groups": groups, "desk_url": "/app/rx-setup-settings"}
+	from rx_ui.api.setup_apply import can_apply
+
+	return {"groups": groups, "desk_url": "/app/rx-setup-settings", "can_apply": can_apply()}
 
 
 def _multi_link(df) -> tuple[str | None, str | None]:

@@ -38,7 +38,7 @@
 				</div>
 				<button v-if="query && hidden" type="button" class="mt-2 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="showAll = true">Show the other {{ hidden }} {{ hidden === 1 ? "option" : "options" }}</button>
 				<div v-if="data.editable" class="mt-4 flex items-center justify-end gap-2 border-t border-outline-gray-1 pt-3">
-					<p v-if="meta.after_apply && dirty" class="me-auto text-xs text-ink-gray-5">Reaches the system when the owner runs Preview &amp; Apply in Rx Setup.</p>
+					<p v-if="meta.after_apply && dirty" class="me-auto text-xs text-ink-gray-5">Reaches the system at the next Preview &amp; Apply (Settings → Advanced).</p>
 					<Button v-if="dirty" variant="ghost" size="sm" @click="reset">Undo</Button>
 					<Button variant="solid" size="sm" icon-left="lucide-check" :loading="busy" :disabled="!dirty" @click="save">Save</Button>
 				</div>
