@@ -51,20 +51,16 @@
 
 			<div class="mt-5 grid items-start gap-5" :class="hasCare ? '@3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''">
 			<div v-if="!hasCare && c.vitals && !c.walk_in" class="@3xl:col-span-2 -mb-2">
-				<RouterLink :to="`/vitals/${encodeURIComponent(c.name)}`" class="inline-flex items-center gap-1.5 text-sm font-medium text-ink-gray-7 hover:text-ink-gray-9">
-					<span class="lucide-activity size-4" />Record vitals
-				</RouterLink>
+				<RouterLink :to="`/vitals/${encodeURIComponent(c.name)}`"><Button variant="subtle" size="sm" icon-left="lucide-activity">Record vitals</Button></RouterLink>
 			</div>
 			<section v-if="hasCare">
-				<div class="mb-1.5">
+				<div class="mb-2.5">
 					<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Medication</h3>
-					<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-						<RouterLink v-if="c.can_medication" :to="{ path: '/medication/new', query: { patient: c.name } }" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9"><span class="lucide-plus size-4" />Medicine</RouterLink>
-						<RouterLink v-if="c.vitals" :to="`/vitals/${encodeURIComponent(c.name)}`" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9">
-							<span class="lucide-activity size-4" />Record vitals
-						</RouterLink>
-						<RouterLink v-if="c.can_refer" :to="{ path: '/referrals', query: { patient: c.name } }" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9"><span class="lucide-send size-4" />Refer</RouterLink>
-						<a v-if="c.record_url" :href="c.record_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Health record</a>
+					<div class="mt-2 flex flex-wrap items-center gap-1.5">
+						<RouterLink v-if="c.can_medication" :to="{ path: '/medication/new', query: { patient: c.name } }"><Button variant="subtle" size="sm" icon-left="lucide-plus">Medicine</Button></RouterLink>
+						<RouterLink v-if="c.vitals" :to="`/vitals/${encodeURIComponent(c.name)}`"><Button variant="subtle" size="sm" icon-left="lucide-activity">Record vitals</Button></RouterLink>
+						<RouterLink v-if="c.can_refer" :to="{ path: '/referrals', query: { patient: c.name } }"><Button variant="subtle" size="sm" icon-left="lucide-send">Refer</Button></RouterLink>
+						<a v-if="c.record_url" :href="c.record_url" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-printer">Health record</Button></a>
 					</div>
 				</div>
 				<ul v-if="c.care.medications.length" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
