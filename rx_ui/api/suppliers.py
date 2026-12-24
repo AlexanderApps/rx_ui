@@ -179,7 +179,7 @@ def card(name: str) -> dict:
 			"""select sum(base_net_total) from `tabPurchase Order` where docstatus = 1 and supplier = %(s)s and transaction_date >= %(since)s""",
 			{"s": name, "since": add_months(nowdate(), -12)},
 		)[0][0])
-	from rx_ui.api import payments, purchasing, receive
+	from rx_ui.api import payments, purchasing, receive, supplier_returns
 
 	terms = s.payment_terms
 	return {
@@ -201,6 +201,7 @@ def card(name: str) -> dict:
 		"prices": _prices(name),
 		"can_order": purchasing.can_use(),
 		"can_receive": receive.can_use(),
+		"can_return": supplier_returns.can_use(),
 		"can_pay": payments.can_use(),
 	}
 

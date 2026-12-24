@@ -4,7 +4,7 @@ expiring soon, those expired — or every batch, by item, batch number or name; 
 each of the person's warehouses (and how much elsewhere), and its movements. Those who may
 change batches correct the expiry and manufacturing dates (the change kept as a comment) and
 switch a batch off (ERPNext's Disabled: no longer picked); an expired one with stock opens
-Write off.
+Write off, and one from a supplier opens Return to supplier.
 
 Stock per batch is ERPNext's: the Serial and Batch Entries of stock ledger entries that stand
 (and the older entries with the batch on the ledger line itself), so a pick list's bundle
@@ -179,8 +179,22 @@ def get(batch_no: str) -> dict:
 		],
 		"can_edit": can_edit(),
 		"can_write_off": bool(row["expired"] and qty_here > 0 and can_write_off()),
+		"return_to": _return_to(b),
 		"desk_url": f"/app/batch/{frappe.utils.quote(b.name)}",
 	}
+
+
+def _return_to(b) -> str | None:
+	"""The supplier the batch can go back to (Return to supplier), when the person may."""
+	from rx_ui.api.supplier_returns import can_use as can_return
+
+	if not can_return():
+		return None
+	if b.supplier:
+		return b.supplier
+	if b.reference_doctype in ("Purchase Receipt", "Purchase Invoice") and b.reference_name:
+		return frappe.db.get_value(b.reference_doctype, b.reference_name, "supplier")
+	return None
 
 
 @frappe.whitelist(methods=["POST"])

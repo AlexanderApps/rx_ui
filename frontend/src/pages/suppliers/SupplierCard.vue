@@ -1,7 +1,7 @@
 <!-- A supplier's card (rx_ui.api.suppliers): contact and terms, what we owe them (overdue),
      bought in 12 months; their prices for what we buy most (last, change, a small trend),
      open orders and recent deliveries at the person's branches, unpaid invoices.
-     New order, Receive and Pay start from here. -->
+     New order, Receive, Return goods and Pay start from here. -->
 <template>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" />
@@ -24,6 +24,9 @@
 					</RouterLink>
 					<RouterLink v-if="c.can_receive" :to="{ path: '/receive', query: { supplier: c.name, supplier_name: c.supplier_name } }">
 						<Button variant="subtle" size="sm" icon-left="lucide-package-open">Receive</Button>
+					</RouterLink>
+					<RouterLink v-if="c.can_return" :to="{ path: '/supplier-return', query: { supplier: c.name } }">
+						<Button variant="subtle" size="sm" icon-left="lucide-package-minus">Return goods</Button>
 					</RouterLink>
 					<RouterLink v-if="c.can_pay && c.owed > 0" :to="`/pay-out/${encodeURIComponent(c.name)}`">
 						<Button variant="subtle" size="sm" icon-left="lucide-banknote">Pay</Button>

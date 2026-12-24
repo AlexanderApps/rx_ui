@@ -31,6 +31,7 @@ NOT_IN_SIDEBAR = {
 	"bundles": "Settings, Items list",
 	"lists": "Settings",
 	"batches": "Items list, Item lookup, Stock health",
+	"supplier-return": "Suppliers, Batches, Write off",
 }
 # a hidden screen's count shows on the screen it's reached from
 BADGE_HOST = {"offline": "shifts", "cheques": "pay-in"}
@@ -265,6 +266,14 @@ ACTIONS = [
 		"icon": "layers",
 		"section": "Stock",
 		"check": "rx_ui.api.batches.can_use",
+	},
+	{
+		"key": "supplier-return",
+		"label": "Return to supplier",
+		"description": "Expired, damaged or recalled stock back to the supplier it came from",
+		"icon": "package-minus",
+		"section": "Stock",
+		"check": "rx_ui.api.supplier_returns.can_use",
 	},
 	{
 		"key": "lists",

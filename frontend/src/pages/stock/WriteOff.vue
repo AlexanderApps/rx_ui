@@ -32,6 +32,7 @@
 			<p class="mt-1 text-sm text-ink-gray-6">{{ done.name }}: into {{ done.to }}.{{ done.submitted ? "" : " A manager submits it to take it out of stock." }}</p>
 			<div class="mt-6 flex flex-col gap-2">
 				<Button variant="solid" size="md" icon-left="lucide-plus" @click="again">Write off more</Button>
+				<RouterLink v-if="canReturn" to="/supplier-return" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-package-minus size-4" />Return it to the supplier</RouterLink>
 				<a :href="done.desk_url" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Open {{ done.name }} in the desk</a>
 			</div>
 		</section>
@@ -148,6 +149,7 @@ import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import DestroyPanel from "./DestroyPanel.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { bootNow } from "@/boot";
 import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
@@ -162,6 +164,8 @@ import { confirmAction, useLeaveGuard } from "@/leave";
 
 const M = "rx_ui.api.stock.";
 const route = useRoute();
+// written-off stock can still go back to its supplier
+const canReturn = (bootNow()?.actions || []).some((a) => a.key === "supplier-return");
 const router = useRouter();
 const TABS = [
 	{ k: "write-off", l: "Write off" },

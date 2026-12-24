@@ -33,6 +33,7 @@ export const ICONS = {
 	tags: "lucide-tags",
 	"folder-tree": "lucide-folder-tree",
 	layers: "lucide-layers",
+	"package-minus": "lucide-package-minus",
 	// Rx Home's tiles with a count (they show in To do)
 	pill: "lucide-pill",
 	"badge-check": "lucide-badge-check",

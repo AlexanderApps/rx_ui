@@ -1,15 +1,17 @@
 <!-- /batches/<batch>: one batch (rx_ui.api.batches.get): its item, expiry and manufacturing
      dates, supplier and the receipt it came in on; its stock in each of my warehouses (and how
      much elsewhere); its movements here. Those who may change batches correct the dates (kept
-     as a comment) and switch it off; an expired one with stock opens Write off. -->
+     as a comment) and switch it off; an expired one with stock opens Write off; one from a supplier, Return to supplier. -->
 <template>
 	<PageTop :title="b ? b.batch_no : 'Batch'" :subtitle="b?.item_name" :crumbs="[{ label: 'Batches', to: '/batches' }]">
 		<template v-if="b" #actions>
 			<a :href="b.desk_url"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
+			<RouterLink v-if="returnLink" :to="returnLink"><Button variant="subtle" size="sm" icon-left="lucide-package-minus">Return to supplier</Button></RouterLink>
 			<Button v-if="b.can_edit" variant="subtle" size="sm" icon-left="lucide-calendar" @click="edit">Correct dates</Button>
 		</template>
-		<template v-if="b?.can_edit" #mobile>
-			<Button variant="ghost" size="md" icon="lucide-calendar" label="Correct dates" @click="edit" />
+		<template v-if="b?.can_edit || returnLink" #mobile>
+			<RouterLink v-if="returnLink" :to="returnLink"><Button variant="ghost" size="md" icon="lucide-package-minus" label="Return to supplier" /></RouterLink>
+			<Button v-if="b.can_edit" variant="ghost" size="md" icon="lucide-calendar" label="Correct dates" @click="edit" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -89,7 +91,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { Button, Dialog, toast } from "frappe-ui";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -117,6 +119,9 @@ async function load() {
 	}
 }
 watch(() => props.name, () => ((b.value = null), load()), { immediate: true });
+
+// back to its supplier: from here or from the branch's Expired-Damaged (written off)
+const returnLink = computed(() => (b.value?.return_to ? { path: "/supplier-return", query: { supplier: b.value.return_to, batch: b.value.batch_no } } : null));
 
 const dlg = ref(false);
 const busy = ref(false);
