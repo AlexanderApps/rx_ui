@@ -3,6 +3,7 @@
      You: Profile, Password, Preferences (branch, workspace, theme), Pinned. Pharmacy (who may use
      Settings): All settings with a search, then one tab per group of rx_ui.api.settings. Set up:
      the screens set once (branches, payment methods, …): they open as pages, closing the dialog.
+     Advanced → Platform (the RxPharm administrator): company, modules, features, Rx Home, email…
      Closing with unsaved changes asks first. -->
 <template>
 	<SettingsDialog v-model:open="open" v-model:tab="settings.tab" :unmount-on-hide="false" :keyboard-shortcut="false" size="5xl">
@@ -26,9 +27,16 @@
 					<template #prefix><span class="lucide-search size-4 shrink-0 text-ink-gray-6" /></template>
 					All settings
 				</SettingsNavItem>
-				<SettingsNavItem v-for="g in idx?.groups || []" :key="g.label" :value="`pharmacy:${g.label}`">
+				<SettingsNavItem v-for="g in (idx?.groups || []).filter((x) => !x.advanced)" :key="g.label" :value="`pharmacy:${g.label}`">
 					<template #prefix><span :class="[groupIcon(g.label), 'size-4 shrink-0 text-ink-gray-6']" /></template>
 					{{ g.label }}
+				</SettingsNavItem>
+			</SettingsNavGroup>
+			<!-- the platform's sections: the RxPharm administrator only (the server sends them to no one else) -->
+			<SettingsNavGroup v-if="(idx?.groups || []).some((x) => x.advanced)" label="Advanced">
+				<SettingsNavItem v-for="g in idx.groups.filter((x) => x.advanced)" :key="g.label" :value="`pharmacy:${g.label}`">
+					<template #prefix><span class="lucide-shield size-4 shrink-0 text-ink-gray-6" /></template>
+					Platform
 				</SettingsNavItem>
 			</SettingsNavGroup>
 			<SettingsNavGroup v-if="setUp.length" label="Set up">

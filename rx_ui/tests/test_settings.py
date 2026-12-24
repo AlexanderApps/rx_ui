@@ -1,5 +1,6 @@
-"""Settings (rx_ui.api.settings): every Rx Setup Settings section but the platform ones is here
-(or on its own screen: price rules, markups, credit groups); tables edited row by row (rows added
+"""Settings (rx_ui.api.settings): every Rx Setup Settings section is here (or on its own screen:
+price rules, markups, credit groups), the platform ones under Advanced for the administrator only,
+with no password or licence key ever drawn; tables edited row by row (rows added
 and taken out, a fixed list's ticks only, required columns); a flow fills its ticks, also those
 kept in another section. Rolled back.
 bench --site <test-site> run-tests --module rx_ui.tests.test_settings
@@ -22,7 +23,7 @@ class TestSettings(unittest.TestCase):
 	def tearDown(self):
 		frappe.db.rollback()
 
-	def test_every_section_but_platform(self):
+	def test_every_section_has_a_place(self):
 		from rx_setup.ui_api.levels import section_levels
 
 		levels = section_levels()
@@ -35,8 +36,47 @@ class TestSettings(unittest.TestCase):
 			elif cur and df.fieldtype in S.TYPES and not df.hidden:
 				sections[cur] += 1  # sections with options only
 		for k, n in sections.items():
-			if n and k not in ELSEWHERE and levels.get(k, "business") not in ("platform", "status"):
+			if n and k not in ELSEWHERE and k not in S.CONTINUES and levels.get(k, "business") != "status":
 				self.assertIn(k, shown, f"{k} isn't in Settings")
+
+	def test_platform_for_the_administrator_only(self):
+		got = S.index()
+		adv = [g for g in got["groups"] if g["advanced"]]
+		self.assertEqual(len(adv), 1)
+		keys = {s["key"] for s in adv[0]["sections"]}
+		self.assertTrue({"sb_company", "sb_features", "sb_email", "sb_backups"} <= keys)
+		self.assertTrue(all(s["editable"] for s in adv[0]["sections"]))
+		owner = "rxui-settings-owner@example.com"
+		if not frappe.db.exists("User", owner):
+			frappe.get_doc({"doctype": "User", "email": owner, "first_name": "Owner", "send_welcome_email": 0}).insert(ignore_permissions=True)
+		u = frappe.get_doc("User", owner)
+		u.set("roles", [{"role": "Rx Setup Manager"}])
+		u.save(ignore_permissions=True)
+		frappe.set_user(owner)
+		self.assertFalse([g for g in S.index()["groups"] if g["advanced"]])
+		with self.assertRaises(frappe.PermissionError):
+			S.section("sb_email")
+		with self.assertRaises(frappe.PermissionError):
+			S.save("sb_features", json.dumps({"feature_chat": 0}))
+		self.assertTrue(S.section("sb_pricing")["editable"])  # their own still opens
+
+	def test_no_password_or_licence_key(self):
+		for key in ("sb_email", "sb_rxlabel"):
+			got = S.section(key)
+			names = {f["fieldname"] for f in got["fields"]}
+			self.assertFalse(names & {"email_password", "rxlabel_license_key"})
+			self.assertFalse(set(got["values"]) & {"email_password", "rxlabel_license_key"})
+		email = next(s for g in S.index()["groups"] for s in g["sections"] if s["key"] == "sb_email")
+		self.assertIn("never shown here", email["description"])
+
+	def test_endpoints_callable_from_the_page(self):
+		for fn in (S.index, S.section, S.save, S.search_link):
+			self.assertIn(fn, frappe.whitelisted, f"{fn.__name__} isn't callable from the page")
+		self.assertNotIn(S._may_see, frappe.whitelisted)
+
+	def test_platform_tables_open(self):
+		got = S.section("sb_warehouses")
+		self.assertIn("warehouse_types", {f["fieldname"] for f in got["fields"]})
 
 	def test_table_rows_added_and_taken_out(self):
 		rows = S.section("sb_stock_tables")["values"]["item_groups"]

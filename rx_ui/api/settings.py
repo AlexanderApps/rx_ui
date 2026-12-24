@@ -1,7 +1,10 @@
 """Settings (the settings dialog): every part of Rx Setup Settings a pharmacy changes for itself
 (its "business" sections, and the accounts ones for accounts staff), in groups of collapsible
-sections. Only the platform sections (rx_setup.levels: company, modules, features, email,
-backups…) stay in the desk. Price rules, markups by item group and credit customer groups are
+sections; and Advanced: the platform sections (rx_setup.levels: company, naming, modules,
+features, stock policy, warehouses, RxLabel, Quick View tabs, Rx Home, branding, email,
+numbering, administration, drift check, backups), for the RxPharm administrator only (System
+Manager: the platform level). Passwords and licence keys are never drawn here: they're set in
+the desk or come from the environment. Price rules, markups by item group and credit customer groups are
 on their own screens (Pricing, Credit). Tables (item groups, units, print documents) are edited
 row by row here too.
 
@@ -38,14 +41,39 @@ GROUPS = [
 	("Printing", ["sb_printing"]),
 	("Chat", ["sb_chat"]),
 	("Accounts", ["sb_taxes", "sb_withholding", "sb_write_offs", "sb_cheques"]),
+	(
+		"Advanced",
+		[
+			"sb_company", "sb_naming", "sb_modules", "sb_features", "sb_stock", "sb_warehouses", "sb_rxlabel", "sb_item_form",
+			"sb_home", "sb_home_tiles", "sb_home_dashboard", "sb_branding", "sb_email", "sb_numbering", "sb_admin", "sb_drift",
+			"sb_backups",
+		],
+	),
 ]
+# groups drawn apart in the dialog's menu: the platform's, for the administrator
+ADVANCED = {"Advanced"}
+# what a section can't do here (its secret stays in the desk), added to its help
+NOTES = {
+	"sb_email": "The password is set in Rx Setup in the desk, or comes from the environment variable: it's never shown here.",
+	"sb_rxlabel": "The licence key is set in Rx Setup in the desk, or comes from the environment variable: it's never shown here.",
+	"sb_backups": "The latest backup's status is in Rx Setup in the desk.",
+}
 # a section with no fields of its own above its table: drawn as one card with the one before it
-CONTINUES = {"sb_printing_tables": "sb_printing"}
+CONTINUES = {
+	"sb_printing_tables": "sb_printing",
+	"sb_warehouses_tables": "sb_warehouses",
+	"sb_item_form_tables": "sb_item_form",
+	"sb_home_widgets": "sb_home_dashboard",
+	"sb_numbering_tables": "sb_numbering",
+}
 # a section break with no label of its own
 LABELS = {"sb_stock_tables": "Item Groups"}
 AFTER_APPLY = {
 	"sb_item_defaults", "sb_taxes", "sb_company_details", "sb_pos", "sb_pos_credit", "sb_purchasing", "sb_po_approval",
 	"sb_stock_tables", "sb_uoms", "sb_uom_units", "sb_printing", "sb_chat", "sb_withholding", "sb_write_offs", "sb_cheques",
+	# the platform's: written to the system by their Preview & Apply steps
+	"sb_company", "sb_naming", "sb_modules", "sb_stock", "sb_warehouses", "sb_rxlabel", "sb_item_form", "sb_branding",
+	"sb_email", "sb_numbering",
 }
 TYPES = {
 	"Check": "check", "Select": "select", "Data": "data", "Small Text": "text", "Text": "text", "Int": "int",
@@ -89,7 +117,8 @@ def _sections() -> dict[str, dict]:
 		if df.fieldtype == "Section Break":
 			cur = df.fieldname if df.fieldname in wanted else CONTINUES.get(df.fieldname) if CONTINUES.get(df.fieldname) in out else None
 			if cur and cur not in out:
-				out[cur] = {"label": _(df.label or LABELS.get(cur, "")), "description": _(df.description or ""), "fields": []}
+				desc = " ".join(x for x in (_(df.description or ""), _(NOTES[cur]) if cur in NOTES else "") if x)
+				out[cur] = {"label": _(df.label or LABELS.get(cur, "")), "description": desc, "fields": []}
 			continue
 		if cur and df.fieldtype in TYPES and not df.hidden:
 			out[cur]["fields"].append(df)
@@ -128,7 +157,7 @@ def index() -> dict:
 				}
 			)
 		if rows:
-			groups.append({"label": _(label), "sections": rows})
+			groups.append({"label": _(label), "sections": rows, "advanced": label in ADVANCED})
 	return {"groups": groups, "desk_url": "/app/rx-setup-settings"}
 
 
@@ -229,12 +258,22 @@ def _value(doc, df):
 	return v
 
 
+def _may_see(key: str) -> None:
+	"""A section beyond the person's levels isn't theirs to read either (the menu doesn't show
+	it): the platform's for the administrator, the accounts ones for accounts staff. Business
+	sections show to all who use Settings (view only without the business level)."""
+	level = _level_of(key)
+	if level != "business" and level not in _levels():
+		frappe.throw(_("That section isn't yours to see."), frappe.PermissionError)
+
+
 @frappe.whitelist()
 def section(key: str) -> dict:
 	_need()
 	s = _sections().get(key)
 	if not s:
 		frappe.throw(_("No section {0}").format(key))
+	_may_see(key)
 	doc = frappe.get_cached_doc(SETTINGS)
 	fields = [_field(df) for df in s["fields"]]
 	fills = _presets()
@@ -302,6 +341,7 @@ def save(key: str, values) -> dict:
 def search_link(key: str, fieldname: str, txt: str = "", column: str | None = None) -> list[dict]:
 	"""Choices for a link or multi-select option of a section, or a table's link column."""
 	_need()
+	_may_see(key)
 	s = _sections().get(key)
 	df = next((f for f in (s or {}).get("fields", []) if f.fieldname == fieldname), None)
 	if not df:
