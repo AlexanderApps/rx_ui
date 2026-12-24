@@ -5,8 +5,9 @@
 		<ErrorNote v-if="error" :text="error" />
 		<DetailSkeleton v-else-if="!c" :fields="0" :figures="3" :lines="3" />
 		<template v-else>
-			<section class="flex items-start gap-3">
-				<div class="min-w-0 flex-1">
+			<!-- the buttons go under the name and badges when they'd squeeze them (a phone) -->
+			<section class="flex flex-wrap items-start gap-x-3 gap-y-2">
+				<div class="min-w-[min(100%,15rem)] flex-1">
 					<h2 v-if="!isMobile" class="text-lg font-semibold text-ink-gray-9">{{ c.customer_name }}</h2>
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-gray-6">
 						<a v-if="c.mobile_no" :href="`tel:${c.mobile_no}`" class="inline-flex items-center gap-1 hover:text-ink-gray-9"><span class="lucide-phone size-3.5" />{{ c.mobile_no }}</a>
@@ -15,7 +16,7 @@
 					</div>
 					<div class="mt-2 flex flex-wrap items-center gap-1.5">
 						<Badge v-if="c.walk_in" theme="gray" label="Walk-in: pays at the till" />
-						<Badge v-if="c.insurer" theme="blue" :label="`Insurer: ${c.insurer}`" />
+						<Badge v-if="c.insurer" theme="blue" :label="`Insurer: ${c.insurer}`" class="max-w-full truncate" />
 						<Badge v-if="c.approved === false" theme="amber" label="Not approved for credit" />
 						<button v-if="c.can_credit && !c.walk_in && !c.insurer" type="button" class="text-xs font-medium text-ink-gray-6 underline-offset-2 hover:text-ink-gray-9 hover:underline" @click="creditOpen = true">{{ c.approved === false ? "Approve for credit" : "Credit terms" }}</button>
 					</div>

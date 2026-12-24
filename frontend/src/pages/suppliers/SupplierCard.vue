@@ -7,8 +7,8 @@
 		<ErrorNote v-if="error" :text="error" />
 		<DetailSkeleton v-else-if="!c" :fields="0" :figures="3" :lines="3" />
 		<template v-else>
-			<section class="flex flex-wrap items-start gap-3">
-				<div class="min-w-0 flex-1">
+			<section class="flex flex-wrap items-start gap-x-3 gap-y-2">
+				<div class="min-w-[min(100%,15rem)] flex-1">
 					<h2 v-if="!isMobile" class="text-lg font-semibold text-ink-gray-9">{{ c.supplier_name }}</h2>
 					<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-gray-6">
 						<a v-if="c.mobile_no" :href="`tel:${c.mobile_no}`" class="inline-flex items-center gap-1 hover:text-ink-gray-9"><span class="lucide-phone size-3.5" />{{ c.mobile_no }}</a>
