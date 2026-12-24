@@ -195,7 +195,7 @@ def _apply(name: str) -> bool:
 		return True
 	except Exception:  # noqa: BLE001 -- saved; the site follows at the next apply
 		frappe.clear_messages()
-		frappe.log_error(title="Rx UI: apply branch")
+		frappe.log_error(title="RxPharm Plus: apply branch")
 		return False
 
 

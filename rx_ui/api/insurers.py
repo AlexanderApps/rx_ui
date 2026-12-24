@@ -120,7 +120,7 @@ def _apply(name: str) -> bool:
 		return True
 	except Exception:  # noqa: BLE001 -- saved; set up at the next apply
 		frappe.clear_messages()
-		frappe.log_error(title="Rx UI: apply insurer")
+		frappe.log_error(title="RxPharm Plus: apply insurer")
 		return False
 
 

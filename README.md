@@ -1,7 +1,9 @@
-# Rx UI
+# RxPharm Plus (rx_ui)
 
 The everyday RxPharm actions as a fast single-page app at **/rx** (Vue 3 + frappe-ui),
-on the same ERPNext site. Desk stays for everything else.
+on the same ERPNext site. Desk stays for everything else. In the interface it is always
+called **RxPharm Plus**; `rx_ui` is only the app's code name. Rx Home (the desk) has one card
+for it, RxPharm Plus, right after Print label; its other cards stay on the desk.
 
 **Layout.** Two frames from frappe-ui, picked by width: phones (under 768px) get
 `MobileShell` with a tab bar (Home, Drafts, Me; hidden on lists and documents, which

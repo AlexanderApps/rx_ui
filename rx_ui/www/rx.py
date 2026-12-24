@@ -20,6 +20,6 @@ def get_context(context):
 	# set on <html> before the page paints (index.html), so a dark theme doesn't flash light
 	context.theme = context.boot["rx_boot"]["theme"]
 	context.lang = frappe.local.lang or "en"
-	context.title = _("RxPharm")
+	context.title = _("RxPharm Plus")
 	frappe.db.commit()  # nosemgrep -- the csrf token is kept in the session
 	return context

@@ -62,19 +62,19 @@ def problems(installed: list[str] | None = None) -> list[str]:
 		title = TITLES[app]
 		if app not in installed:
 			if app in REQUIRED:
-				out.append(f"{title} ({app}) is not installed on this site; Rx UI needs it.")
+				out.append(f"{title} ({app}) is not installed on this site; RxPharm Plus needs it.")
 			continue
 		have = _version(app)
 		if have is None:
 			out.append(f"{title} ({app}) is installed on the site but its code is missing from the bench.")
 			continue
 		if _older(have, need):
-			out.append(f"{title} is {have}; Rx UI {ours} needs {need} or newer. Update {app}.")
+			out.append(f"{title} is {have}; RxPharm Plus {ours} needs {need} or newer. Update {app}.")
 			continue
 		got = _contract(app)
 		if got != contract:
 			fix = "Update rx_ui." if (got or 0) > contract else f"Update {app}."
-			out.append(f"{title}'s ui_api is contract {got}; Rx UI {ours} expects {contract}. {fix}")
+			out.append(f"{title}'s ui_api is contract {got}; RxPharm Plus {ours} expects {contract}. {fix}")
 	return out
 
 
@@ -84,10 +84,10 @@ def before_migrate():
 	found = problems()
 	if found:
 		frappe.throw(
-			"Rx UI cannot be migrated with these apps:\n"
+			"RxPharm Plus (rx_ui) cannot be migrated with these apps:\n"
 			+ "\n".join(f"  - {p}" for p in found)
 			+ "\nUpdate them, then run bench migrate again (RX_UI_SKIP_COMPAT=1 skips this check).",
-			title="Rx UI: apps out of step",
+			title="RxPharm Plus: apps out of step",
 		)
 
 

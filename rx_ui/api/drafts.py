@@ -21,7 +21,7 @@ def _sources() -> list[dict]:
 			if d.can_use():
 				out.append({"doctype": d.doctype, "key": d.key, "label": _(d.label), "title_field": d.title_field, "filters": d.list_filters()})
 		except Exception:  # noqa: BLE001 -- one broken form never hides the others
-			frappe.log_error(title=f"Rx UI drafts: {d.key}")
+			frappe.log_error(title=f"RxPharm Plus drafts: {d.key}")
 	from rx_ui.api import receive
 
 	if receive.can_use():

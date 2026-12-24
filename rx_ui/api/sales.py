@@ -79,7 +79,7 @@ def _call(fn, ctx):
 	try:
 		return fn(ctx)
 	except Exception:  # noqa: BLE001 -- one part missing, never the page
-		frappe.log_error(title=f"Rx UI: today's sales ({fn.__name__})")
+		frappe.log_error(title=f"RxPharm Plus: today's sales ({fn.__name__})")
 		return None
 
 

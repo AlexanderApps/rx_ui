@@ -491,7 +491,7 @@ def links(user: str | None = None) -> list[dict]:
 
 		tiles = visible(user or frappe.session.user)
 	except Exception:  # noqa: BLE001 -- links are extras, never stop the app loading
-		frappe.log_error(title="Rx UI: Rx Home links")
+		frappe.log_error(title="RxPharm Plus: Rx Home links")
 		return []
 	out = []
 	for t in tiles:
@@ -517,7 +517,7 @@ def _allowed(action: dict, user: str | None = None) -> bool:
 	try:
 		return bool(frappe.get_attr(action["check"])(user))
 	except Exception:  # noqa: BLE001 -- one broken check hides its screen, never the app
-		frappe.log_error(title=f"Rx UI: check for {action['key']}")
+		frappe.log_error(title=f"RxPharm Plus: check for {action['key']}")
 		return False
 
 
@@ -537,7 +537,7 @@ def actions(user: str | None = None) -> list[dict]:
 		try:
 			ok = d.can_use(user)
 		except Exception:  # noqa: BLE001
-			frappe.log_error(title=f"Rx UI: check for form {d.key}")
+			frappe.log_error(title=f"RxPharm Plus: check for form {d.key}")
 			ok = False
 		if ok:
 			out.append({"key": f"f/{d.key}", "icon": d.icon, "section": d.section, "label": _(d.label), "description": _(d.description)})
@@ -560,7 +560,7 @@ def _hidden_forms(user: str) -> list[str]:
 			if d.can_use(user):
 				out.append(d.key)
 		except Exception:  # noqa: BLE001
-			frappe.log_error(title=f"Rx UI: check for form {d.key}")
+			frappe.log_error(title=f"RxPharm Plus: check for form {d.key}")
 	return out
 
 
@@ -709,7 +709,7 @@ def badges(user: str | None = None) -> dict:
 			try:
 				n = frappe.get_attr(a["badge"])(user)
 			except Exception:  # noqa: BLE001
-				frappe.log_error(title=f"Rx UI: badge for {a['key']}")
+				frappe.log_error(title=f"RxPharm Plus: badge for {a['key']}")
 				n = 0
 			if n:
 				out[a["key"]] = n
@@ -747,7 +747,7 @@ def _chat(user: str) -> str | None:
 
 		return chat_url(user)
 	except Exception:  # noqa: BLE001 -- the button is an extra
-		frappe.log_error(title="Rx UI: chat link")
+		frappe.log_error(title="RxPharm Plus: chat link")
 		return None
 
 
@@ -757,7 +757,7 @@ def _todo_count() -> int:
 
 		return todo()["count"]
 	except Exception:  # noqa: BLE001 -- the count never stops the app loading
-		frappe.log_error(title="Rx UI: To do count")
+		frappe.log_error(title="RxPharm Plus: To do count")
 		return 0
 
 
@@ -767,7 +767,7 @@ def _drafts() -> int:
 
 		return count()
 	except Exception:  # noqa: BLE001 -- the count never stops the app loading
-		frappe.log_error(title="Rx UI: drafts count")
+		frappe.log_error(title="RxPharm Plus: drafts count")
 		return 0
 
 

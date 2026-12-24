@@ -54,7 +54,7 @@ def may(kind: str) -> bool:
 		try:
 			return bool(frappe.get_attr(k["check"])())
 		except Exception:  # noqa: BLE001
-			frappe.log_error(title=f"Rx UI: approval check {kind}")
+			frappe.log_error(title=f"RxPharm Plus: approval check {kind}")
 			return False
 	return bool(frappe.has_permission(k["doctype"], "submit"))
 

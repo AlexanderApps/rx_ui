@@ -371,7 +371,7 @@ def todo() -> dict:
 	try:
 		items += _rx_home(user)
 	except Exception:  # noqa: BLE001 -- Rx Home's badges are extras here
-		frappe.log_error(title="Rx UI: Rx Home badges for To do")
+		frappe.log_error(title="RxPharm Plus: Rx Home badges for To do")
 	assigned = _assigned(user)
 	notes = _notifications(user)
 	return {

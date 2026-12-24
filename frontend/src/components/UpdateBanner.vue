@@ -6,7 +6,7 @@
 	<div v-if="show" role="status" class="fixed inset-x-0 z-50 flex justify-center px-4" :class="mobile ? 'bottom-20' : 'bottom-5'">
 		<div class="flex items-center gap-3 rounded-full bg-surface-gray-9 py-1.5 pe-1.5 ps-4 text-sm text-ink-gray-1 shadow-xl">
 			<span class="lucide-sparkles size-4 shrink-0" />
-			<span>RxPharm has been updated.</span>
+			<span>RxPharm Plus has been updated.</span>
 			<button type="button" class="rounded-full bg-surface-base px-3 py-1 text-sm font-medium text-ink-gray-9 hover:bg-surface-gray-2" @click="refresh">Refresh</button>
 			<button type="button" class="rounded-full px-2 py-1 text-xs text-ink-gray-4 hover:text-ink-gray-1" @click="later">Later</button>
 		</div>

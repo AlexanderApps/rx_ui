@@ -6,7 +6,7 @@
 		<div class="flex max-w-2xl items-start gap-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 py-2 pe-2 ps-3 text-sm text-ink-amber-8 shadow-lg">
 			<span class="lucide-triangle-alert mt-0.5 size-4 shrink-0" />
 			<div class="min-w-0">
-				<p class="font-medium">Rx UI and its apps are out of step</p>
+				<p class="font-medium">RxPharm Plus and its apps are out of step</p>
 				<p v-for="l in lines" :key="l" class="text-xs">{{ l }}</p>
 			</div>
 			<button type="button" class="rounded p-1 hover:bg-surface-amber-2" aria-label="Close" @click="close">

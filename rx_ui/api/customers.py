@@ -185,7 +185,7 @@ def _care_links() -> dict:
 			"can_refer": care_more.can_refer(),
 		}
 	except Exception:  # noqa: BLE001 -- extras on the card
-		frappe.log_error(title="Rx UI: customer card links")
+		frappe.log_error(title="RxPharm Plus: customer card links")
 		return {"vitals": False, "till": False}
 
 
@@ -289,7 +289,7 @@ def set_credit(customer: str, allow: int, credit_limit: float | None = None, pay
 		applying = True
 	except Exception:  # noqa: BLE001 -- approval stands; terms follow at the next apply
 		frappe.clear_messages()
-		frappe.log_error(title="Rx UI: apply credit terms")
+		frappe.log_error(title="RxPharm Plus: apply credit terms")
 	return {"record": doc.name, "allow": bool(doc.allow_credit), "applying": applying}
 
 

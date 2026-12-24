@@ -38,6 +38,6 @@ def get(period: str | None = None, fresh: int = 0) -> dict:
 			ctx = D.context(frappe.session.user, sales["scope"], out["period"], {})
 			out["busy_hours"] = W.busy_hours(ctx)
 		except Exception:  # noqa: BLE001 -- one chart missing, never the page
-			frappe.log_error(title="Rx UI: dashboard busy hours")
+			frappe.log_error(title="RxPharm Plus: dashboard busy hours")
 	out["period_labels"] = D.PERIOD_LABELS
 	return out

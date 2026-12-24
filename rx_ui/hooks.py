@@ -1,7 +1,7 @@
 app_name = "rx_ui"
-app_title = "Rx UI"
+app_title = "RxPharm Plus"
 app_publisher = "Alexander Appiah"
-app_description = "RxPharm fast screens: the everyday actions as a Vue 3 + frappe-ui app at /rx"
+app_description = "RxPharm Plus: the everyday actions as a fast Vue 3 + frappe-ui app at /rx"
 app_email = "alexanderapps6699@gmail.com"
 app_license = "Proprietary"
 # rx_ui shows rx_setup and rx_stock and cannot work without them; rx_care and rx_delivery are
@@ -13,9 +13,22 @@ website_route_rules = [
 	{"from_route": "/rx/<path:app_path>", "to_route": "rx"},
 ]
 
-# Rx Home (rx_setup) keeps its own cards, pointing at the desk (RxPharm): rx_ui adds none and
-# replaces none. ACTIONS' `home` entries only say which rx_ui screen a card's key opens here
-# (rx_ui.api.nav: To do, badges).
+# Rx Home (rx_setup) keeps its own cards, pointing at the desk (RxPharm): rx_ui replaces none.
+# It adds one: RxPharm Plus (this app, at /rx), right after RxLabel's Print label. ACTIONS'
+# `home` entries only say which RxPharm Plus screen a card's key opens here (rx_ui.api.nav).
+rx_home_tiles = [
+	{
+		"key": "rxpharm_plus",
+		"order": 21,  # after Print label (20), before Today's sales (30)
+		"label": "RxPharm Plus",
+		"section": "Sell",
+		"icon": "sparkles",
+		"kind": "url",
+		"target": "/rx",
+		"app": "rx_ui",
+		"check": "rx_ui.landing.can_open",
+	}
+]
 
 # rx_ui is the default view (rx_ui.landing): regular staff land in /rx after logging in and at
 # the desk's front door; System Managers and the Rx Power User role keep the desk

@@ -1,5 +1,5 @@
 <!-- The desktop sidebar: where people go back to, not every action (that's Home).
-       header   RxPharm · the branch they're working at (switch it, the theme… in its menu)
+       header   RxPharm Plus · the branch they're working at (switch it, the theme… in its menu)
        workspace switcher (Sell / Care / Stock / Buy / Manage: workspace.js), with what's
                 waiting; the header and the switcher stay put, the rest scrolls
        Find an action (Ctrl K): search rx_ui's screens and Rx Home's tiles
@@ -26,7 +26,7 @@
 		>
 			<div class="ml-auto h-full w-px bg-transparent transition-colors group-hover:bg-outline-gray-3" />
 		</div>
-		<SidebarHeader title="RxPharm" :subtitle="b?.branch || b?.company" :menu-items="menu" />
+		<SidebarHeader title="RxPharm Plus" :subtitle="b?.branch || b?.company" :menu-items="menu" />
 		<!-- stays put: only what's below scrolls -->
 		<div v-if="workspaces.length > 1" class="shrink-0 px-2 pb-2 pt-1" :class="collapsed ? 'flex justify-center' : ''">
 			<WorkspaceSwitcher :collapsed="collapsed" />

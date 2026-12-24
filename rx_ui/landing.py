@@ -37,6 +37,12 @@ def lands_in_rx(user: str | None = None) -> bool:
 	return not is_power_user(user)
 
 
+def can_open(user: str | None = None) -> bool:
+	"""Rx Home's RxPharm Plus card: for anyone with a role of their own (not only All / Desk User),
+	as RxPharm Plus then has screens for them."""
+	return bool(set(frappe.get_roles(user or frappe.session.user)) - {"All", "Guest", "Desk User"})
+
+
 def desk_link(user: str | None = None) -> str:
 	"""The Desk link in /rx's menu: the desk's front door for power users; Rx Home in the
 	desk (or the front door, unredirected) for everyone else."""
@@ -51,7 +57,7 @@ def on_session_creation(login_manager=None):
 		if lands_in_rx(frappe.session.user):
 			frappe.local.flags.home_page = "/rx"
 	except Exception:  # noqa: BLE001 -- never in the way of a login
-		frappe.log_error(title="Rx UI: landing page after login")
+		frappe.log_error(title="RxPharm Plus: landing page after login")
 
 
 def update_website_context(context):

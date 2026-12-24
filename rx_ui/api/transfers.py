@@ -253,7 +253,7 @@ def counts() -> dict:
 			"arriving": len([a for a in arriving if a.get("can_receive")]),
 		}
 	except Exception:  # noqa: BLE001 -- a count never stops the app loading
-		frappe.log_error(title="Rx UI: transfer counts")
+		frappe.log_error(title="RxPharm Plus: transfer counts")
 		return {}
 
 

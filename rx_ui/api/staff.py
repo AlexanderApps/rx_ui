@@ -171,7 +171,7 @@ def _apply(name: str) -> bool:
 		return True
 	except Exception:  # noqa: BLE001 -- saved; their login follows at the next apply
 		frappe.clear_messages()
-		frappe.log_error(title="Rx UI: apply staff")
+		frappe.log_error(title="RxPharm Plus: apply staff")
 		return False
 
 

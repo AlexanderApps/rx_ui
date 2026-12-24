@@ -63,11 +63,17 @@ class TestBatch(unittest.TestCase):
 
 class TestBoot(unittest.TestCase):
 	def test_rx_home_stays_on_the_desk(self):
-		# Rx Home's cards point at the desk (RxPharm): rx_ui adds or replaces none
-		self.assertFalse(frappe.get_hooks("rx_home_tiles", app_name="rx_ui"))
+		# Rx Home's cards point at the desk (RxPharm): rx_ui replaces none and adds only its own
+		# card, RxPharm Plus (/rx), right after Print label
 		from rx_setup.home.registry import all_tiles
 
-		self.assertFalse([t["key"] for t in all_tiles() if str(t.get("target", "")).startswith("/rx/")])
+		tiles = all_tiles()
+		self.assertEqual([t["key"] for t in tiles if str(t.get("target", "")).startswith("/rx") and t["key"] != "rxlabel"], ["rxpharm_plus"])
+		plus = next(t for t in tiles if t["key"] == "rxpharm_plus")
+		self.assertEqual((plus["label"], plus["target"], plus["section"]), ("RxPharm Plus", "/rx", "Sell"))
+		sell = [t["key"] for t in sorted((t for t in tiles if t["section"] == "Sell"), key=lambda t: t.get("order") or 0)]
+		if "rxlabel" in sell:
+			self.assertEqual(sell[sell.index("rxlabel") + 1], "rxpharm_plus")
 
 	def test_broken_check_hides_only_that_screen(self):
 		bad = {"key": "x", "label": "X", "description": "", "icon": "", "check": "rx_ui.nope.can_use"}

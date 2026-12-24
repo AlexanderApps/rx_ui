@@ -1,7 +1,7 @@
 <!-- Settings → Preferences: the branch new work starts at, the workspace Home and + show
      first, and the theme (the desk's own: changing it here changes it there). -->
 <template>
-	<SettingsHeader title="Preferences" description="How rx_ui works for you on this computer and in the desk." />
+	<SettingsHeader title="Preferences" description="How RxPharm Plus works for you on this computer and in the desk." />
 	<SettingsBody>
 		<div class="divide-y divide-outline-gray-1">
 			<SettingsRow v-if="(b?.branches || []).length > 1" title="Working at" description="New work starts at this branch: its stock, its cost center.">

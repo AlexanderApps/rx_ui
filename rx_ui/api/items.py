@@ -135,7 +135,7 @@ def generic_suggestions(item_name: str, item_code: str | None = None) -> list[di
 
 		return suggest_details(item_name, item_code)
 	except Exception:  # noqa: BLE001 -- a suggestion is a nicety
-		frappe.log_error(title="Rx UI: generic suggestions")
+		frappe.log_error(title="RxPharm Plus: generic suggestions")
 		return []
 
 
@@ -279,7 +279,7 @@ def _suggest(item_code: str, price_list: str) -> dict[str, dict]:
 			for r in pricing.proposal(item_code, cost[0], cfg)
 		}
 	except Exception:  # noqa: BLE001 -- a suggestion is a nicety
-		frappe.log_error(title="Rx UI: price suggestion")
+		frappe.log_error(title="RxPharm Plus: price suggestion")
 		return {}
 
 
