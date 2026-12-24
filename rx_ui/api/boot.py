@@ -159,7 +159,7 @@ ACTIONS = [
 	{
 		"key": "rxpharmily",
 		"label": "RxPharmily",
-		"description": "The pharmacy marketplace: answer other facilities' MediScope requests",
+		"description": "The pharmacy marketplace: MediScope requests to answer, and asking other facilities",
 		"icon": "store",
 		"section": "Stock",
 		"check": "rx_ui.api.rxpharmily.can_use",
@@ -641,9 +641,16 @@ def boot() -> dict:
 		"can": {
 			"customer": bool(frappe.has_permission("Customer", "create")),
 			"supplier": bool(frappe.has_permission("Supplier", "create")),
+			"mediscope_ask": _mediscope_ask(),
 		},
 		"home": "/app/rx-home" if "rx_setup" in frappe.get_installed_apps() else "/app",
 	}
+
+
+def _mediscope_ask() -> bool:
+	from rx_ui.api.rxpharmily import can_ask
+
+	return can_ask()
 
 
 def _compat(user: str) -> list[str] | None:

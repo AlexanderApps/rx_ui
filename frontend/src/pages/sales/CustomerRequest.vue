@@ -11,7 +11,10 @@
 			<section class="overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<div class="flex items-center justify-between gap-2 border-b border-outline-gray-1 px-4 py-3">
 					<h3 class="text-sm font-medium text-ink-gray-8">What they asked for</h3>
-					<Button v-if="open && hasPending" variant="ghost" size="sm" icon-left="lucide-replace" :loading="busy === 'alts'" @click="loadAlts">Something else?</Button>
+					<div class="flex flex-wrap gap-1">
+						<Button v-if="canAsk && open && waiting" variant="ghost" size="sm" icon-left="lucide-radar" @click="msOpen = true">Ask other pharmacies</Button>
+						<Button v-if="open && hasPending" variant="ghost" size="sm" icon-left="lucide-replace" :loading="busy === 'alts'" @click="loadAlts">Something else?</Button>
+					</div>
 				</div>
 				<ul class="divide-y divide-outline-gray-1">
 					<li v-for="l in d.lines" :key="l.row" class="px-4 py-3">
@@ -70,16 +73,18 @@
 			</aside>
 		</div>
 	</div>
+	<MediScopeAskDialog v-if="canAsk" v-model:open="msOpen" source-doctype="Rx Customer Request" :source-name="name" />
 </template>
 
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, defineAsyncComponent, reactive, ref } from "vue";
 import { Badge, Button, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
+import { bootNow } from "@/boot";
 import { date, dateTime } from "@/format";
 
 const props = defineProps({ name: String });
@@ -97,6 +102,11 @@ const reason = ref(null);
 const qty = (v) => (Math.round(v * 100) / 100).toLocaleString();
 const open = computed(() => d.value && ["Open", "Ready", "Partly Fulfilled"].includes(d.value.status));
 const hasPending = computed(() => d.value?.lines.some((l) => l.item && ["Pending", "Partly"].includes(l.status)));
+// RxPharmily: ask the other pharmacies (MediScope) for a line still waiting
+const canAsk = !!bootNow()?.can?.mediscope_ask;
+const MediScopeAskDialog = defineAsyncComponent(() => import("@/components/MediScopeAskDialog.vue"));
+const msOpen = ref(false);
+const waiting = computed(() => d.value?.lines.some((l) => ["Pending", "Partly"].includes(l.status)));
 
 function show(v) {
 	d.value = v;

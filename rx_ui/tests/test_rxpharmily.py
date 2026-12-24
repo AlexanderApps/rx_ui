@@ -38,3 +38,12 @@ class TestRxPharmilyGate(unittest.TestCase):
 		frappe.set_user("Administrator")
 		if frappe.db.get_single_value("RxPharmily Settings", "status") != "Connected":
 			self.assertFalse(R.can_use())
+
+	def test_can_ask_and_badge_counts_answers(self):
+		asker = {**SHOWN, "answer": False, "ask": True, "fillable": 0, "answered": 2}
+		with patch("rx_setup.ui_api.features.enabled", return_value=True), patch("rx_pharmily.ui_api.state", return_value=asker):
+			self.assertTrue(R.can_ask())
+			self.assertTrue(R.can_use())
+			self.assertEqual(R.badge(), 2)
+		with patch("rx_setup.ui_api.features.enabled", return_value=False), patch("rx_pharmily.ui_api.state", return_value=asker):
+			self.assertFalse(R.can_ask())

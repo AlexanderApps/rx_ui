@@ -3,7 +3,8 @@
 Shown only when rx_pharmily is installed, switched on in Rx Setup Settings → Features
 (rx_setup.ui_api.features) and connected (RxPharmily Settings, on the desk), to those
 rx_pharmily lets do something there (rx_pharmily.ui_api.state: answer MediScope requests,
-ask, RxRFQs). The page calls rx_pharmily.ui_api's endpoints; they check again.
+ask, RxRFQs). The page calls rx_pharmily.ui_api's endpoints; they check again. Asking is
+also offered from Asked for and a Customer Request (boot's can.mediscope_ask).
 """
 
 from __future__ import annotations
@@ -39,8 +40,16 @@ def can_use(user: str | None = None) -> bool:
 	return bool(s and s.get("show"))
 
 
+def can_ask(user: str | None = None) -> bool:
+	"""Ask on MediScope from Asked for and a Customer Request."""
+	s = _state()
+	return bool(s and s.get("ask"))
+
+
 def badge(user: str | None = None) -> int:
 	"""MediScope requests you have stock for and haven't answered (as of rx_pharmily's last
-	hourly look)."""
+	hourly look), and your own open requests with answers to look at."""
 	s = _state()
-	return cint(s.get("fillable")) if s and s.get("show") else 0
+	if not s or not s.get("show"):
+		return 0
+	return cint(s.get("fillable")) + cint(s.get("answered"))

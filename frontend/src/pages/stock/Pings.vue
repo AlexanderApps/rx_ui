@@ -65,6 +65,7 @@
 								<ul v-else class="space-y-0.5 text-xs">
 									<li v-for="w in shown[r.name].waiting" :key="w.name"><RouterLink :to="`/requests/${encodeURIComponent(w.name)}`" class="text-ink-gray-8 hover:underline">{{ w.customer_name }}</RouterLink> <span class="text-ink-gray-5">· {{ w.status }}<template v-if="w.needed_by"> · by {{ date(w.needed_by) }}</template></span></li>
 								</ul>
+								<button v-if="canAsk && r.status === 'Open'" type="button" class="mt-2 me-3 inline-flex items-center gap-1 text-xs font-medium text-ink-gray-7 hover:text-ink-gray-9" @click="askOn(r)"><span class="lucide-radar size-3.5" />Ask other pharmacies (MediScope)</button>
 								<RouterLink v-if="r.item" :to="{ path: '/lookup', query: { item: r.item } }" class="mt-2 inline-flex items-center gap-1 text-xs text-ink-gray-6 hover:text-ink-gray-9">The item<span class="lucide-chevron-right size-3.5" /></RouterLink>
 								<RouterLink v-else-if="canNewItem" :to="{ path: '/new-item', query: { name: r.product } }" class="mt-2 inline-flex items-center gap-1 text-xs text-ink-gray-6 hover:text-ink-gray-9">Add it as an item<span class="lucide-chevron-right size-3.5" /></RouterLink>
 							</div>
@@ -81,6 +82,7 @@
 			</div>
 		</template>
 	</div>
+	<MediScopeAskDialog v-if="canAsk" v-model:open="msOpen" source-doctype="Rx Ping" :source-name="msPing" />
 	<Dialog v-model:open="asking" title="Count an ask" size="sm">
 		<div class="space-y-3">
 			<ProductPicker v-model="ask" />
@@ -120,7 +122,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { defineAsyncComponent, reactive, ref } from "vue";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -134,6 +136,15 @@ import { date, dateTime } from "@/format";
 
 const STATUS = ["Open", "Ordered", "Stocked", "Dismissed"];
 const canNewItem = (bootNow()?.actions || []).some((a) => a.key === "new-item");
+// RxPharmily: ask the other pharmacies (MediScope), when it's on and this person may ask
+const canAsk = !!bootNow()?.can?.mediscope_ask;
+const MediScopeAskDialog = defineAsyncComponent(() => import("@/components/MediScopeAskDialog.vue"));
+const msOpen = ref(false);
+const msPing = ref(null);
+function askOn(r) {
+	msPing.value = r.name;
+	msOpen.value = true;
+}
 const o = ref(null);
 const error = ref("");
 const loading = ref(false);

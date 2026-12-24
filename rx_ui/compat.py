@@ -28,7 +28,7 @@ REQUIRED = {
 OPTIONAL = {
 	"rx_care": ("0.16.0", 1),
 	"rx_delivery": ("0.15.1", 1),
-	"rx_pharmily": ("0.12.0", 1),
+	"rx_pharmily": ("0.13.0", 1),
 }
 TITLES = {"rx_setup": "RxPharm Setup", "rx_stock": "Rx Stock", "rx_care": "Rx Care", "rx_delivery": "Rx Delivery", "rx_pharmily": "RxPharmily"}
 
