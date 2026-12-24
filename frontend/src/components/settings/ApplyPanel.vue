@@ -52,7 +52,8 @@
 			</section>
 
 			<div v-if="!st.running" class="mb-4 flex flex-wrap items-center justify-end gap-2">
-				<span v-if="plan && !plan.problems.length && changes" class="me-auto text-xs text-ink-gray-5">Previewed {{ when(previewedAt) }}</span>
+				<a v-if="st.setup_status" :href="`${st.desk_url}#setup_status`" class="me-auto inline-flex items-center gap-1 text-xs text-ink-gray-5 hover:text-ink-gray-9">Setup status: {{ st.setup_status }} <span class="lucide-external-link size-3" /></a>
+				<span v-if="plan && !plan.problems.length && changes" class="text-xs text-ink-gray-5" :class="{ 'me-auto': !st.setup_status }">Previewed {{ when(previewedAt) }}</span>
 				<Button :variant="plan ? 'subtle' : 'solid'" icon-left="lucide-eye" :loading="previewing" @click="runPreview">{{ plan ? "Preview again" : "Preview" }}</Button>
 				<Button v-if="plan && changes" variant="solid" icon-left="lucide-play" :disabled="!!plan.problems.length || !!plan.error" :loading="starting" @click="runApply">Apply {{ changes }} {{ changes === 1 ? "change" : "changes" }}</Button>
 			</div>

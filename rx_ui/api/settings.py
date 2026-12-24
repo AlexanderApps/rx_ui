@@ -4,8 +4,9 @@ sections; and Advanced: the platform sections (rx_setup.levels: company, naming,
 features, stock policy, warehouses, RxLabel, Quick View tabs, Rx Home, branding, email,
 numbering, administration, drift check, backups), for the RxPharm administrator only (System
 Manager: the platform level). Passwords and licence keys are never drawn here: they're set in
-the desk or come from the environment. Price rules, markups by item group and credit customer groups are
-on their own screens (Pricing, Credit). Tables (item groups, units, print documents) are edited
+the desk or come from the environment. What only the desk form can do (the POS Next JSON, Quick View
+tabs' fields, roles on Rx Home tiles, the edition preset button…) is linked to there, at the option.
+Price rules, markups by item group and credit customer groups are on their own screens (Pricing, Credit). Tables (item groups, units, print documents) are edited
 row by row here too.
 
 index    every section's title, description and its options' labels (no values): enough to
@@ -28,6 +29,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 SETTINGS = "Rx Setup Settings"
+DESK = "/app/rx-setup-settings"
 GROUPS = [
 	("Business", ["sb_company_details"]),
 	("Till", ["sb_pos", "sb_pos_credit", "sb_pos_screen", "sb_pos_search", "sb_cart_preview", "sb_printing_receipts"]),
@@ -82,6 +84,9 @@ TYPES = {
 }
 # a table's columns: these types only (others stay in the desk)
 COLUMN_TYPES = {k: v for k, v in TYPES.items() if v in ("check", "select", "data", "int", "float", "currency", "percent", "link")}
+# options only the desk form has (a JSON box, a button, a read-only time): linked to there, field by
+# field; never these (a password, the desk's own drawings)
+NOT_LINKED = {"Section Break", "Column Break", "Tab Break", "Fold", "Heading", "HTML", "Password"}
 # Autocomplete fields with no options of their own: what they pick from
 AUTOCOMPLETE = {"credit_default_group": "Customer Group"}
 
@@ -118,10 +123,18 @@ def _sections() -> dict[str, dict]:
 			cur = df.fieldname if df.fieldname in wanted else CONTINUES.get(df.fieldname) if CONTINUES.get(df.fieldname) in out else None
 			if cur and cur not in out:
 				desc = " ".join(x for x in (_(df.description or ""), _(NOTES[cur]) if cur in NOTES else "") if x)
-				out[cur] = {"label": _(df.label or LABELS.get(cur, "")), "description": desc, "fields": []}
+				out[cur] = {"label": _(df.label or LABELS.get(cur, "")), "description": desc, "fields": [], "in_desk": []}
 			continue
-		if cur and df.fieldtype in TYPES and not df.hidden:
+		if not cur or df.hidden:
+			continue
+		if df.fieldtype in TYPES:
 			out[cur]["fields"].append(df)
+			if df.fieldtype == "Table":  # its columns drawn only in the desk
+				rest = [c for c in frappe.get_meta(df.options).fields if not c.hidden and c.fieldtype not in COLUMN_TYPES and c.fieldtype not in NOT_LINKED]
+				if rest:
+					out[cur]["in_desk"].append({"fieldname": df.fieldname, "label": f"{_(df.label)}: {', '.join(_(c.label) for c in rest)}"})
+		elif df.fieldtype not in NOT_LINKED:
+			out[cur]["in_desk"].append({"fieldname": df.fieldname, "label": _(df.label or df.fieldname)})
 	return out
 
 
@@ -154,13 +167,15 @@ def index() -> dict:
 					"editable": level in mine,
 					"after_apply": k in AFTER_APPLY,
 					"fields": [{"fieldname": f.fieldname, "label": _(f.label or ""), "description": _(f.description or "")} for f in s["fields"]],
+					# in the desk only: opened there at the option (the desk form scrolls to #fieldname)
+					"in_desk": [{**d, "url": f"{DESK}#{d['fieldname']}"} for d in s["in_desk"]],
 				}
 			)
 		if rows:
 			groups.append({"label": _(label), "sections": rows, "advanced": label in ADVANCED})
 	from rx_ui.api.setup_apply import can_apply
 
-	return {"groups": groups, "desk_url": "/app/rx-setup-settings", "can_apply": can_apply()}
+	return {"groups": groups, "desk_url": DESK, "can_apply": can_apply()}
 
 
 def _multi_link(df) -> tuple[str | None, str | None]:

@@ -48,7 +48,7 @@ const norm = (s) => (s || "").toLowerCase();
 function match(s) {
 	const q = norm(query.value).trim();
 	if (!q) return true;
-	return norm(s.label).includes(q) || norm(s.description).includes(q) || s.fields.some((f) => norm(f.label).includes(q) || norm(f.description).includes(q));
+	return norm(s.label).includes(q) || norm(s.description).includes(q) || s.fields.some((f) => norm(f.label).includes(q) || norm(f.description).includes(q)) || (s.in_desk || []).some((d) => norm(d.label).includes(q));
 }
 const found = computed(() => groups.value.flatMap((g) => g.sections).filter(match).length);
 </script>

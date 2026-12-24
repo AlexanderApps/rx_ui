@@ -36,6 +36,13 @@
 						<p v-if="custom(f)" class="mt-1 text-xs text-ink-gray-5"><Badge theme="amber" label="Custom" /> {{ custom(f) }} {{ custom(f) === 1 ? "tick differs" : "ticks differ" }} from the flow.</p>
 					</div>
 				</div>
+				<!-- what only the desk form has: opened there at the option -->
+				<div v-if="meta.in_desk?.length" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-gray-5">
+					<span>In the desk:</span>
+					<a v-for="d in meta.in_desk" :key="d.fieldname" :href="d.url" class="inline-flex items-center gap-1 font-medium text-ink-gray-7 hover:text-ink-gray-9 hover:underline">
+						<span v-html="mark(d.label)" /><span class="lucide-external-link size-3 shrink-0" />
+					</a>
+				</div>
 				<button v-if="query && hidden" type="button" class="mt-2 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="showAll = true">Show the other {{ hidden }} {{ hidden === 1 ? "option" : "options" }}</button>
 				<div v-if="data.editable" class="mt-4 flex items-center justify-end gap-2 border-t border-outline-gray-1 pt-3">
 					<p v-if="meta.after_apply && dirty" class="me-auto text-xs text-ink-gray-5">Reaches the system at the next Preview &amp; Apply (Settings → Advanced).</p>

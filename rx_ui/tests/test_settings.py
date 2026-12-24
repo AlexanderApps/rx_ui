@@ -102,3 +102,33 @@ class TestSettings(unittest.TestCase):
 		self.assertIn("Direct invoice", f["fills"])
 		S.save("sb_purchasing", json.dumps({"purchase_flow": "Direct invoice"}))
 		self.assertEqual(frappe.db.get_single_value("Rx Setup Settings", "buy_approval"), f["fills"]["Direct invoice"]["buy_approval"])
+
+	def test_desk_only_options_linked(self):
+		"""What the page can't draw is linked to the desk form at the option; never a password."""
+		got = {s["key"]: s["in_desk"] for g in S.index()["groups"] for s in g["sections"]}
+		names = {k: {d["fieldname"] for d in v} for k, v in got.items()}
+		self.assertIn("pos_next_settings", names["sb_pos"])
+		self.assertTrue({"form_views", "use_edition_preset"} <= names["sb_item_form"])
+		self.assertIn("home_tiles", names["sb_home_tiles"])
+		self.assertIn("home_widgets", names["sb_home_dashboard"])
+		self.assertIn("last_drift_check", names["sb_drift"])
+		every = [d for v in got.values() for d in v]
+		self.assertTrue(all(d["url"] == f"{S.DESK}#{d['fieldname']}" for d in every))
+		self.assertFalse({d["fieldname"] for d in every} & {"email_password", "rxlabel_license_key", "backup_status", "purchase_flow_custom"})
+		form_views = next(d for d in got["sb_item_form"] if d["fieldname"] == "form_views")
+		self.assertIn("Fields", form_views["label"])
+
+	def test_every_option_drawn_or_linked(self):
+		"""Each visible option of a section shown here is drawn, or linked to the desk, or left out
+		on purpose (passwords, the desk's own drawings)."""
+		shown = {k for _g, ks in S.GROUPS for k in ks}
+		secs = S._sections()
+		cur = None
+		for df in frappe.get_meta("Rx Setup Settings").fields:
+			if df.fieldtype == "Section Break":
+				cur = df.fieldname if df.fieldname in shown else S.CONTINUES.get(df.fieldname) if S.CONTINUES.get(df.fieldname) in shown else None
+				continue
+			if not cur or df.hidden or df.fieldtype in S.NOT_LINKED:
+				continue
+			placed = {f.fieldname for f in secs[cur]["fields"]} | {d["fieldname"] for d in secs[cur]["in_desk"]}
+			self.assertIn(df.fieldname, placed, f"{cur}/{df.fieldname} is neither drawn nor linked")
