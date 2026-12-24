@@ -3,11 +3,9 @@
      the other apps last. Pin a screen to the sidebar from its tile (desktop). -->
 <template>
 	<PageTop :title="greeting" :subtitle="b?.company">
-		<template #mobile>
-			<div class="flex items-center">
-				<Button variant="ghost" size="md" icon="lucide-search" label="Find an action" @click="searchOpen = true" />
-				<Button v-if="b?.chat" variant="ghost" size="md" icon="lucide-message-circle" label="Chat" @click="openChat" />
-			</div>
+		<!-- the phone's Start (the tab bar's +) is where to find an action: only Chat here -->
+		<template v-if="b?.chat" #mobile>
+			<Button variant="ghost" size="md" icon="lucide-message-circle" label="Chat" @click="openChat" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -93,7 +91,6 @@ import { Button, toast } from "frappe-ui";
 import { bootNow, isPinned, togglePin } from "@/boot";
 import { icon } from "@/icons";
 import { isMobile } from "@/screen";
-import { searchOpen } from "@/search";
 import { counts, inWorkspace, setWorkspace, workspace, workspaces } from "@/workspace";
 
 const b = computed(() => bootNow());
