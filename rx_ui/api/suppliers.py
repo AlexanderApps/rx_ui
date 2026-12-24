@@ -45,8 +45,9 @@ def _owed(names: list[str]) -> dict[str, dict]:
 
 
 @frappe.whitelist()
-def search(txt: str = "") -> list[dict]:
-	"""Suppliers by name or ID; before anything is typed, the ones we deal with most lately."""
+def search(txt: str = "", start: int = 0, limit: int = 20) -> list[dict]:
+	"""Suppliers by name or ID, a page at a time from start; before anything is typed, the 20
+	we deal with most lately."""
 	_need()
 	txt = (txt or "").strip()
 	fields = ["name", "supplier_name", "supplier_group", "mobile_no", "on_hold"]
@@ -54,7 +55,7 @@ def search(txt: str = "") -> list[dict]:
 		like = f"%{txt}%"
 		rows = frappe.get_list(
 			"Supplier", filters={"disabled": 0}, or_filters=[["supplier_name", "like", like], ["name", "like", like], ["mobile_no", "like", like]],
-			fields=fields, order_by="supplier_name asc", limit_page_length=20,
+			fields=fields, order_by="supplier_name asc", limit_start=max(cint(start), 0), limit_page_length=min(max(cint(limit), 1), 50),
 		)
 	else:
 		recent = [r[0] for r in frappe.db.sql(

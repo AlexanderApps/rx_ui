@@ -241,6 +241,13 @@ jumps to the page's search, ↓ / ↑ move through a list's rows, Enter opens on
 screens offer a next step (Today's sales: Open POS; Stock health: the other lists with
 something in them).
 
+Lists that come a page at a time end with `ListFoot`: how many are shown and Show more, or
+"All N shown" once complete. Customers and Suppliers find what's typed a page at a time
+(`search(txt, start, limit)`). Stock health says when a list stops at its first 200. Back in
+RxPharm Plus after a while in another tab or app (`comeBack.js`): the badges are counted
+again after 30 seconds away, and a list screen is drawn afresh after two minutes (not with
+unsaved changes, a dialog open, or on a document).
+
 ## Phones
 
 Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action

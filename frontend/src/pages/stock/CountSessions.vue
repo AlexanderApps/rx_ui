@@ -90,13 +90,14 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<div v-if="more" class="mt-3 text-center"><Button variant="subtle" size="sm" :loading="loadingAll" @click="loadAll(all.length)">Show more</Button></div>
+			<ListFoot :shown="(all || []).length" :more="more" :loading="loadingAll" @more="loadAll(all.length)" />
 		</template>
 	</div>
 	<NewCountDialog v-if="canManage" v-model:open="creating" />
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

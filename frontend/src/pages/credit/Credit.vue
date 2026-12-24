@@ -57,9 +57,7 @@
 					</button>
 				</li>
 			</ul>
-			<div v-if="o.more" class="mt-3 flex justify-end">
-				<Button variant="subtle" size="sm" :loading="loading" @click="load(true)">Show more</Button>
-			</div>
+			<ListFoot :shown="o.rows.length" :more="o.more" :loading="loading" @more="load(true)" />
 		</template>
 
 		<!-- GROUPS -->
@@ -107,6 +105,7 @@
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";

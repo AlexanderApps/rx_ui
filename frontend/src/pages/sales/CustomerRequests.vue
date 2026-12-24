@@ -64,7 +64,7 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<Button v-if="o.more" variant="subtle" size="sm" class="mt-3" :loading="loading" @click="load(true)">Show more</Button>
+			<ListFoot :shown="o.rows.length" :more="o.more" :loading="loading" @more="load(true)" />
 		</template>
 	</div>
 	<Dialog v-model:open="adding" title="New customer request" size="lg">
@@ -113,6 +113,7 @@
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";

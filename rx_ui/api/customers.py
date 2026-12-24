@@ -60,8 +60,10 @@ def _balances(names: list[str]) -> dict[str, dict]:
 
 
 @frappe.whitelist()
-def search(txt: str = "") -> list[dict]:
-	"""Customers by name, ID or phone (digits typed match the phone wherever they are)."""
+def search(txt: str = "", start: int = 0, limit: int = 20) -> list[dict]:
+	"""Customers by name, ID or phone (digits typed match the phone wherever they are); a page
+	at a time from start (the customer list asks one more than it shows, to know if there's
+	more). Nothing typed: the 20 changed last."""
 	_need()
 	txt = (txt or "").strip()
 	fields = ["name", "customer_name", "mobile_no", "customer_group"]
@@ -76,7 +78,8 @@ def search(txt: str = "") -> list[dict]:
 			if names:
 				or_filters.append(["name", "in", names])
 		rows = frappe.get_list(
-			"Customer", filters={"disabled": 0}, or_filters=or_filters, fields=fields, order_by="customer_name asc", limit_page_length=20
+			"Customer", filters={"disabled": 0}, or_filters=or_filters, fields=fields, order_by="customer_name asc",
+			limit_start=max(cint(start), 0), limit_page_length=min(max(cint(limit), 1), 50),
 		)
 	bal = _balances([r.name for r in rows])
 	w = walk_in()

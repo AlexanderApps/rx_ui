@@ -46,6 +46,7 @@ import { useRoute } from "vue-router";
 import { MobileNav, MobileNavItem, MobileShell } from "frappe-ui";
 import QuickSheet from "@/components/QuickSheet.vue";
 import { bootNow, refreshCounts } from "@/boot";
+import { useComeBack } from "@/comeBack";
 import { useLongPressLabels } from "@/longPress";
 import { usePullRefresh } from "@/pullRefresh";
 import { ICONS } from "@/icons";
@@ -58,6 +59,7 @@ const b = computed(() => bootNow());
 const canScan = computed(() => (b.value?.actions || []).some((a) => a.key === "lookup"));
 const sheet = ref(false);
 useLongPressLabels();
+useComeBack(route, () => fresh.value++);
 // pull to refresh: the page drawn afresh (its own loading), the counts fetched again
 const fresh = ref(0);
 const { pull, busy, READY } = usePullRefresh(

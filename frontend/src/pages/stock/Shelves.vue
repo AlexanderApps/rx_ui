@@ -87,9 +87,7 @@
 							</div>
 						</li>
 					</ul>
-					<div v-if="locs?.more" class="mt-3 flex justify-end">
-						<Button variant="subtle" size="sm" :loading="loading" @click="loadLocs(true)">Show more</Button>
-					</div>
+					<ListFoot v-if="locs" :shown="locs.rows.length" :more="locs.more" :loading="loading" @more="loadLocs(true)" />
 				</template>
 
 				<!-- NOT ON A SHELF -->
@@ -170,6 +168,7 @@
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";

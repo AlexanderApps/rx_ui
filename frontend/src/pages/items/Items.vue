@@ -47,15 +47,13 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<div class="mt-3 flex items-center justify-between gap-3">
-				<span class="text-xs text-ink-gray-5">{{ o.rows.length }} shown{{ o.price_list ? ` · prices from ${o.price_list}` : "" }}</span>
-				<Button v-if="o.more" variant="subtle" size="sm" :loading="loading" @click="load(true)">Show more</Button>
-			</div>
+			<ListFoot :shown="o.rows.length" :more="o.more" :loading="loading" :note="o.price_list ? `prices from ${o.price_list}` : ''" @more="load(true)" />
 		</template>
 	</div>
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import ScreenLinks from "@/components/ScreenLinks.vue";
 import { ref } from "vue";

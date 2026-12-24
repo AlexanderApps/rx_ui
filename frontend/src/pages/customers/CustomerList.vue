@@ -45,12 +45,14 @@
 					</RouterLink>
 				</li>
 			</ul>
+			<ListFoot v-if="txt" :shown="rows.length" :more="more" :loading="loading" @more="load(true)" />
 		</div>
 	</div>
 	<NewCustomerDialog v-if="canAdd" v-model:open="adding" :initial-name="txt" />
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
@@ -88,14 +90,20 @@ const initials = (n) =>
 		.map((w) => w[0].toUpperCase())
 		.join("") || "?";
 
-async function load() {
+// what's typed finds a page at a time (one more asked for, to know there's more)
+const PAGE = 20;
+const more = ref(false);
+async function load(next = false) {
 	const mine = ++seq;
 	kept.txt = txt.value;
 	loading.value = true;
 	error.value = "";
 	try {
-		const got = await api("rx_ui.api.customers.search", { txt: txt.value });
-		if (mine === seq) rows.value = got;
+		const start = next ? rows.value.length : 0;
+		const got = await api("rx_ui.api.customers.search", { txt: txt.value, start, limit: PAGE + 1 });
+		if (mine !== seq) return;
+		more.value = !!txt.value.trim() && got.length > PAGE;
+		rows.value = [...(next ? rows.value : []), ...got.slice(0, PAGE)];
 	} catch (e) {
 		error.value = errorText(e);
 	} finally {

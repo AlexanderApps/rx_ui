@@ -56,6 +56,7 @@
 							</RouterLink>
 						</li>
 					</ul>
+					<p v-if="data.low.length >= 200" class="mt-2 text-xs text-ink-gray-5">The first 200 are shown.</p>
 					<a v-if="data.advice && data.low.some((r) => r.advice.length)" href="/app/stock-advice" class="mt-3 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9">
 						<span class="lucide-external-link size-4" />Decide on the suggestions in Stock advice (desk)
 					</a>
@@ -88,6 +89,7 @@
 							</RouterLink>
 						</li>
 					</ul>
+					<p v-if="data.expiring.length >= 200" class="mt-2 text-xs text-ink-gray-5">The first 200 are shown.</p>
 				</template>
 
 				<!-- not moving -->
@@ -108,6 +110,7 @@
 							</RouterLink>
 						</li>
 					</ul>
+					<p v-if="data.still.length >= 200" class="mt-2 text-xs text-ink-gray-5">The first 200 are shown.</p>
 				</template>
 			</div>
 		</template>

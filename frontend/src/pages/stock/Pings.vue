@@ -75,7 +75,7 @@
 					</div>
 				</li>
 			</ul>
-			<Button v-if="o.more" variant="subtle" size="sm" class="mt-3" :loading="loading" @click="load(true)">Show more</Button>
+			<ListFoot :shown="o.rows.length" :more="o.more" :loading="loading" @more="load(true)" />
 			<div v-if="o.is_manager && picked.size" class="sticky bottom-0 mt-3 flex flex-wrap items-center gap-2 rounded-6 border border-outline-gray-1 bg-surface-base p-2 shadow-sm">
 				<span class="px-1 text-sm text-ink-gray-7">{{ picked.size }} ticked</span>
 				<span class="flex-1" />
@@ -124,6 +124,7 @@
 </template>
 
 <script setup>
+import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { defineAsyncComponent, reactive, ref } from "vue";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";
