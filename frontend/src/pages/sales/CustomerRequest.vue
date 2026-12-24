@@ -6,7 +6,7 @@
 	<PageTop :title="d ? d.customer_name : name" :subtitle="d ? `${name} · ${d.status}` : name" back="/requests" :crumbs="[{ label: 'Customer requests', to: '/requests' }]" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="4" :lines="2" />
 		<div v-else-if="d" class="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1fr)_18rem]">
 			<section class="overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<div class="flex items-center justify-between gap-2 border-b border-outline-gray-1 px-4 py-3">
@@ -78,7 +78,7 @@ import { Badge, Button, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, dateTime } from "@/format";
 

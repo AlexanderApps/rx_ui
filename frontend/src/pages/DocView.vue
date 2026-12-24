@@ -15,7 +15,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="4" :lines="4" />
 		<template v-else-if="d">
 			<section class="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3">
 				<Badge :theme="tone" :label="d.status" />
@@ -76,7 +76,7 @@ import { computed, ref, watch } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 

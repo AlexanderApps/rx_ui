@@ -11,7 +11,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!c && !error" />
+		<DetailSkeleton v-if="!c && !error" :heading="false" :figures="4" :fields="0" :lines="4" />
 		<template v-else-if="c">
 			<section class="mb-4 grid grid-cols-2 gap-2 @2xl:grid-cols-4">
 				<div v-for="t in tiles" :key="t.l" class="rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5">
@@ -64,7 +64,7 @@ import { computed, ref, watch } from "vue";
 import { Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { dateTime, money } from "@/format";
 

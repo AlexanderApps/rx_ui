@@ -6,7 +6,7 @@
 	<PageTop :title="name" :subtitle="d ? (d.central_store ? 'Central store' : 'Shop') + (d.status === 'Closed' ? ' · closed' : '') : ''" back="/branches" :crumbs="[{ label: 'Branches', to: '/branches' }]" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="6" :lines="3" />
 		<div v-else-if="d" class="grid items-start gap-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
 			<section class="space-y-3 rounded-6 border border-outline-gray-1 bg-surface-base p-4">
 				<h3 class="text-sm font-medium text-ink-gray-8">Details</h3>
@@ -115,7 +115,7 @@ import { Badge, Button, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { confirmAction, useLeaveGuard } from "@/leave";
 

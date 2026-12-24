@@ -5,7 +5,7 @@
 <template>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!c" />
+		<DetailSkeleton v-else-if="!c" :fields="0" :figures="3" :lines="3" />
 		<template v-else>
 			<section class="flex flex-wrap items-start gap-3">
 				<div class="min-w-0 flex-1">
@@ -131,7 +131,7 @@
 import { onMounted, reactive, ref } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money, qty } from "@/format";
 import { isMobile } from "@/screen";

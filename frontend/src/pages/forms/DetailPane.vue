@@ -5,7 +5,7 @@
      toolbar; as a page it has the page header and, on phones, the bottom action bar. -->
 <template>
 	<PageTop v-if="mode === 'page'" :title="heading" :subtitle="sub" :crumbs="[def?.parent || { label: def?.label || 'List', to: `/f/${formKey}` }]">
-		<template #actions><DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" /></template>
+		<template #actions><DocActions v-if="!opening" :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" /></template>
 		<template #mobile>
 			<Button variant="ghost" size="md" icon="lucide-external-link" label="Open in desk" @click="f.toDesk()" />
 		</template>
@@ -17,29 +17,29 @@
 				<div class="truncate text-base font-semibold text-ink-gray-9">{{ heading }}</div>
 				<div class="truncate text-xs text-ink-gray-5">{{ sub }}</div>
 			</div>
-			<div class="flex shrink-0 items-center gap-2">
+			<div v-if="!opening" class="flex shrink-0 items-center gap-2">
 				<DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" />
 			</div>
 		</div>
 
-		<RxLoader v-if="f.s.loading && !f.s.def" />
+		<DetailSkeleton v-if="opening" :heading="false" :fields="mode === 'pane' ? 6 : 8" :lines="4" />
 		<ErrorNote v-if="f.s.error" :text="f.s.error" class="mb-3" />
 		<a v-if="f.s.deskFallback" :href="f.s.deskFallback" class="mb-3 block text-sm text-ink-gray-6 underline">Open an empty form in the desk</a>
 
 		<div
-			v-if="view?.note"
+			v-if="view?.note && !opening"
 			class="mb-3 flex gap-2 rounded-6 border px-3 py-2.5 text-sm"
 			:class="view.note.tone === 'red' ? 'border-outline-red-2 bg-surface-red-1 text-ink-red-7' : 'border-outline-amber-2 bg-surface-amber-1 text-ink-amber-7'"
 		>
 			<span :class="view.note.tone === 'red' ? 'lucide-circle-x' : 'lucide-clock'" class="mt-0.5 size-4 shrink-0" />
 			<span>{{ view.note.text }}</span>
 		</div>
-		<div v-if="view?.complex" class="mb-3 flex gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
+		<div v-if="view?.complex && !opening" class="mb-3 flex gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
 			<span class="lucide-info mt-0.5 size-4 shrink-0" />
 			<span>This one can't be changed here: {{ view.complex }} <a :href="view.desk_url" class="font-medium underline">Open it in the desk</a>.</span>
 		</div>
 
-		<template v-if="f.s.def">
+		<template v-if="f.s.def && !opening">
 			<section class="rounded-6 border border-outline-gray-1 bg-surface-base p-4">
 				<div v-if="f.editable.value" class="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
 					<template v-for="fld in fields" :key="fld.fieldname">
@@ -103,7 +103,7 @@
 		</template>
 	</div>
 
-	<ActionBar v-if="mode === 'page' && f.s.def && f.editable.value">
+	<ActionBar v-if="mode === 'page' && f.s.def && !opening && f.editable.value">
 		<div class="flex items-center gap-3">
 			<div class="min-w-0 flex-1 text-sm">
 				<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }}</div>
@@ -116,7 +116,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Button, toast } from "frappe-ui";
@@ -141,6 +141,8 @@ const route = useRoute();
 // a state kept from earlier (another frame, another pane) isn't loaded again
 const docName = props.name && props.name !== "new" ? decodeURIComponent(props.name) : null;
 const f = formState(props.formKey, docName);
+// the form or the document asked for not here yet: a skeleton, not an empty form or the last one
+const opening = computed(() => f.s.loading && (!f.s.def || (!!docName && f.s.name !== docName)));
 // /f/<form>/new?item=CODE (e.g. "Ask a branch for it" from Item lookup): that item added
 onMounted(async () => {
 	await f.ensure(docName);
@@ -167,8 +169,9 @@ const view = computed(() => f.s.view);
 const fields = computed(() => f.s.def?.fields || []);
 const currency = computed(() => view.value?.totals?.currency || f.s.def?.context?.currency || bootNow()?.currency);
 const canSubmit = computed(() => (view.value ? view.value.can_submit : f.s.def?.can_submit));
-const heading = computed(() => (view.value ? view.value.title || view.value.name : f.s.def?.new_label || ""));
+const heading = computed(() => (opening.value ? docName || "" : view.value ? view.value.title || view.value.name : f.s.def?.new_label || ""));
 const sub = computed(() => {
+	if (opening.value) return f.s.def?.label || "";
 	if (!f.s.def) return "";
 	if (!view.value) return f.s.def.label;
 	const st = view.value.docstatus === 0 ? view.value.state || "Draft" : view.value.docstatus === 2 ? "Cancelled" : view.value.status;

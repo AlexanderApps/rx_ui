@@ -15,7 +15,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="0" :lines="6" />
 		<template v-else-if="d">
 			<section class="mb-3 flex flex-wrap items-center gap-2 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<Badge :theme="d.state === 'Draft' ? 'amber' : d.state === 'Completed' ? 'green' : 'blue'" :label="d.state === 'Draft' ? 'To pick' : d.state === 'Open' ? 'Picked' : d.state" />
@@ -67,7 +67,7 @@ import { useRouter } from "vue-router";
 import { Badge, Button, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { useLeaveGuard } from "@/leave";
 import { date, qty } from "@/format";

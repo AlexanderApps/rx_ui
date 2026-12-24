@@ -10,7 +10,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!ctx && !error" />
+		<DetailSkeleton v-if="!ctx && !error" :heading="false" :fields="4" :lines="3" />
 		<div v-else-if="ctx" class="grid items-start gap-x-6 gap-y-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 			<section class="space-y-3">
 				<label class="block">
@@ -77,7 +77,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
 import QtyStepper from "@/components/QtyStepper.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 import { useLeaveGuard } from "@/leave";
