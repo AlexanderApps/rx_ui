@@ -170,7 +170,7 @@
 
 		<!-- SETUP -->
 		<template v-else-if="o && tab === 'setup'">
-			<RxLoader v-if="!setup" />
+			<LinesSkeleton v-if="!setup" look="cards" :rows="3" />
 			<p v-else-if="!setup.length" class="text-sm text-ink-gray-5">Only the owner sets this up.</p>
 			<div v-else class="space-y-2">
 				<SettingsSection v-for="s in setup" :key="s.key" :meta="s" :start-open="true" />
@@ -188,6 +188,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import PriceRuleDialog from "@/components/PriceRuleDialog.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";

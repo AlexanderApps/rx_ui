@@ -20,7 +20,7 @@
 
 		<div v-if="open" class="border-t border-outline-gray-1 px-4 py-3">
 			<p v-if="meta.description" class="mb-3 text-xs text-ink-gray-5" v-html="mark(meta.description)" />
-			<RxLoader v-if="!data && !error" compact />
+			<LinesSkeleton v-if="!data && !error" look="form" :rows="3" />
 			<ErrorNote v-if="error" :text="error" class="mb-2" />
 			<template v-if="data">
 				<div class="space-y-3">
@@ -51,7 +51,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { Badge, Button, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import SettingField from "@/components/settings/SettingField.vue";
 import { shown } from "@/components/settings/depends";
 import { api, errorText } from "@/api";

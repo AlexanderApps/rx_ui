@@ -12,6 +12,10 @@
 				<div class="truncate text-sm text-ink-gray-5">{{ [b?.branch, b?.company].filter(Boolean).join(" · ") }}</div>
 			</div>
 		</div>
+		<template v-if="!loaded && !error">
+			<LinesSkeleton look="rows" :rows="3" class="mb-6 max-w-lg" />
+			<LinesSkeleton look="form" :rows="2" class="max-w-lg" />
+		</template>
 		<div v-if="staff" class="mb-6 max-w-lg divide-y divide-outline-gray-1 rounded-6 border border-outline-gray-1">
 			<div class="flex items-start gap-3 px-4 py-3">
 				<span class="w-24 shrink-0 text-sm text-ink-gray-5">Role</span>
@@ -30,7 +34,7 @@
 			</div>
 			<p class="px-4 py-2.5 text-xs text-ink-gray-5">Your role, other roles and branches are set by a manager in Staff.</p>
 		</div>
-		<form class="max-w-lg space-y-3" @submit.prevent="save">
+		<form v-if="loaded || error" class="max-w-lg space-y-3" @submit.prevent="save">
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block">
 					<span class="mb-1 block text-xs font-medium text-ink-gray-6">First name</span>
@@ -55,6 +59,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { Avatar, Badge, Button, SettingsBody, SettingsHeader, toast } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";
 
@@ -65,6 +70,7 @@ const busy = ref(false);
 const error = ref("");
 const dirty = ref(false);
 const staff = ref(null);
+const loaded = ref(false);
 watch(dirty, (d) => emit("dirty", d));
 
 (async () => {
@@ -72,6 +78,7 @@ watch(dirty, (d) => emit("dirty", d));
 		const u = await api("rx_ui.api.account.get");
 		Object.assign(p, { first_name: u.first_name || "", last_name: u.last_name || "", mobile_no: u.mobile_no || "" });
 		staff.value = u.staff;
+		loaded.value = true;
 	} catch (e) {
 		error.value = errorText(e);
 	}

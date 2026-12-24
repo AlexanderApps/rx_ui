@@ -47,7 +47,7 @@
 			<template v-if="canPharmacy">
 				<SettingsPanel value="pharmacy">
 					<PharmacyPanel v-if="idx" :idx="idx" :section="settings.tab === 'pharmacy' ? settings.section : null" @dirty="mark" />
-					<div v-else class="p-6"><ErrorNote v-if="error" :text="error" /><RxLoader v-else /></div>
+					<div v-else class="p-6"><ErrorNote v-if="error" :text="error" /><LinesSkeleton v-else look="cards" :rows="6" /></div>
 				</SettingsPanel>
 				<SettingsPanel v-for="g in idx?.groups || []" :key="g.label" :value="`pharmacy:${g.label}`">
 					<PharmacyPanel :idx="idx" :group="g" :section="settings.tab === `pharmacy:${g.label}` ? settings.section : null" @dirty="mark" />
@@ -62,7 +62,7 @@ import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Avatar, Button, SettingsContent, SettingsDialog, SettingsNavGroup, SettingsNavItem, SettingsPanel, SettingsSidebar } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import PasswordPanel from "./PasswordPanel.vue";
 import PharmacyPanel from "./PharmacyPanel.vue";
 import PinnedPanel from "./PinnedPanel.vue";

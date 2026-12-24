@@ -93,7 +93,7 @@
 
 		<!-- SETUP -->
 		<template v-else-if="o && tab === 'setup'">
-			<RxLoader v-if="!setup" />
+			<LinesSkeleton v-if="!setup" look="cards" :rows="3" />
 			<div v-else class="space-y-3">
 				<SettingsSection v-for="s in setup" :key="s.key" :meta="s" :start-open="true" @saved="refresh" />
 			</div>
@@ -110,6 +110,7 @@ import CreditCustomerDialog from "@/components/CreditCustomerDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { api, errorText } from "@/api";
