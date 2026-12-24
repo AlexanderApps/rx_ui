@@ -8,9 +8,11 @@
 			<a :href="d.pdf_url"><Button variant="subtle" size="sm" icon-left="lucide-file-down">PDF</Button></a>
 			<a :href="d.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-printer">Print</Button></a>
 			<a :href="d.desk_url"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
+			<DocMenu :doctype="d.doctype" :name="d.name" :actions="d.actions" :modified="d.modified" @done="acted" />
 		</template>
 		<template v-if="d" #mobile>
 			<a :href="d.print_url" target="_blank" rel="noopener"><Button variant="ghost" size="md" icon="lucide-printer" label="Print" /></a>
+			<DocMenu size="md" :doctype="d.doctype" :name="d.name" :actions="d.actions" :modified="d.modified" @done="acted" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -73,7 +75,9 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
+import DocMenu from "@/components/DocMenu.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
@@ -95,17 +99,24 @@ const tone = computed(() => {
 	return "gray";
 });
 
-watch(
-	() => [props.doctype, props.name],
-	async ([dt, n]) => {
-		d.value = null;
-		error.value = "";
-		try {
-			d.value = await api("rx_ui.api.docs.get", { doctype: dt, name: n });
-		} catch (e) {
-			error.value = errorText(e);
-		}
-	},
-	{ immediate: true },
-);
+async function load(dt, n, quiet = false) {
+	if (!quiet) d.value = null;
+	error.value = "";
+	try {
+		d.value = await api("rx_ui.api.docs.get", { doctype: dt, name: n });
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+watch(() => [props.doctype, props.name], ([dt, n]) => load(dt, n), { immediate: true });
+
+// cancelled, deleted, amended (DocMenu): as it is now; gone: back where they came from; the
+// new draft when amended
+const router = useRouter();
+function acted(r) {
+	if (r.deleted) return window.history.length > 1 ? router.back() : router.replace("/");
+	if (r.open?.to) return router.push(r.open.to);
+	if (r.open?.href) return (window.location.href = r.open.href);
+	load(props.doctype, props.name, true);
+}
 </script>

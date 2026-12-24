@@ -5,9 +5,13 @@
      toolbar; as a page it has the page header and, on phones, the bottom action bar. -->
 <template>
 	<PageTop v-if="mode === 'page'" :title="heading" :subtitle="sub" :crumbs="[def?.parent || { label: def?.label || 'List', to: `/f/${formKey}` }]">
-		<template #actions><DocActions v-if="!opening" :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" /></template>
+		<template #actions>
+			<DocActions v-if="!opening" :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" />
+			<DocMenu v-if="!opening && view && !f.s.dirty" :doctype="view.doctype" :name="view.name" :actions="view.actions" :modified="view.modified" @done="acted" />
+		</template>
 		<template #mobile>
 			<Button variant="ghost" size="md" icon="lucide-external-link" label="Open in desk" @click="f.toDesk()" />
+			<DocMenu v-if="!opening && view && !f.s.dirty" size="md" :doctype="view.doctype" :name="view.name" :actions="view.actions" :modified="view.modified" @done="acted" />
 		</template>
 	</PageTop>
 
@@ -19,6 +23,7 @@
 			</div>
 			<div v-if="!opening" class="flex shrink-0 items-center gap-2">
 				<DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" />
+				<DocMenu v-if="view && !f.s.dirty" :doctype="view.doctype" :name="view.name" :actions="view.actions" :modified="view.modified" @done="acted" />
 			</div>
 		</div>
 
@@ -130,6 +135,7 @@ import { bootNow } from "@/boot";
 import { money } from "@/format";
 import { isMobile } from "@/screen";
 import { formState, lists } from "@/stores/forms";
+import DocMenu from "@/components/DocMenu.vue";
 import DocActions from "./DocActions.vue";
 import NextSteps from "./NextSteps.vue";
 import { shown } from "./useForm";
@@ -182,6 +188,16 @@ const sub = computed(() => {
 function stepped(v) {
 	f.s.view = v;
 	lists.version++;
+}
+
+// cancelled, closed, deleted, amended… (DocMenu): the list again, and the document as it is
+// now, or its list (deleted), or the new draft (amended)
+function acted(r) {
+	lists.version++;
+	if (r.deleted) return router.replace(f.s.def?.parent?.to || `/f/${props.formKey}`);
+	if (r.open?.to) return router.push(r.open.to);
+	if (r.open?.href) return (window.location.href = r.open.href);
+	f.load(f.s.name);
 }
 
 async function saveChange() {

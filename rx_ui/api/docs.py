@@ -2,7 +2,7 @@
 delivery received, goods delivered to a customer, a payment, a stock movement, as the person needs to see it: who, when,
 the lines (item, batch, quantity, price), the totals and what's paid or owed, and the
 documents it's linked to (each opening here too). Print, PDF and "Open in the desk" for the
-rest. Nothing is changed here.
+rest. Changing it is the desk's; cancel, delete and amend are rx_ui.api.doc_actions'.
 
 The person's own read permission applies (frappe's, with their branch limits).
 """
@@ -282,6 +282,8 @@ def get(doctype: str, name: str) -> dict:
 	if not frappe.has_permission(doctype, "read", doc=doc):
 		frappe.clear_messages()
 		frappe.throw(_("You can't see {0}: it's outside the branches or accounts you work with.").format(name), frappe.PermissionError)
+	from rx_ui.api.doc_actions import actions_of
+
 	q = f"doctype={frappe.utils.quote(doctype)}&name={frappe.utils.quote(name)}"
 	slug = DOCTYPES[doctype]
 	return {
@@ -296,4 +298,7 @@ def get(doctype: str, name: str) -> dict:
 		"desk_url": f"/app/{slug}/{frappe.utils.quote(name)}",
 		"print_url": f"/printview?{q}&trigger_print=1",
 		"pdf_url": f"/api/method/frappe.utils.print_format.download_pdf?{q}",
+		"modified": str(doc.modified),
+		# cancel, delete, amend… as this person may (rx_ui.api.doc_actions)
+		"actions": actions_of(doc),
 	}

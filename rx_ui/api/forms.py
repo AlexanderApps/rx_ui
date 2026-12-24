@@ -162,11 +162,14 @@ def list(key: str, txt: str = "", status: str = "", start: int = 0) -> dict:  # 
 
 
 def _view(d, doc) -> dict:
+	from rx_ui.api.doc_actions import actions_of
+
 	why = d.complex(doc)
 	can_write = doc.docstatus == 0 and bool(frappe.has_permission(d.doctype, "write", doc=doc))
 	slug = _slug(d.doctype)
 	q = f"doctype={frappe.utils.quote(d.doctype)}&name={frappe.utils.quote(doc.name)}"
 	return {
+		"doctype": d.doctype,
 		"name": doc.name,
 		"docstatus": doc.docstatus,
 		"status": doc.get("status") or ("Draft", "Submitted", "Cancelled")[doc.docstatus],
@@ -186,6 +189,8 @@ def _view(d, doc) -> dict:
 		"print_url": f"/printview?{q}&trigger_print=1",
 		"pdf_url": f"/api/method/frappe.utils.print_format.download_pdf?{q}",
 		"modified": str(doc.modified),
+		# cancel, delete, amend, hold / close / re-open… as this person may (rx_ui.api.doc_actions)
+		"actions": actions_of(doc),
 	}
 
 
