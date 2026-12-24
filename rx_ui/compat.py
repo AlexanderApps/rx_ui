@@ -11,7 +11,7 @@ the contract it was written against.
 - System Managers see the same lines in a bar at the top of /rx (boot["compat"]), in case the
   code was updated without a migrate.
 
-Optional apps (rx_care, rx_delivery) are checked only when installed on the site.
+Optional apps (rx_care, rx_delivery, rx_pharmily) are checked only when installed on the site.
 """
 
 import importlib
@@ -22,14 +22,15 @@ from packaging.version import InvalidVersion, Version
 
 # app: (oldest version, ui_api CONTRACT)
 REQUIRED = {
-	"rx_setup": ("1.181.0", 1),
+	"rx_setup": ("1.183.0", 1),
 	"rx_stock": ("0.50.0", 1),
 }
 OPTIONAL = {
 	"rx_care": ("0.16.0", 1),
 	"rx_delivery": ("0.15.1", 1),
+	"rx_pharmily": ("0.12.0", 1),
 }
-TITLES = {"rx_setup": "RxPharm Setup", "rx_stock": "Rx Stock", "rx_care": "Rx Care", "rx_delivery": "Rx Delivery"}
+TITLES = {"rx_setup": "RxPharm Setup", "rx_stock": "Rx Stock", "rx_care": "Rx Care", "rx_delivery": "Rx Delivery", "rx_pharmily": "RxPharmily"}
 
 
 def _version(app: str) -> str | None:

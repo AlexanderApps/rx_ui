@@ -48,6 +48,7 @@ ALSO = {
 	"credit": ["manage"],
 	"insurers": ["sell"],
 	"pings": ["buy"],
+	"rxpharmily": ["buy", "sell"],
 	"transfer-register": ["manage"],
 	"payments-by-method": ["sell"],  # cashiers reconcile their till too
 	"transfer-funds": ["sell"],

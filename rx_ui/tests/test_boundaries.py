@@ -10,7 +10,7 @@ import unittest
 
 import frappe
 
-BOUNDED = ("rx_stock", "rx_care", "rx_delivery", "rx_setup")
+BOUNDED = ("rx_stock", "rx_care", "rx_delivery", "rx_setup", "rx_pharmily")
 
 
 def _files():

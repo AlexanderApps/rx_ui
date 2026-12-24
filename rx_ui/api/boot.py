@@ -157,6 +157,17 @@ ACTIONS = [
 		"home": {"key": "record_vitals", "section": "Sell", "label": "Record vitals", "order": 35},
 	},
 	{
+		"key": "rxpharmily",
+		"label": "RxPharmily",
+		"description": "The pharmacy marketplace: answer other facilities' MediScope requests",
+		"icon": "store",
+		"section": "Stock",
+		"check": "rx_ui.api.rxpharmily.can_use",
+		"badge": "rx_ui.api.rxpharmily.badge",
+		"tone": "blue",
+		"home": {"key": "mediscope", "section": "Stock", "label": "MediScope requests", "order": 140, "badge": "rx_pharmily.ui_api.mediscope_badge"},
+	},
+	{
 		"key": "quotes",
 		"label": "Quote from a request",
 		"description": "A customer's LPO, tender or list, read into a quotation",
