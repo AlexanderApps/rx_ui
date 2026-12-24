@@ -1,6 +1,7 @@
 <!-- Add or change a staff member (rx_ui.api.staff.save, on rx_setup's Rx Staff): name, email
      (how they sign in), mobile, role and other roles, branches (the first is their default),
-     credit sales, vitals, sales team. Rx Setup makes their login and access. Turn off / on and
+     credit sales, vitals, sales team, and optionally an ERPNext Employee (gender, date of birth,
+     joining date). Rx Setup makes their login, access and employee record. Turn off / on and
      the first sign-in link sit at the bottom. -->
 <template>
 	<Dialog v-model:open="open" :title="row ? row.full_name : 'New staff member'" size="lg">
@@ -55,11 +56,36 @@
 					<input v-model.number="v.commission_rate" type="number" min="0" max="100" step="0.1" placeholder="None" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-end text-sm tabular-nums" />
 				</label>
 			</div>
+			<div class="rounded-6 border border-outline-gray-1 p-3">
+				<div v-if="row?.employee" class="flex items-center gap-2 text-sm">
+					<span class="lucide-id-card size-4 text-ink-gray-5" />
+					<span class="text-ink-gray-7">Employee</span>
+					<a :href="`/app/employee/${encodeURIComponent(row.employee)}`" class="font-medium text-ink-gray-9 underline-offset-2 hover:underline">{{ row.employee }}</a>
+				</div>
+				<template v-else>
+					<Checkbox v-model="v.create_employee" size="sm" label="Also make an employee record" />
+					<p class="mt-1 text-xs text-ink-gray-5">An ERPNext Employee linked to their login, for HR and payroll.</p>
+					<div v-if="v.create_employee" class="mt-3 grid gap-3 sm:grid-cols-3">
+						<label class="block">
+							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Gender <span class="text-ink-red-6">*</span></span>
+							<Choice v-model="v.gender" :options="genders.map((g) => ({ value: g, label: g }))" label="Gender" placeholder="Choose" />
+						</label>
+						<div>
+							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Date of birth <span class="text-ink-red-6">*</span></span>
+							<DateField v-model="v.date_of_birth" :max="today" />
+						</div>
+						<div>
+							<span class="mb-1 block text-xs font-medium text-ink-gray-6">Joined <span class="text-ink-red-6">*</span></span>
+							<DateField v-model="v.date_of_joining" />
+						</div>
+					</div>
+				</template>
+			</div>
 			<p class="text-xs text-ink-gray-5">Rx Setup makes or updates their login, roles, branch access and tills a minute after saving.<template v-if="!row"> Then send them their first sign-in link from the list.</template></p>
 			<div v-if="row" class="flex flex-wrap items-center gap-2 border-t border-outline-gray-1 pt-3">
 				<Button v-if="row.ready && !row.signed_in && row.enabled" variant="subtle" size="sm" icon-left="lucide-link" @click="emit('link', row)">First sign-in link</Button>
 				<Button variant="subtle" size="sm" :theme="row.enabled ? 'red' : 'gray'" :icon-left="row.enabled ? 'lucide-user-x' : 'lucide-user-check'" :loading="busy === 'toggle'" @click="toggle">{{ row.enabled ? "Turn off" : "Turn back on" }}</Button>
-				<a :href="`/app/rx-staff/${encodeURIComponent(row.name)}`" class="ms-auto inline-flex items-center gap-1 text-xs text-ink-gray-5 hover:text-ink-gray-8"><span class="lucide-external-link size-3.5" />Employee record and more in the desk</a>
+				<a :href="`/app/rx-staff/${encodeURIComponent(row.name)}`" class="ms-auto inline-flex items-center gap-1 text-xs text-ink-gray-5 hover:text-ink-gray-8"><span class="lucide-external-link size-3.5" />More in the desk</a>
 			</div>
 			<ErrorNote v-if="error" :text="error" />
 		</div>
@@ -76,12 +102,14 @@
 import { computed, reactive, ref, watch } from "vue";
 import { Button, Checkbox, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
+import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";
 import { confirmAction } from "@/leave";
 
 const open = defineModel("open", { type: Boolean, default: false });
-const props = defineProps({ row: Object, templates: { type: Array, default: () => [] }, branches: { type: Array, default: () => [] }, allOk: Boolean });
+const props = defineProps({ row: Object, templates: { type: Array, default: () => [] }, branches: { type: Array, default: () => [] }, allOk: Boolean, genders: { type: Array, default: () => [] } });
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const emit = defineEmits(["saved", "link"]);
 const v = reactive({ additional_roles: [], branches: [] });
 const error = ref("");
@@ -89,7 +117,8 @@ const busy = ref("");
 
 const tick = (list, x, on) => (on ? list.includes(x) || list.push(x) : list.splice(list.indexOf(x), 1));
 const needsBranch = computed(() => !!props.templates.find((t) => t.value === v.role)?.needs_branch);
-const ready = computed(() => (v.full_name || "").trim() && v.role && (props.row || /.+@.+\..+/.test((v.email || "").trim())) && (!needsBranch.value || v.all_branches || v.branches.length));
+const employeeReady = computed(() => !v.create_employee || props.row?.employee || (v.gender && v.date_of_birth && v.date_of_joining));
+const ready = computed(() => (v.full_name || "").trim() && v.role && (props.row || /.+@.+\..+/.test((v.email || "").trim())) && (!needsBranch.value || v.all_branches || v.branches.length) && employeeReady.value);
 
 watch(open, (o) => {
 	if (!o) return;
@@ -108,6 +137,10 @@ watch(open, (o) => {
 		sales_team: !!r.sales_team,
 		home_branch: r.home_branch || "",
 		commission_rate: r.commission_rate || null,
+		create_employee: !!r.create_employee,
+		gender: r.gender || null,
+		date_of_birth: r.date_of_birth || null,
+		date_of_joining: r.date_of_joining || (props.row ? null : today),
 	});
 });
 
@@ -127,6 +160,10 @@ async function save() {
 		home_branch: v.sales_team ? v.home_branch || "" : "",
 		commission_rate: v.sales_team ? v.commission_rate || 0 : 0,
 	};
+	if (!props.row?.employee) {
+		values.create_employee = v.create_employee ? 1 : 0;
+		if (v.create_employee) Object.assign(values, { gender: v.gender || "", date_of_birth: v.date_of_birth || "", date_of_joining: v.date_of_joining || "" });
+	}
 	if (!props.row) values.email = v.email.trim().toLowerCase();
 	try {
 		const r = await api("rx_ui.api.staff.save", { values, name: props.row?.name || null });

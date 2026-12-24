@@ -47,7 +47,7 @@
 			</ul>
 					</template>
 	</div>
-	<StaffDialog v-model:open="dlg" :row="editing" :templates="o?.templates || []" :branches="o?.branches || []" :all-ok="!!o?.all_branches_ok" @saved="load" @link="(r) => ((dlg = false), linkFor(r))" />
+	<StaffDialog v-model:open="dlg" :row="editing" :templates="o?.templates || []" :branches="o?.branches || []" :all-ok="!!o?.all_branches_ok" :genders="o?.genders || []" @saved="load" @link="(r) => ((dlg = false), linkFor(r))" />
 	<Dialog v-model:open="linkOpen" :title="`First sign-in for ${linkRow?.full_name || ''}`" size="md">
 		<div class="space-y-3 text-sm">
 			<p class="text-ink-gray-7">They open the link, set their own password, and sign in with <span class="font-medium">{{ linkRow?.email }}</span>. Nobody else sees the password.</p>

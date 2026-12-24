@@ -24,7 +24,9 @@ from frappe.utils import cint, flt
 STAFF = "Rx Staff"
 TEMPLATE = "Rx Role Template"
 FIELDS = ("full_name", "mobile", "role", "all_branches", "credit_sales", "vitals", "sales_team", "home_branch", "commission_rate")
-CHECKS = ("all_branches", "credit_sales", "vitals", "sales_team")
+CHECKS = ("all_branches", "credit_sales", "vitals", "sales_team", "create_employee")
+# an ERPNext Employee for the person (Rx Setup makes it when it applies them, linked to their user)
+EMPLOYEE = ("create_employee", "gender", "date_of_birth", "date_of_joining")
 PAGE = 100
 
 
@@ -58,6 +60,7 @@ def _options() -> dict:
 		"templates": [{"value": t.name, "label": t.name, "needs_branch": cint(t.needs_branch), "sells": cint(t.sells)} for t in tpl if t.name not in blocked],
 		"branches": branches,
 		"all_branches_ok": o["branches"] is None,
+		"genders": frappe.get_all("Gender", pluck="name", order_by="name"),
 	}
 
 
@@ -73,7 +76,7 @@ def overview(txt: str | None = None, branch: str | None = None, show: str | None
 	if txt and txt.strip():
 		t = f"%{txt.strip()}%"
 		or_filters = [["full_name", "like", t], ["email", "like", t], ["mobile", "like", t]]
-	rows = frappe.get_list(STAFF, filters=filters, or_filters=or_filters, fields=["name", "email", "user", "enabled", *FIELDS], order_by="enabled desc, full_name asc", limit_page_length=PAGE + 1)
+	rows = frappe.get_list(STAFF, filters=filters, or_filters=or_filters, fields=["name", "email", "user", "enabled", "employee", *FIELDS, *EMPLOYEE], order_by="enabled desc, full_name asc", limit_page_length=PAGE + 1)
 	names = [r.name for r in rows]
 	branches, extra = {}, {}
 	if names:
@@ -100,6 +103,11 @@ def overview(txt: str | None = None, branch: str | None = None, show: str | None
 				"vitals": cint(r.vitals),
 				"sales_team": cint(r.sales_team),
 				"commission_rate": flt(r.commission_rate),
+				"create_employee": cint(r.create_employee),
+				"gender": r.gender,
+				"date_of_birth": str(r.date_of_birth) if r.date_of_birth else None,
+				"date_of_joining": str(r.date_of_joining) if r.date_of_joining else None,
+				"employee": r.employee,
 				"ready": bool(u),
 				"signed_in": bool(u and (u.last_login or u.last_active)),
 				"last_active": (u.last_active or u.last_login) if u else None,
@@ -132,7 +140,7 @@ def save(values, name: str | None = None) -> dict:
 		doc = frappe.new_doc(STAFF)
 		doc.email = email
 		doc.enabled = 1
-	for f in FIELDS:
+	for f in (*FIELDS, *EMPLOYEE):
 		if f not in v:
 			continue
 		if f in CHECKS:
@@ -149,6 +157,8 @@ def save(values, name: str | None = None) -> dict:
 		frappe.throw(_("Give their name."))
 	if not doc.role:
 		frappe.throw(_("Choose their role."))
+	if doc.create_employee and not doc.employee and not (doc.gender and doc.date_of_birth and doc.date_of_joining):
+		frappe.throw(_("For an employee record give their gender, date of birth and joining date."))
 	doc.save()
 	return {"name": doc.name, "applying": _apply(doc.name)}
 
