@@ -51,6 +51,14 @@ ACTIONS = [
 		"check": "rx_ui.api.dashboard.can_use",
 	},
 	{
+		"key": "reports",
+		"label": "All reports",
+		"description": "The desk's reports with figures, charts and tables, by section",
+		"icon": "chart-column",
+		"section": "Reports",
+		"check": "rx_ui.api.reports.can_use",
+	},
+	{
 		"key": "sales",
 		"label": "Today's sales",
 		"description": "Takings, tills, top items and returns for the day",
@@ -616,6 +624,12 @@ def actions(user: str | None = None) -> list[dict]:
 			ok = False
 		if ok:
 			out.append({"key": f"f/{d.key}", "icon": d.icon, "section": d.section, "label": _(d.label), "description": _(d.description)})
+	try:  # each report a screen of the Reports workspace
+		from rx_ui.api.reports import actions as report_actions
+
+		out += report_actions(user)
+	except Exception:  # noqa: BLE001 -- reports are extras, never stop the app loading
+		frappe.log_error(title="RxPharm Plus: reports")
 	for a in out:
 		if a["key"] in NOT_IN_SIDEBAR:
 			a["sidebar"] = False

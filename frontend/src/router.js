@@ -49,6 +49,8 @@ const routes = [
 	{ path: "/requests/:name", name: "request", component: () => import("./pages/sales/CustomerRequest.vue"), props: true, meta: { action: "requests" } },
 	{ path: "/pings", name: "pings", component: () => import("./pages/stock/Pings.vue"), meta: { action: "pings" } },
 	{ path: "/batches", name: "batches", component: () => import("./pages/stock/Batches.vue"), meta: { action: "batches" } },
+	{ path: "/reports", name: "reports", component: () => import("./pages/reports/Reports.vue"), meta: { action: "reports" } },
+	{ path: "/report/:name", name: "report", component: () => import("./pages/reports/Report.vue"), props: true, meta: { report: true } },
 	{ path: "/returns", name: "returns", component: () => import("./pages/sales/Returns.vue"), meta: { action: "returns" } },
 	{ path: "/stock-in", name: "stock-in", component: () => import("./pages/stock/StockIn.vue"), meta: { action: "stock-in" } },
 	{ path: "/supplier-return", name: "supplier-return", component: () => import("./pages/stock/SupplierReturn.vue"), meta: { action: "supplier-return" } },
@@ -96,7 +98,7 @@ const router = createRouter({ history: createWebHistory("/rx"), routes });
 
 // a screen the person may not use goes back home (the server refuses it anyway)
 router.beforeEach(async (to) => {
-	const action = to.meta.form ? `f/${to.params.key}` : to.meta.action;
+	const action = to.meta.form ? `f/${to.params.key}` : to.meta.report ? `report/${to.params.name}` : to.meta.action;
 	if (!action) return true;
 	const b = await boot();
 	if (to.meta.form && (b.forms || []).includes(to.params.key)) return true; // reached from another screen

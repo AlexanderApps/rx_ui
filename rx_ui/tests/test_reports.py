@@ -1,0 +1,80 @@
+"""Reports (rx_ui.api.reports): the definitions, the filters held to the person's own, a run.
+bench --site <test-site> run-tests --module rx_ui.tests.test_reports
+"""
+
+import json
+import unittest
+
+import frappe
+
+from rx_ui.api import reports as R
+
+KEYS = {"key", "report", "label", "section"}
+
+
+class TestReports(unittest.TestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+
+	def test_definitions(self):
+		reg = R.registry()
+		self.assertIn("stock-balance", reg)
+		self.assertIn("sales-and-expenses", reg)  # rx_setup's own
+		for d in reg.values():
+			self.assertTrue(KEYS <= set(d), d.get("key"))
+			self.assertIn(d["section"], R.SECTIONS, d["key"])
+			self.assertTrue(frappe.db.exists("Report", d["report"]), d["report"])
+			p = d.get("period")
+			if p:
+				self.assertIn(p.get("default"), R.PERIODS, d["key"])
+			for f in d.get("filters") or []:
+				self.assertIn(f["type"], ("link", "select", "check", "data", "date"), f["fieldname"])
+
+	def test_workspace_and_actions(self):
+		from rx_ui import workspaces as W
+
+		self.assertEqual(W.spaces_of({"key": "report/stock-balance", "section": "Reports"}), ["reports"])
+		self.assertEqual(W.spaces_of({"key": "dashboard", "section": "Reports"}), ["reports"])
+		keys = [a["key"] for a in R.actions()]
+		self.assertIn("report/stock-balance", keys)
+
+	def test_periods(self):
+		for p in R.PERIODS:
+			a, b = R._period(p)
+			self.assertLessEqual(a, b, p)
+
+	def test_warehouses_held(self):
+		d = R.registry()["stock-balance"]
+		f = R.resolve(d, {})
+		mine = [c["value"] for c in R._scope_choices("warehouse")]
+		self.assertEqual(sorted(f["warehouse"]), sorted(mine))
+		with self.assertRaises(frappe.PermissionError):
+			R.resolve(d, {"warehouse": ["Not Mine - X"]})
+		with self.assertRaises(frappe.ValidationError):
+			R.resolve(d, {"from_date": "2026-12-10", "to_date": "2026-12-01"})
+
+	def test_run_and_cache(self):
+		got = R.run("stock-balance", json.dumps({}), fresh=1)
+		self.assertFalse(got["cached"])
+		self.assertEqual([c["fieldname"] for c in got["columns"]][:2], ["item_name", "item_group"])
+		self.assertAlmostEqual(got["totals"]["bal_val"], sum(r.get("bal_val") or 0 for r in got["rows"]), places=2)
+		self.assertTrue(any(c["label"] == "Stock value" for c in got["cards"]))
+		if got["rows"]:
+			self.assertTrue(got["rows"][0]["_links"]["item_name"]["to"].startswith("/lookup?item="))
+		again = R.run("stock-balance", json.dumps({}))
+		self.assertTrue(again["cached"])
+		s = R.run("sales-and-expenses", json.dumps({"group_by": "Day"}), fresh=1)
+		self.assertEqual(s["mobile"][0], "period")
+		self.assertTrue(s["cards"])
+
+	def test_unknown_and_refused(self):
+		with self.assertRaises(frappe.PermissionError):
+			R.get("no-such-report")
+		clerk = "rxui-reports-clerk@example.com"
+		if not frappe.db.exists("User", clerk):
+			frappe.get_doc({"doctype": "User", "email": clerk, "first_name": "Clerk", "send_welcome_email": 0}).insert(ignore_permissions=True)
+		frappe.set_user(clerk)
+		self.assertFalse(R.can_use())

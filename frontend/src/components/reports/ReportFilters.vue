@@ -1,0 +1,111 @@
+<!-- A report's filters: the period (presets, or two dates), then the definition's own — a link
+     (one, or several as chips), a choice (tabs when the definition says so), a tick. Emits the
+     values whenever one changes. -->
+<template>
+	<div class="grid gap-3">
+		<div v-if="def.period" class="flex flex-wrap items-center gap-2">
+			<div class="flex flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" aria-label="Period">
+				<button v-for="p in PERIODS" :key="p.k" type="button" role="tab" :aria-selected="preset === p.k" class="rounded-3 px-2.5 py-1.5" :class="preset === p.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="pick(p.k)">{{ p.l }}</button>
+			</div>
+			<template v-if="preset === 'custom'">
+				<DateField v-model="v[def.period.from]" class="w-40" :max="v[def.period.to] || undefined" @update:model-value="changed" />
+				<span class="text-xs text-ink-gray-5">to</span>
+				<DateField v-model="v[def.period.to]" class="w-40" :min="v[def.period.from] || undefined" @update:model-value="changed" />
+			</template>
+			<span v-else class="text-xs text-ink-gray-5">{{ date(v[def.period.from]) }} – {{ date(v[def.period.to]) }}</span>
+		</div>
+		<div v-if="tabs" class="flex w-fit flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" :aria-label="tabs.label">
+			<button v-for="o in tabs.options" :key="o" type="button" role="tab" :aria-selected="v[tabs.fieldname] === o" class="rounded-3 px-2.5 py-1.5" :class="v[tabs.fieldname] === o ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="set(tabs.fieldname, o)">{{ tabs.label }}: {{ o }}</button>
+		</div>
+		<div v-if="others.length" class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
+			<div v-for="f in others" :key="f.fieldname">
+				<span class="mb-1 block text-xs font-medium text-ink-gray-6">{{ f.label }}</span>
+				<template v-if="f.type === 'link'">
+					<LinkInput v-if="!f.multi" :model-value="v[f.fieldname] || null" :search="(t) => find(f, t)" :label="f.label" :placeholder="f.scope ? `All yours` : 'All'" class="w-full" @update:model-value="(x) => set(f.fieldname, x || null)" />
+					<template v-else>
+						<LinkInput :key="`${f.fieldname}-${(v[f.fieldname] || []).length}`" :model-value="null" :search="(t) => find(f, t)" :label="f.label" :placeholder="(v[f.fieldname] || []).length ? 'Add another' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => add(f.fieldname, x)" />
+						<div v-if="(v[f.fieldname] || []).length" class="mt-1.5 flex flex-wrap gap-1.5">
+							<button v-for="x in v[f.fieldname]" :key="x" type="button" class="inline-flex items-center gap-1 rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-8 hover:bg-surface-gray-3" :aria-label="`Remove ${x}`" @click="drop(f.fieldname, x)">{{ labels[x] || x }}<span class="lucide-x size-3" /></button>
+						</div>
+					</template>
+				</template>
+				<Choice v-else-if="f.type === 'select'" :model-value="v[f.fieldname]" :options="(f.options || []).map((o) => ({ value: o, label: o }))" :label="f.label" @update:model-value="(x) => set(f.fieldname, x)" />
+				<Checkbox v-else-if="f.type === 'check'" :model-value="!!v[f.fieldname]" size="md" :label="f.label" @update:model-value="(x) => set(f.fieldname, x ? 1 : 0)" />
+				<DateField v-else-if="f.type === 'date'" :model-value="v[f.fieldname]" @update:model-value="(x) => set(f.fieldname, x)" />
+				<input v-else :value="v[f.fieldname] || ''" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" :aria-label="f.label" @change="(e) => set(f.fieldname, e.target.value.trim() || null)" />
+			</div>
+		</div>
+	</div>
+</template>
+
+<script setup>
+import { computed, reactive, ref } from "vue";
+import { Checkbox } from "frappe-ui";
+import Choice from "@/components/Choice.vue";
+import DateField from "@/components/DateField.vue";
+import LinkInput from "@/components/form/LinkInput.vue";
+import { api } from "@/api";
+import { date } from "@/format";
+
+const props = defineProps({ def: { type: Object, required: true }, start: { type: Object, default: () => ({}) } });
+const emit = defineEmits(["change"]);
+const PERIODS = [
+	{ k: "today", l: "Today" },
+	{ k: "this_week", l: "This week" },
+	{ k: "this_month", l: "This month" },
+	{ k: "last_month", l: "Last month" },
+	{ k: "last_30", l: "30 days" },
+	{ k: "this_quarter", l: "Quarter" },
+	{ k: "this_year", l: "Year" },
+	{ k: "custom", l: "Dates" },
+];
+const v = reactive({ ...Object.fromEntries(props.def.filters.map((f) => [f.fieldname, f.default])), ...props.start });
+const preset = ref(props.start._period || props.def.period?.default || "this_month");
+const labels = reactive({});
+const tabs = computed(() => props.def.filters.find((f) => f.type === "select" && f.tabs));
+const others = computed(() => props.def.filters.filter((f) => f !== tabs.value));
+
+// a preset's dates, as the server works them out (rx_ui.api.reports._period)
+function range(k) {
+	const t = new Date();
+	const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+	const day = (n) => new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);
+	if (k === "today") return [iso(t), iso(t)];
+	if (k === "this_week") return [iso(day(-((t.getDay() + 6) % 7))), iso(t)];
+	if (k === "last_month") return [iso(new Date(t.getFullYear(), t.getMonth() - 1, 1)), iso(new Date(t.getFullYear(), t.getMonth(), 0))];
+	if (k === "last_30") return [iso(day(-29)), iso(t)];
+	if (k === "this_quarter") return [iso(new Date(t.getFullYear(), Math.floor(t.getMonth() / 3) * 3, 1)), iso(t)];
+	if (k === "this_year") return [iso(new Date(t.getFullYear(), 0, 1)), iso(t)];
+	return [iso(new Date(t.getFullYear(), t.getMonth(), 1)), iso(t)];
+}
+if (props.def.period && preset.value !== "custom") [v[props.def.period.from], v[props.def.period.to]] = range(preset.value);
+
+function pick(k) {
+	preset.value = k;
+	if (k !== "custom") [v[props.def.period.from], v[props.def.period.to]] = range(k);
+	changed();
+}
+function set(f, x) {
+	v[f] = x;
+	changed();
+}
+function add(f, x) {
+	if (!x) return;
+	const list = v[f] || [];
+	if (!list.includes(x)) v[f] = [...list, x];
+	changed();
+}
+function drop(f, x) {
+	v[f] = (v[f] || []).filter((y) => y !== x);
+	changed();
+}
+async function find(f, txt) {
+	const got = await api("rx_ui.api.reports.search", { key: props.def.key, fieldname: f.fieldname, txt });
+	got.forEach((g) => (labels[g.value] = g.label));
+	return got;
+}
+function changed() {
+	emit("change", { ...v, _period: preset.value });
+}
+defineExpose({ values: () => ({ ...v, _period: preset.value }) });
+</script>

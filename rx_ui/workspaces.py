@@ -8,6 +8,7 @@ under More.
   stock    looking items up, receiving, transfers, counts, stock health and advice, items
   buy      orders, deliveries from suppliers, supplier invoices, suppliers, paying them
   manage   tills and shifts, offline sales, approvals, expenses, money in and out
+  reports  the Overview, every report (each its own screen), the register-like screens
 
 A screen's workspace comes from its section (SECTIONS); a few belong to two (ALSO). The
 person sees only workspaces with screens they may use. Which one they're in is kept as a
@@ -29,6 +30,7 @@ TOP = {
 	"stock": ["transfers", "receive", "count", "advice", "stock-health"],
 	"buy": ["purchase-orders", "receive", "suppliers", "pings", "pay-out"],
 	"manage": ["approvals", "staff", "pricing", "shifts", "settings"],
+	"reports": ["dashboard", "reports"],
 }
 TOP_COUNT = 5
 # the sidebar never shows more than this many of a workspace's screens: one with something
@@ -40,8 +42,9 @@ WORKSPACES = [
 	{"key": "stock", "label": "Stock", "icon": "package"},
 	{"key": "buy", "label": "Buy", "icon": "truck"},
 	{"key": "manage", "label": "Manage", "icon": "briefcase"},
+	{"key": "reports", "label": "Reports", "icon": "chart-column"},
 ]
-SECTIONS = {"Sell": "sell", "Care": "care", "Stock": "stock", "Items": "stock", "Buy": "buy", "Manage": "manage", "Accounts": "manage", "Reports": "manage"}
+SECTIONS = {"Sell": "sell", "Care": "care", "Stock": "stock", "Items": "stock", "Buy": "buy", "Manage": "manage", "Accounts": "manage", "Reports": "reports"}
 # screens two kinds of people use
 ALSO = {
 	"receive": ["stock"],
@@ -52,11 +55,10 @@ ALSO = {
 	"insurers": ["sell"],
 	"pings": ["buy"],
 	"rxpharmily": ["buy", "sell"],
-	"transfer-register": ["manage"],
+	"transfer-register": ["reports"],
 	"payments-by-method": ["sell"],  # cashiers reconcile their till too
 	"transfer-funds": ["sell"],
 	"cheques": ["sell"],
-	"dashboard": ["sell", "stock", "buy"],
 	"returns": ["buy"],  # supplier returns too
 }
 # a new person's first workspace: the first rule their roles match (and that they have)
