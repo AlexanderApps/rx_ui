@@ -77,7 +77,7 @@
 							</div>
 							<ul v-if="w.batches.length" class="divide-y divide-outline-gray-1 border-t border-outline-gray-1">
 								<li v-for="b in shown(w)" :key="b.batch_no" class="flex items-center gap-3 px-4 py-2 text-sm" :class="{ 'bg-surface-gray-1': b.batch_no === it.scanned_batch }">
-									<span class="min-w-0 flex-1 truncate text-ink-gray-8">{{ b.batch_no }}<span v-if="b.batch_no === it.scanned_batch" class="text-ink-gray-5"> (scanned)</span></span>
+									<span class="min-w-0 flex-1 truncate text-ink-gray-8"><RouterLink v-if="canBatches" :to="`/batches/${encodeURIComponent(b.batch_no)}`" class="hover:underline">{{ b.batch_no }}</RouterLink><template v-else>{{ b.batch_no }}</template><span v-if="b.batch_no === it.scanned_batch" class="text-ink-gray-5"> (scanned)</span></span>
 									<Badge v-if="b.expired" theme="red" label="Expired" />
 									<Badge v-else-if="b.soon" theme="amber" label="Expires soon" />
 									<span class="w-28 text-right text-xs text-ink-gray-5">{{ b.expiry_date ? date(b.expiry_date) : "no expiry" }}</span>
@@ -128,6 +128,7 @@ import DuplicateItemDialog from "@/components/DuplicateItemDialog.vue";
 import ScanBox from "@/components/ScanBox.vue";
 import ShelfDialog from "@/components/ShelfDialog.vue";
 import { api, errorText } from "@/api";
+import { bootNow } from "@/boot";
 import { date, money, qty } from "@/format";
 import { isMobile } from "@/screen";
 
@@ -135,6 +136,8 @@ const it = ref(null);
 const priceOpen = ref(false);
 const altOpen = ref(false);
 const dupOpen = ref(false);
+// a batch opens its own page (Batches) for those who have it
+const canBatches = (bootNow()?.actions || []).some((a) => a.key === "batches");
 const shelfOpen = ref(false);
 const shelfAt = ref(null);
 function openShelf(w) {

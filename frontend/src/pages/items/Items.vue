@@ -14,7 +14,7 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
-		<ScreenLinks :keys="['generics', 'bundles', 'item-names', 'shelves']" class="mb-3" />
+		<ScreenLinks :keys="['generics', 'bundles', 'batches', 'item-names', 'shelves']" class="mb-3" />
 		<StickyBar>
 			<div class="mb-3 flex flex-wrap items-center gap-2">
 				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">

@@ -30,6 +30,7 @@ NOT_IN_SIDEBAR = {
 	"item-names": "Settings, Items list",
 	"bundles": "Settings, Items list",
 	"lists": "Settings",
+	"batches": "Items list, Item lookup, Stock health",
 }
 # a hidden screen's count shows on the screen it's reached from
 BADGE_HOST = {"offline": "shifts", "cheques": "pay-in"}
@@ -256,6 +257,14 @@ ACTIONS = [
 		"section": "Manage",
 		"check": "rx_ui.api.pricing.can_use",
 		"home": {"key": "pricing", "section": "Manage", "label": "Pricing", "order": 125},
+	},
+	{
+		"key": "batches",
+		"label": "Batches",
+		"description": "Batches here, expiring and expired; their stock, dates and movements",
+		"icon": "layers",
+		"section": "Stock",
+		"check": "rx_ui.api.batches.can_use",
 	},
 	{
 		"key": "lists",
