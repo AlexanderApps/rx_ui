@@ -110,7 +110,7 @@
 									<th class="w-full px-4 py-2 text-start font-medium">Item</th>
 									<th class="px-3 py-2 text-end font-medium">Counted</th>
 									<template v-if="d.shows_stock">
-										<th class="px-3 py-2 text-end font-medium">In stock</th>
+										<th class="whitespace-nowrap px-3 py-2 text-end font-medium" title="What the system held when counting started">At start</th>
 										<th class="px-3 py-2 text-end font-medium">Difference</th>
 										<th class="hidden px-4 py-2 text-end font-medium sm:table-cell">Value</th>
 									</template>
@@ -125,6 +125,7 @@
 									<td class="whitespace-nowrap px-3 py-2.5 text-end tabular-nums">
 										<template v-if="l.counted">{{ qty(l.counted_qty) }} <span class="text-xs text-ink-gray-5">{{ l.uom }}</span></template>
 										<span v-else class="text-xs text-ink-gray-5">not counted</span>
+										<div v-if="l.counted && l.moved_qty" class="text-xs text-ink-gray-5" :title="`Counted ${qty(l.counted_qty)}; ${moved(l)} after counting started, so it held ${qty(l.counted_qty - l.moved_qty)} then`">{{ moved(l) }} while counting</div>
 									</td>
 									<template v-if="d.shows_stock">
 										<td class="whitespace-nowrap px-3 py-2.5 text-end tabular-nums text-ink-gray-6">{{ qty(l.system_qty) }}</td>
@@ -251,7 +252,7 @@ const openSheets = computed(() => d.value?.sheets.filter((s) => s.status === "Op
 const note = computed(() => {
 	const x = d.value;
 	if (!x) return "";
-	if (x.status === "Draft") return x.count_type === "Partial" && !x.picks.length ? "List the items to count, then start counting." : "Ready: start counting when the counters are.";
+	if (x.status === "Draft") return x.count_type === "Partial" && !x.picks.length ? "List the items to count, then start counting." : "Ready: start counting when the counters are. Selling can go on: what sells or arrives after the start is allowed for.";
 	if (x.status === "Counting") return x.pending_count ? `${x.pending_count} of ${x.lines.length} lines still to count. Close counting when the counters are done.` : "Every line is counted. Close counting to see the differences.";
 	if (x.status === "Review") return changed.value ? "Check the differences, then post the count." : "Nothing differs from the stock: posting changes nothing.";
 	if (x.status === "Submitted") return x.stock_reconciliation ? "Posted as" : "Posted: nothing needed changing.";
@@ -319,6 +320,7 @@ async function save(values) {
 	}
 }
 
+const moved = (l) => (l.moved_qty < 0 ? `${qty(-l.moved_qty)} went out` : `${qty(l.moved_qty)} came in`);
 const findItem = (q) => api("rx_ui.api.items.search", { kind: "stock_item", txt: q });
 function addItem(code) {
 	pick.value = null;
