@@ -53,7 +53,9 @@
 				</button>
 			</SettingsNavGroup>
 		</SettingsSidebar>
-		<SettingsContent :key="opened" class="rx-settings">
+		<SettingsContent :key="opened" class="rx-settings relative">
+			<!-- close (a phone has its own at the top of the menu) -->
+			<Button variant="ghost" icon="lucide-x" label="Close settings" title="Close (Esc)" class="!absolute end-3 top-2.5 z-10 max-sm:!hidden" @click="open = false" />
 			<SettingsPanel value="profile"><ProfilePanel @dirty="(d) => mark('profile', d)" /></SettingsPanel>
 			<SettingsPanel value="password"><PasswordPanel @dirty="(d) => mark('password', d)" /></SettingsPanel>
 			<SettingsPanel value="preferences"><PreferencesPanel /></SettingsPanel>
