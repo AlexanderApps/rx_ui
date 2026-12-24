@@ -184,6 +184,15 @@ an emergency migrate through. System Managers also see the same lines in a bar a
 ui_api changes, raise the minimum in `compat.py` with the rx_ui release that needs it
 (`tests/test_compat.py` checks the bench's apps fit).
 
+## Screens switched off
+
+A screen still being built, or not wanted yet, is switched off in code: `"disabled": True` on
+its action in `rx_ui/api/boot.py` (`ACTIONS`), or `disabled = True` on a simple form's
+Definition (`rx_ui/forms`). It's then offered nowhere — sidebar, Home, search, Settings → Set
+up, the links on other screens — and its address goes Home; its code and endpoints stay.
+`rx_ui_show_disabled: 1` in a site's `site_config.json` shows them all (a developer's site).
+Off now: Item names.
+
 ## Workspaces and the sidebar
 
 The screens are grouped in **workspaces** by the work they're for (`rx_ui.workspaces`):

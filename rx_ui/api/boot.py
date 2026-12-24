@@ -32,6 +32,11 @@ NOT_IN_SIDEBAR = {
 }
 # a hidden screen's count shows on the screen it's reached from
 BADGE_HOST = {"offline": "shifts", "cheques": "pay-in"}
+# Screens switched off: still being built, or not wanted yet. Put "disabled": True on the
+# action (or disabled = True on a simple form's Definition) and it isn't offered anywhere —
+# sidebar, Home, search, Set up, the links on other screens — and its address goes Home.
+# Its code and endpoints stay. A developer's site sees them all with rx_ui_show_disabled: 1
+# in site_config.json.
 
 ACTIONS = [
 	{
@@ -98,6 +103,7 @@ ACTIONS = [
 		"icon": "tags",
 		"section": "Buy",
 		"check": "rx_ui.api.item_names.can_use",
+		"disabled": True,  # the supplier wording is learnt from imports; no need to show it yet
 	},
 	{
 		"key": "deliveries",
@@ -524,7 +530,22 @@ def links(user: str | None = None) -> list[dict]:
 	return out
 
 
+def show_disabled() -> bool:
+	return bool(frappe.conf.get("rx_ui_show_disabled"))
+
+
+def disabled() -> set[str]:
+	"""The keys of the screens switched off (nothing when the site shows them all)."""
+	from rx_ui.forms import REGISTRY
+
+	if show_disabled():
+		return set()
+	return {a["key"] for a in ACTIONS if a.get("disabled")} | {f"f/{d.key}" for d in REGISTRY.values() if getattr(d, "disabled", False)}
+
+
 def _allowed(action: dict, user: str | None = None) -> bool:
+	if action.get("disabled") and not show_disabled():
+		return False
 	try:
 		return bool(frappe.get_attr(action["check"])(user))
 	except Exception:  # noqa: BLE001 -- one broken check hides its screen, never the app
@@ -543,7 +564,7 @@ def actions(user: str | None = None) -> list[dict]:
 		if _allowed(a, user)
 	]
 	for d in REGISTRY.values():
-		if not d.listed:
+		if not d.listed or (d.disabled and not show_disabled()):
 			continue
 		try:
 			ok = d.can_use(user)
@@ -565,7 +586,7 @@ def _hidden_forms(user: str) -> list[str]:
 
 	out = []
 	for d in REGISTRY.values():
-		if d.listed:
+		if d.listed or (d.disabled and not show_disabled()):
 			continue
 		try:
 			if d.can_use(user):

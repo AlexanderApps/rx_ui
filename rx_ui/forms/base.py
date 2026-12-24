@@ -109,6 +109,7 @@ class Definition:
 	new_label: str = "New"
 	skip_extras: tuple = ()  # Quick View fields this form never offers
 	listed: bool = True  # an action of its own (boot); False when another screen leads to it
+	disabled: bool = False  # switched off: not offered anywhere (rx_ui.api.boot, "Screens switched off")
 	parent: dict | None = None  # the page it sits under ({label, to}: breadcrumbs, the phone's back)
 
 	# ---- what the screen shows -----------------------------------------------------------
