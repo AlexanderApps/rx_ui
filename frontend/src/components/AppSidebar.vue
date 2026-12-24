@@ -7,7 +7,9 @@
        Pinned   their daily actions, in every workspace (Overview, Customers, Item lookup
                 to start; pin from a Home tile)
        the workspace's first screens (rx_ui.workspaces.TOP, not pinned), then More: the rest.
-                A screen with something waiting, or the one open, is never hidden in More
+                A screen with something waiting, or the one open, comes out of More too, but
+                never more than six in all: it takes the place of the last of TOP (the one open
+                always shows)
        Apps     Open POS, Print label (new tab), Rx Home
        footer   who's signed in, collapse
        right edge  click to collapse / expand (as in the desk): the cursor says which way
@@ -125,17 +127,28 @@ const spaceItems = computed(() => {
 	return list.filter((a) => !skip.has(a.key) && a.sidebar !== false);
 });
 // the workspace's first screens (TOP, in that order, up to TOP_COUNT) shown, the rest under
-// More; one with something waiting, or the one open, is always shown
+// More. One with something waiting, or the one open, comes out of More too, but no more than
+// MAX_SHOWN in all (rx_ui.workspaces.MAX_SHOWN): it takes the place of the last of TOP that has
+// nothing waiting; the one open always shows.
 const TOP_COUNT = 5;
+const MAX_SHOWN = 6;
 const split = computed(() => {
 	const list = spaceItems.value;
 	const order = (current.value?.top || []).filter((k) => list.some((a) => a.key === k));
 	let first = order.slice(0, TOP_COUNT);
 	if (first.length < TOP_COUNT) first = [...first, ...list.map((a) => a.key).filter((k) => !first.includes(k))].slice(0, TOP_COUNT);
-	const top = first.map((k) => list.find((a) => a.key === k));
+	const waiting = (a) => !!b.value?.badges?.[a.key];
+	let top = first.map((k) => list.find((a) => a.key === k));
 	const rest = list.filter((a) => !first.includes(a.key));
-	const keep = (a) => !!b.value?.badges?.[a.key] || isActive(a);
-	return { shown: [...top, ...rest.filter(keep)], more: rest.filter((a) => !keep(a)) };
+	// the one open first, then those with something waiting, as far as there's room
+	let extra = [...rest.filter(isActive), ...rest.filter((a) => waiting(a) && !isActive(a))];
+	while (top.length + extra.length > MAX_SHOWN) {
+		const i = top.findLastIndex((a) => !waiting(a) && !isActive(a));
+		if (i >= 0) top = top.filter((_, j) => j !== i); // a quiet one of TOP makes room
+		else extra = extra.slice(0, -1); // the last of those waiting goes back to More
+	}
+	const shown = [...top, ...extra];
+	return { shown, more: list.filter((a) => !shown.includes(a)) };
 });
 // More open or not is remembered in this browser
 const MORE_KEY = "rx_ui.sidebar.more";

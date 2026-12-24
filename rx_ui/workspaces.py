@@ -24,13 +24,16 @@ KEY = "rx_ui_workspace"
 # the screens a workspace shows first in the sidebar, in this order (at most TOP_COUNT of the
 # ones the person may use); the rest go under More. Chosen here, not by use, so they stay put.
 TOP = {
-	"sell": ["sales", "f/sales_order", "deliveries", "requests", "credit", "pay-in"],
+	"sell": ["sales", "f/sales_order", "deliveries", "requests", "pay-in"],
 	"care": ["refills", "medication", "vitals", "referrals", "adr"],
 	"stock": ["transfers", "receive", "count", "advice", "stock-health"],
 	"buy": ["purchase-orders", "receive", "suppliers", "pings", "pay-out"],
 	"manage": ["approvals", "staff", "pricing", "shifts", "settings"],
 }
 TOP_COUNT = 5
+# the sidebar never shows more than this many of a workspace's screens: one with something
+# waiting, or the one open, takes the place of the last of TOP (AppSidebar.vue)
+MAX_SHOWN = 6
 WORKSPACES = [
 	{"key": "sell", "label": "Sell", "icon": "shopping-cart"},
 	{"key": "care", "label": "Care", "icon": "heart-pulse"},
