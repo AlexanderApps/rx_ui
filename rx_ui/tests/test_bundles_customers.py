@@ -55,3 +55,30 @@ class TestNewCustomer(unittest.TestCase):
 			r = C.create_customer({"customer_name": "Ama M", "mobile_no": "+233 24 555 1234"})
 			self.assertEqual(r["same_phone"][0]["name"], "Ama")
 			bp.assert_called_with("245551234", 3)
+
+
+class TestNewCustomerAddress(unittest.TestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def test_address_becomes_the_primary(self):
+		r = C.create_customer({"customer_name": "QA Address Customer", "address_line1": "12 Ring Road, near the post office", "city": "Accra"})
+		c = frappe.get_doc("Customer", r["name"])
+		self.assertTrue(c.customer_primary_address)
+		a = frappe.get_doc("Address", c.customer_primary_address)
+		self.assertEqual((a.address_line1, a.city, a.is_primary_address), ("12 Ring Road, near the post office", "Accra", 1))
+		self.assertTrue(a.country)
+		self.assertIn(r["name"], [l.link_name for l in a.links])
+
+	def test_address_needs_both_parts(self):
+		with self.assertRaises(frappe.ValidationError):
+			C.create_customer({"customer_name": "QA Half Address", "address_line1": "12 Ring Road"})
+		with self.assertRaises(frappe.ValidationError):
+			C.create_customer({"customer_name": "QA Half Address", "city": "Accra"})
+
+	def test_no_address_none_made(self):
+		r = C.create_customer({"customer_name": "QA No Address"})
+		self.assertFalse(frappe.db.get_value("Customer", r["name"], "customer_primary_address"))

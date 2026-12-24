@@ -39,6 +39,17 @@
 					<input v-model="v.rx_allergies" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="e.g. Penicillin (or none known)" />
 				</label>
 			</template>
+			<!-- the address: ERPNext keeps it as the customer's primary (and delivery) address -->
+			<div class="grid gap-3 sm:grid-cols-[2fr_1fr]">
+				<label class="block">
+					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Address</span>
+					<input v-model="v.address_line1" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="House no., street or landmark (optional)" autocomplete="street-address" />
+				</label>
+				<label class="block">
+					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Town or city<span v-if="v.address_line1.trim()" class="text-ink-red-6"> *</span></span>
+					<input v-model="v.city" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" placeholder="e.g. Accra" autocomplete="address-level2" />
+				</label>
+			</div>
 			<label v-if="ctx.groups.length > 1" class="block">
 				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Group</span>
 				<Choice v-model="v.customer_group" :options="ctx.groups" label="Customer group" />
@@ -53,7 +64,7 @@
 		<template #actions>
 			<div class="flex justify-end gap-2">
 				<Button variant="ghost" @click="open = false">Cancel</Button>
-				<Button variant="solid" icon-left="lucide-user-plus" :loading="busy" :disabled="!ctx || !v.customer_name.trim()" @click="save">{{ same ? "Add anyway" : "Add customer" }}</Button>
+				<Button variant="solid" icon-left="lucide-user-plus" :loading="busy" :disabled="!ctx || !v.customer_name.trim() || (!!v.address_line1.trim() !== !!v.city.trim())" @click="save">{{ same ? "Add anyway" : "Add customer" }}</Button>
 			</div>
 		</template>
 	</Dialog>
@@ -78,13 +89,13 @@ const busy = ref(false);
 const same = ref(null);
 const first = ref(null);
 const today = new Date().toISOString().slice(0, 10);
-const v = reactive({ customer_type: "Individual", customer_name: "", mobile_no: "", email_id: "", gender: null, rx_date_of_birth: null, rx_allergies: "", customer_group: null });
+const v = reactive({ customer_type: "Individual", customer_name: "", mobile_no: "", email_id: "", gender: null, rx_date_of_birth: null, rx_allergies: "", customer_group: null, address_line1: "", city: "" });
 
 watch(
 	open,
 	async (o) => {
 		if (!o) return;
-		Object.assign(v, { customer_type: "Individual", customer_name: props.initialName || "", mobile_no: /^[\d+\s]{7,}$/.test(props.initialName || "") ? props.initialName : "", email_id: "", gender: null, rx_date_of_birth: null, rx_allergies: "" });
+		Object.assign(v, { customer_type: "Individual", customer_name: props.initialName || "", mobile_no: /^[\d+\s]{7,}$/.test(props.initialName || "") ? props.initialName : "", email_id: "", gender: null, rx_date_of_birth: null, rx_allergies: "", address_line1: "", city: "" });
 		if (v.mobile_no) v.customer_name = "";
 		same.value = null;
 		error.value = "";

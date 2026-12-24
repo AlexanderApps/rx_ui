@@ -364,6 +364,12 @@ def new_customer_context() -> dict:
 	}
 
 
+def _country() -> str | None:
+	"""A new address's country: the company's, else the system's."""
+	company = scope.default_company()
+	return (company and frappe.get_cached_value("Company", company, "country")) or frappe.db.get_single_value("System Settings", "country")
+
+
 def by_phone(digits: str, limit: int = 20) -> list[str]:
 	"""Customers whose phone holds these digits, spaces, dashes and + ignored; a leading 0
 	(024…) also matches the number stored with the country code (+233 24…)."""
@@ -379,7 +385,8 @@ def by_phone(digits: str, limit: int = 20) -> list[str]:
 @frappe.whitelist(methods=["POST"])
 def create_customer(values, allow_same_phone: int = 0) -> dict:
 	"""A new customer (Individual or Company) with their phone and email as the primary
-	contact (ERPNext makes it), date of birth and allergies with Rx Care. A phone another
+	contact and their address (street or landmark, town) as the primary address (ERPNext
+	makes both), date of birth and allergies with Rx Care. A phone another
 	customer already has is refused unless confirmed (people come back under a new name)."""
 	if not can_create():
 		frappe.throw(_("You can't add customers."), frappe.PermissionError)
@@ -415,5 +422,12 @@ def create_customer(values, allow_same_phone: int = 0) -> dict:
 		doc.rx_date_of_birth = v.rx_date_of_birth
 	if (v.rx_allergies or "").strip() and meta.has_field("rx_allergies"):
 		doc.rx_allergies = v.rx_allergies.strip()
+	# an address: ERPNext makes it the customer's primary (and shipping) address on insert
+	line = (v.address_line1 or "").strip()
+	city = (v.city or "").strip()
+	if line or city:
+		if not (line and city):
+			frappe.throw(_("For the address, give both the street or landmark and the town or city."))
+		doc.update({"address_line1": line[:240], "city": city[:140], "country": _country()})
 	doc.insert()
 	return {"name": doc.name, "customer_name": doc.customer_name}
