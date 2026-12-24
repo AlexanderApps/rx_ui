@@ -22,7 +22,7 @@
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mx-4 mb-2" />
 		<div class="flex-1 px-4" :class="compact ? 'min-h-0 overflow-y-auto pb-3' : 'pb-4 sm:px-5'">
-			<RxLoader v-if="loading && !rows.length" compact />
+			<ListSkeleton v-if="loading && !rows.length" :rows="compact ? 8 : 7" />
 			<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing yet.</div>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name">
@@ -57,7 +57,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { Badge, Button } from "frappe-ui";

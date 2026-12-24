@@ -17,7 +17,7 @@
 			/>
 		</label>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
-		<RxLoader v-if="loading && !rows.length" compact />
+		<ListSkeleton v-if="loading && !rows.length" class="mt-3" avatar end="amount" dense :rows="8" />
 		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			{{ txt ? `No customer matches “${txt}”.` : "No customers yet." }}
 			<div v-if="canAdd" class="mt-3"><Button variant="subtle" size="sm" icon-left="lucide-user-plus" @click="adding = true">Add {{ txt ? `“${txt}”` : "a customer" }}</Button></div>
@@ -50,6 +50,7 @@
 
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
 import { Button } from "frappe-ui";
 import { useRouter } from "vue-router";
