@@ -2,7 +2,7 @@
      barcode was a pack's), add. The same item on another shelf is another row; rows add up
      (rx_stock). On a blind count the stock isn't shown. Done marks the sheet finished. -->
 <template>
-	<PageTop :title="s?.title || 'Count'" :subtitle="sub" :crumbs="[{ label: 'Stock count', to: '/count' }]">
+	<PageTop :desk="`/app/rx-stock-count-session/${encodeURIComponent(session)}`" :title="s?.title || 'Count'" :subtitle="sub" :crumbs="[{ label: 'Stock count', to: '/count' }]">
 		<template v-if="s" #actions>
 			<Button variant="subtle" size="sm" icon-left="lucide-list-todo" @click="showLeft = !showLeft">{{ showLeft ? "My count" : "Not counted yet" }}</Button>
 			<Button variant="solid" size="sm" icon-left="lucide-check" :disabled="!rows.length" @click="finish">Done</Button>

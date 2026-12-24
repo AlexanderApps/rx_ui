@@ -14,6 +14,7 @@
 			<div v-if="subtitle" class="truncate text-xs text-ink-gray-5" :class="crumbs?.length ? 'ps-0.5' : ''">{{ subtitle }}</div>
 		</div>
 		<div class="flex shrink-0 items-center gap-2">
+			<a v-if="desk" :href="desk" :title="deskTitle"><Button variant="ghost" size="sm" icon-left="lucide-external-link">In the desk</Button></a>
 			<slot name="actions" />
 			<Button v-if="chat" variant="ghost" size="md" icon="lucide-message-circle" label="Chat" title="Chat (opens in a new tab)" @click="openChat" />
 		</div>
@@ -25,9 +26,12 @@
 		<template v-if="$slots.mobile" #suffix>
 			<slot name="mobile" />
 		</template>
-		<!-- the corner is the page's own when it has an action; otherwise Chat -->
-		<template v-else-if="chat" #suffix>
-			<Button variant="ghost" size="md" icon="lucide-message-circle" label="Chat" @click="openChat" />
+		<!-- the corner is the page's own when it has an action; otherwise the desk, then Chat -->
+		<template v-else-if="chat || desk" #suffix>
+			<div class="flex items-center">
+				<a v-if="desk" :href="desk"><Button variant="ghost" size="md" icon="lucide-external-link" label="In the desk" /></a>
+				<Button v-if="chat" variant="ghost" size="md" icon="lucide-message-circle" label="Chat" @click="openChat" />
+			</div>
 		</template>
 	</PageHeaderMobile>
 </template>
@@ -42,6 +46,8 @@ import { isMobile } from "@/screen";
 // crumbs: the pages this one sits under, [{label, to}] (desktop: breadcrumbs).
 // back: where the phone's back goes when there's no earlier screen in rx_ui (a fresh link,
 //   a reload); defaults to the last crumb, else Home.
+// desk: where the same list or document is in the desk ("In the desk" beside the actions;
+//   on a phone, in the corner when the page has no action of its own).
 // onBack: a step back inside the page first (phone; e.g. Receive's steps). It returns
 //   false when there's no step left, and the back goes on as usual.
 const props = defineProps({
@@ -50,6 +56,8 @@ const props = defineProps({
 	crumbs: Array,
 	back: { type: [String, Object, Boolean], default: undefined }, // absent: shown off the tab bar; false: never
 	onBack: Function,
+	desk: { type: String, default: "" }, // the same thing in the desk: "In the desk" in the header
+	deskTitle: { type: String, default: "Open in the desk" },
 });
 const router = useRouter();
 const route = useRoute();

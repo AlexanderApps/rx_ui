@@ -2,7 +2,7 @@
      sent, and my branches' own requests (where each stands; stop / reopen). Approve,
      decline, stop and reopen are rx_setup's (rx_setup.transfer_requests). -->
 <template>
-	<PageTop title="Transfers" subtitle="Between branches, through transit" back="/">
+	<PageTop desk="/app/material-request?material_request_type=Material%20Transfer" title="Transfers" subtitle="Between branches, through transit" back="/">
 		<template #actions>
 			<RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-list">Ask a branch</Button></RouterLink>
 			<RouterLink v-if="o?.can_push" to="/transfers/push"><Button variant="solid" size="sm" icon-left="lucide-send">Send stock</Button></RouterLink>

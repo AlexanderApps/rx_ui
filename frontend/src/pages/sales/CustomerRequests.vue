@@ -3,7 +3,7 @@
      and how far along; by status and branch, search by name, phone or product; take a new
      one (?new=1 opens it). Each opens its page. -->
 <template>
-	<PageTop title="Customer requests" subtitle="Products promised to customers" back="/">
+	<PageTop desk="/app/rx-customer-request" title="Customer requests" subtitle="Products promised to customers" back="/">
 		<template #actions>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="openNew">New request</Button>
 		</template>

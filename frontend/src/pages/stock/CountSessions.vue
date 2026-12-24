@@ -3,7 +3,7 @@
      open ones (set up, counting, to review), posted or cancelled, each opening its page
      (/counts/<name>: lines, sheets, start, close, review and post); and New count. -->
 <template>
-	<PageTop title="Stock count" :subtitle="tab === 'all' ? 'Every count: set up, count, review and post' : 'Counts open for counting'" back="/">
+	<PageTop desk="/app/rx-stock-count-session" title="Stock count" :subtitle="tab === 'all' ? 'Every count: set up, count, review and post' : 'Counts open for counting'" back="/">
 		<template v-if="canManage" #actions>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="creating = true">New count</Button>
 		</template>

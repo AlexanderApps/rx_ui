@@ -3,7 +3,7 @@
      (expired ones to write off, then soonest), Not moving (most money tied up first).
      Each item opens its card in Item lookup. -->
 <template>
-	<PageTop title="Stock health" :subtitle="data ? data.branch : 'Running low, expiring and not moving'" back="/" />
+	<PageTop desk="/app/query-report/Stock Balance" desk-title="Stock Balance in the desk" title="Stock health" :subtitle="data ? data.branch : 'Running low, expiring and not moving'" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div v-if="data?.branches?.length > 1" class="mb-3">
 			<div class="w-48"><Choice v-model="branch" :options="data.branches" label="Branch" height="8" /></div>

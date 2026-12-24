@@ -2,7 +2,7 @@
      by when they're due (serious: 7 days from when the pharmacy learned of it, others 28),
      then the latest sent. New report opens the short form. -->
 <template>
-	<PageTop title="Adverse reactions" subtitle="Reports to the FDA" back="/">
+	<PageTop :desk="data?.desk_list_url || ''" title="Adverse reactions" subtitle="Reports to the FDA" back="/">
 		<template #actions>
 			<RouterLink to="/adr/new"><Button variant="solid" size="sm" icon-left="lucide-plus">New report</Button></RouterLink>
 		</template>
@@ -30,7 +30,6 @@
 					<li v-for="r in data.done" :key="r.name"><Row :r="r" /></li>
 				</ul>
 			</template>
-			<a :href="data.desk_list_url" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />All reports in the desk</a>
 		</template>
 	</div>
 </template>

@@ -1,5 +1,5 @@
 <template>
-	<PageTop :title="title" :subtitle="subtitle" back="/" :on-back="onBack">
+	<PageTop :desk="r.s.ctx?.doctype === 'Purchase Invoice' ? '/app/purchase-invoice?update_stock=1' : '/app/purchase-receipt'" :title="title" :subtitle="subtitle" back="/" :on-back="onBack">
 		<template v-if="r.s.step === 'lines'" #actions><LinesFooter :r="r" compact /></template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">

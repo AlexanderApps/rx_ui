@@ -1,7 +1,7 @@
 <!-- /batches: the batches in my warehouses — with stock, expiring soon, expired — or every
      batch (rx_ui.api.batches), by item, batch number or name; each opens its page. -->
 <template>
-	<PageTop title="Batches" subtitle="In your warehouses: stock, expiry and where each came from" back="/" />
+	<PageTop desk="/app/batch" title="Batches" subtitle="In your warehouses: stock, expiry and where each came from" back="/" />
 	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
 		<PageTabs v-model="show" :tabs="tabs" label="Batches" />
 		<StickyBar>

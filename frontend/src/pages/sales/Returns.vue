@@ -3,7 +3,7 @@
      period, with how many and how much; each opens its document, and the sale or delivery it
      was against. -->
 <template>
-	<PageTop title="Returns" subtitle="What came back from customers and went back to suppliers" back="/">
+	<PageTop :desk="kind === 'suppliers' ? '/app/purchase-receipt?is_return=1' : '/app/sales-invoice?is_return=1'" title="Returns" subtitle="What came back from customers and went back to suppliers" back="/">
 		<template v-if="o?.kinds.suppliers && canSupplierReturn" #actions>
 			<RouterLink to="/supplier-return"><Button variant="subtle" size="sm" icon-left="lucide-package-minus">Return to supplier</Button></RouterLink>
 		</template>

@@ -3,7 +3,7 @@
      without a sale: a sale to the customer gives lines by itself), something else instead
      (what the branch has now), not available; managers close it with a reason, or reopen. -->
 <template>
-	<PageTop :title="d ? d.customer_name : name" :subtitle="d ? `${name} · ${d.status}` : name" back="/requests" :crumbs="[{ label: 'Customer requests', to: '/requests' }]" />
+	<PageTop :desk="`/app/rx-customer-request/${encodeURIComponent(name)}`" :title="d ? d.customer_name : name" :subtitle="d ? `${name} · ${d.status}` : name" back="/requests" :crumbs="[{ label: 'Customer requests', to: '/requests' }]" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="4" :lines="2" />

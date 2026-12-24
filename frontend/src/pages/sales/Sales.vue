@@ -3,7 +3,7 @@
      all their branches), owners every branch or one. Net sales, by hour, how it was paid,
      the tills (open shifts), top items, staff, returns and the latest sales. -->
 <template>
-	<PageTop title="Today's sales" :subtitle="subtitle" back="/" />
+	<PageTop :desk="listUrl" title="Today's sales" :subtitle="subtitle" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div class="mb-4 flex flex-wrap items-center gap-2">
 			<div class="flex items-center rounded-4 border border-outline-gray-2 bg-surface-base">

@@ -4,7 +4,7 @@
      default, by item group, how a price is updated. Rules: Rx Setup's price rules. Price
      lists: ERPNext's. Setup: Settings' Pricing sections. Each tab loads when opened. -->
 <template>
-	<PageTop title="Pricing" :subtitle="o ? (o.enabled ? 'Prices are set from cost when stock comes in' : 'Prices from cost are off (Setup)') : 'Markups, price rules, price lists'" back="/" />
+	<PageTop desk="/app/item-price" title="Pricing" :subtitle="o ? (o.enabled ? 'Prices are set from cost when stock comes in' : 'Prices from cost are off (Setup)') : 'Markups, price rules, price lists'" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<StickyBar class="mb-4">
 			<Tabs :model-value="tab" @update:model-value="go">

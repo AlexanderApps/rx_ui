@@ -3,7 +3,7 @@
      their medicines with when each is due, and Call / Sell at the till / Vitals / their
      card. -->
 <template>
-	<PageTop title="Refills due" :subtitle="subtitle" back="/" />
+	<PageTop desk="/app/rx-chronic-medication" title="Refills due" :subtitle="subtitle" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<div class="mb-3 flex flex-wrap items-center gap-2">
 			<div class="flex rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="tablist" aria-label="Which refills">

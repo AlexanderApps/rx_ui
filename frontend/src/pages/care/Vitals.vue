@@ -3,7 +3,7 @@
      enabled test types (a result to tap, or a value with its normal range), a note.
      Confidential tests show only to pharmacists, and need the patient's consent. -->
 <template>
-	<PageTop :title="ctx ? (isMobile ? `Vitals: ${ctx.patient_name}` : 'Vitals') : 'Record vitals'" :crumbs="crumbs" />
+	<PageTop desk="/app/rx-health-check" :title="ctx ? (isMobile ? `Vitals: ${ctx.patient_name}` : 'Vitals') : 'Record vitals'" :crumbs="crumbs" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 

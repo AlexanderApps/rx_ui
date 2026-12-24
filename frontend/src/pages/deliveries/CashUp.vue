@@ -4,7 +4,7 @@
      and what they hand in: short or over shows as it's typed. Cash up books it all
      (their pay, the money, any shortfall, Pay on Delivery sales). -->
 <template>
-	<PageTop :title="d ? `Cash up ${d.courier_name}` : 'Cash-up'" :subtitle="d ? `${d.lines.length} ${d.lines.length === 1 ? 'delivery' : 'deliveries'} since the last cash-up` : ''" :crumbs="[{ label: 'Deliveries', to: '/deliveries' }]" />
+	<PageTop desk="/app/rx-courier-cash-up" :title="d ? `Cash up ${d.courier_name}` : 'Cash-up'" :subtitle="d ? `${d.lines.length} ${d.lines.length === 1 ? 'delivery' : 'deliveries'} since the last cash-up` : ''" :crumbs="[{ label: 'Deliveries', to: '/deliveries' }]" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="0" :figures="3" :lines="4" />

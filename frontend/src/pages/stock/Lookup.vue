@@ -2,7 +2,7 @@
      expiry, its shelf, and which branches have it (to ask them). The phones' Scan tab. -->
 <template>
 	<!-- on the phone it's the Scan tab: a back only when another page opened an item here -->
-	<PageTop title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="openedFrom ? '/' : undefined">
+	<PageTop :desk="it?.desk_url || '/app/item'" title="Item lookup" :subtitle="it ? it.item_code : 'Price, stock, where it is'" :back="openedFrom ? '/' : undefined">
 		<template #actions>
 			<RouterLink to="/items"><Button variant="ghost" size="sm" icon-left="lucide-list">All items</Button></RouterLink>
 		</template>

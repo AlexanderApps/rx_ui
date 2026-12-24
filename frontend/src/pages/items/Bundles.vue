@@ -1,7 +1,7 @@
 <!-- /bundles: product bundles (rx_ui.api.bundles), items sold together as one: each with how
      many items it holds and its price. New bundle opens the form. -->
 <template>
-	<PageTop title="Product bundles" subtitle="Items sold together as one" back="/">
+	<PageTop :desk="data?.desk_list_url || ''" title="Product bundles" subtitle="Items sold together as one" back="/">
 		<template #actions>
 			<RouterLink to="/bundles/new"><Button variant="solid" size="sm" icon-left="lucide-plus">New bundle</Button></RouterLink>
 		</template>
@@ -33,7 +33,6 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<a :href="data.desk_list_url" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />Bundles in the desk</a>
 		</template>
 	</div>
 </template>

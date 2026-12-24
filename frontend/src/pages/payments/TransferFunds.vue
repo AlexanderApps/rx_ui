@@ -3,7 +3,7 @@
      cash account; a reference when a bank is involved. One Internal Transfer payment entry
      (rx_ui.api.funds); Payments by Method shows it as a Transfer. -->
 <template>
-	<PageTop title="Transfer funds" subtitle="Move money between your own accounts" />
+	<PageTop desk="/app/payment-entry?payment_type=Internal%20Transfer" title="Transfer funds" subtitle="Move money between your own accounts" />
 	<div class="@container mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="4" />

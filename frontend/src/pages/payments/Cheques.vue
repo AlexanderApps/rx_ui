@@ -4,7 +4,7 @@
      (in hand or deposited, not cleared): the receipt and deposit are cancelled and the
      invoices owed again. Cheques are taken in Receive payment. -->
 <template>
-	<PageTop title="Cheques" subtitle="Customers' cheques, from receipt to the bank">
+	<PageTop desk="/app/payment-entry?mode_of_payment=Cheque" title="Cheques" subtitle="Customers' cheques, from receipt to the bank">
 		<template #actions>
 			<RouterLink to="/pay-in"><Button variant="subtle" size="sm" icon-left="lucide-hand-coins">Receive a cheque</Button></RouterLink>
 		</template>

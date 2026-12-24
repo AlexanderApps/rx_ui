@@ -2,7 +2,7 @@
      Each line goes back on its shelf, or, ticked "Not fit to sell", to the branch's
      Expired-Damaged warehouse. Cash refunds are made at the till. -->
 <template>
-	<PageTop title="Return to account" :subtitle="inv ? `${inv.customer_name} · ${inv.name}` : ''" :crumbs="crumbs">
+	<PageTop :desk="`/app/sales-invoice/${encodeURIComponent(name)}`" desk-title="The sale in the desk" title="Return to account" :subtitle="inv ? `${inv.customer_name} · ${inv.name}` : ''" :crumbs="crumbs">
 		<template v-if="inv && !inv.why_not && !done" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium tabular-nums text-ink-gray-9">{{ money(total, inv.currency) }}</div>

@@ -258,6 +258,8 @@ jumps to the page's search, ↓ / ↑ move through a list's rows, Enter opens on
 screens offer a next step (Today's sales: Open POS; Stock health: the other lists with
 something in them).
 
+Every screen with a desk counterpart has **In the desk** in its header (`PageTop`'s `desk`: the same list, filtered as the screen is — a tab, a period, the warehouse's documents — or the document open on it; on a phone, in the corner when the page has no action of its own). Left out: Home, To do, Drafts, Me and the Overview (each row or card opens its own), Settings (each section links its desk option) and the simple forms (Open in desk on the document, In the desk under the list).
+
 Lists that come a page at a time end with `ListFoot`: how many are shown and Show more, or
 "All N shown" once complete. Customers and Suppliers find what's typed a page at a time
 (`search(txt, start, limit)`). Stock health says when a list stops at its first 200. Back in

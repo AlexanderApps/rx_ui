@@ -3,7 +3,7 @@
      ?type=po / so (Rx Home's two tiles) starts the list on that kind. -->
 <template>
 	<template v-if="split">
-		<PageTop title="Approvals" subtitle="Orders waiting for your approval" />
+		<PageTop :desk="route.query.type === 'so' ? '/app/sales-order?docstatus=0' : '/app/purchase-order?docstatus=0'" title="Approvals" subtitle="Orders waiting for your approval" />
 		<div class="flex min-h-0 flex-1">
 			<div class="w-[360px] shrink-0 overflow-y-auto border-e border-outline-gray-1 bg-surface-base">
 				<ApprovalList :active="name" :refresh="seen" compact />
@@ -26,7 +26,7 @@
 	</template>
 
 	<template v-else>
-		<PageTop title="Approvals" subtitle="Orders waiting for your approval" back="/" />
+		<PageTop :desk="route.query.type === 'so' ? '/app/sales-order?docstatus=0' : '/app/purchase-order?docstatus=0'" title="Approvals" subtitle="Orders waiting for your approval" back="/" />
 		<ApprovalList :refresh="seen" />
 	</template>
 </template>

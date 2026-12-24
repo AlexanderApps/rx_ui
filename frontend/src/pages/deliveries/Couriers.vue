@@ -4,7 +4,7 @@
      the till button, city, unbilled orders, what couriers see, run links, delivery codes,
      customer messages. Each tab loads when opened. -->
 <template>
-	<PageTop title="Couriers and zones" subtitle="Who delivers, where, for how much" back="/deliveries" :crumbs="[{ label: 'Deliveries', to: '/deliveries' }]">
+	<PageTop desk="/app/rx-courier" title="Couriers and zones" subtitle="Who delivers, where, for how much" back="/deliveries" :crumbs="[{ label: 'Deliveries', to: '/deliveries' }]">
 		<template #actions>
 			<Button v-if="o && tab === 'couriers'" variant="solid" size="sm" icon-left="lucide-plus" @click="editC(null)">Add courier</Button>
 			<Button v-if="o?.can_zones && tab === 'zones'" variant="solid" size="sm" icon-left="lucide-plus" @click="editZ(null)">Add zone</Button>

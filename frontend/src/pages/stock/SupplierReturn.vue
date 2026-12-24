@@ -4,7 +4,7 @@
      supplier's reference. One return per receipt it came in on: a Purchase Receipt return, or a
      debit note where the invoice moves stock. -->
 <template>
-	<PageTop title="Return to supplier" :subtitle="data?.supplier_name || ''" :crumbs="crumbs">
+	<PageTop :desk="ctx?.debit_note ? '/app/purchase-invoice?is_return=1' : '/app/purchase-receipt?is_return=1'" title="Return to supplier" :subtitle="data?.supplier_name || ''" :crumbs="crumbs">
 		<template v-if="data && !done && data.lines.length" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium tabular-nums text-ink-gray-9">{{ money(total, currency) }}</div>

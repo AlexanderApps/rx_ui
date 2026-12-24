@@ -3,7 +3,7 @@
      matched to items, then reviewed on /quotes/<name>. Requests waiting first, then the
      latest approved or rejected. -->
 <template>
-	<PageTop title="Quote from a request" subtitle="A customer's LPO, tender or list, into a quotation" back="/">
+	<PageTop :desk="data?.desk_list_url || ''" title="Quote from a request" subtitle="A customer's LPO, tender or list, into a quotation" back="/">
 		<template v-if="canQuote" #actions>
 			<RouterLink to="/f/quotation"><Button variant="subtle" size="sm" icon-left="lucide-file-text">Quotations</Button></RouterLink>
 		</template>
@@ -44,7 +44,6 @@
 					<li v-for="r in data.done" :key="r.name"><Row :r="r" /></li>
 				</ul>
 			</template>
-			<a :href="data.desk_list_url" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />All requests in the desk</a>
 		</template>
 	</div>
 </template>

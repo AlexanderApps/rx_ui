@@ -2,7 +2,7 @@
      customer's card side by side. Narrower: the list, or the card, as a page. -->
 <template>
 	<template v-if="split">
-		<PageTop title="Customers" subtitle="Balance, recent sales, medication; returns to their account">
+		<PageTop desk="/app/customer" title="Customers" subtitle="Balance, recent sales, medication; returns to their account">
 			<template v-if="canAdd" #actions><Button variant="solid" size="sm" icon-left="lucide-user-plus" @click="adding = true">New customer</Button></template>
 			<template v-if="canAdd" #mobile><Button variant="ghost" size="md" icon="lucide-user-plus" label="New customer" @click="adding = true" /></template>
 		</PageTop>
@@ -23,7 +23,7 @@
 	</template>
 
 	<template v-else>
-		<PageTop title="Customers" subtitle="Balance, recent sales, medication; returns to their account" back="/">
+		<PageTop desk="/app/customer" title="Customers" subtitle="Balance, recent sales, medication; returns to their account" back="/">
 			<template v-if="canAdd" #actions><Button variant="solid" size="sm" icon-left="lucide-user-plus" @click="adding = true">New customer</Button></template>
 			<template v-if="canAdd" #mobile><Button variant="ghost" size="md" icon="lucide-user-plus" label="New customer" @click="adding = true" /></template>
 		</PageTop>

@@ -3,7 +3,7 @@
      asked; by status and branch, search; count an ask; open one for its recent asks, other
      spellings and waiting customers. Managers mark ordered / stocked / dismissed, or merge. -->
 <template>
-	<PageTop title="Asked for" :subtitle="o ? `What customers asked for, the last ${o.months} months` : 'What customers asked for'" back="/">
+	<PageTop desk="/app/rx-ping" title="Asked for" :subtitle="o ? `What customers asked for, the last ${o.months} months` : 'What customers asked for'" back="/">
 		<template #actions>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="openAsk">Count an ask</Button>
 		</template>

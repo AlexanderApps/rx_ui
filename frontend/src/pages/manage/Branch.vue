@@ -3,7 +3,7 @@
      till's POS profile as rx_setup made it (warehouse, price list, ways to pay, who uses it,
      open now), read only, with the desk for the rest; close or reopen the branch. -->
 <template>
-	<PageTop :title="name" :subtitle="d ? (d.central_store ? 'Central store' : 'Shop') + (d.status === 'Closed' ? ' · closed' : '') : ''" back="/branches" :crumbs="[{ label: 'Branches', to: '/branches' }]" />
+	<PageTop :desk="`/app/rx-branch/${encodeURIComponent(name)}`" :title="name" :subtitle="d ? (d.central_store ? 'Central store' : 'Shop') + (d.status === 'Closed' ? ' · closed' : '') : ''" back="/branches" :crumbs="[{ label: 'Branches', to: '/branches' }]" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<DetailSkeleton v-if="!d && !error" :heading="false" :fields="6" :lines="3" />

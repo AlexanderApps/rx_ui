@@ -4,7 +4,7 @@
      one, or change the order; rx_setup then applies it to every branch. Below: the company's
      bank accounts (Rx Bank Account), where takings are banked; add one the same way. -->
 <template>
-	<PageTop title="Payment methods" subtitle="The ways to pay at the till, and your bank accounts" back="/">
+	<PageTop desk="/app/rx-payment-method" title="Payment methods" subtitle="The ways to pay at the till, and your bank accounts" back="/">
 		<template #actions>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="openAdd">Add payment method</Button>
 		</template>

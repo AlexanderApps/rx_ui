@@ -3,7 +3,7 @@
      till: the amounts counted against what's expected). Then the closings of the last two
      weeks, short / over / balanced; each opens its count by way of payment. -->
 <template>
-	<PageTop title="Tills and shifts" subtitle="Open tills and how each closing counted" back="/" />
+	<PageTop :desk="data?.desk_list_url || ''" title="Tills and shifts" subtitle="Open tills and how each closing counted" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScreenTabs :tabs="[{ key: 'shifts', l: 'Tills and shifts' }, { key: 'offline', l: 'Offline sales' }]" current="shifts" label="Tills" />
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
@@ -45,7 +45,6 @@
 					</RouterLink>
 				</li>
 			</ul>
-			<a :href="data.desk_list_url" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />All closings in the desk</a>
 		</template>
 		<CloseTillDialog v-if="closing" :opening-shift="closing" @update:open="(v) => !v && (closing = null)" @closed="onClosed" />
 	</div>

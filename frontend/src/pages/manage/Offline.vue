@@ -2,7 +2,7 @@
      saved first (the till retries them; the error says why, usually stock), then saved
      with another batch than the one picked, then the latest resolved. -->
 <template>
-	<PageTop title="Offline sales" subtitle="Sales made offline that need a look" back="/" />
+	<PageTop :desk="data?.desk_list_url || ''" title="Offline sales" subtitle="Sales made offline that need a look" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScreenTabs :tabs="[{ key: 'shifts', l: 'Tills and shifts' }, { key: 'offline', l: 'Offline sales' }]" current="offline" label="Tills" />
 		<ErrorNote v-if="error" :text="error" />
@@ -22,7 +22,6 @@
 					<li v-for="r in data.done" :key="r.name"><Row :r="r" /></li>
 				</ul>
 			</template>
-			<a :href="data.desk_list_url" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />All in the desk</a>
 		</template>
 	</div>
 </template>

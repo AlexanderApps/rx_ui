@@ -2,7 +2,7 @@
      patient: each medicine with its dose and when the next refill is due. Active, paused or
      stopped; search by patient or medicine. Start a medicine for a patient (find them first). -->
 <template>
-	<PageTop title="Patients' medication" subtitle="Who takes what long-term" back="/">
+	<PageTop desk="/app/rx-chronic-medication" title="Patients' medication" subtitle="Who takes what long-term" back="/">
 		<template #actions>
 			<Button variant="solid" size="sm" icon-left="lucide-plus" @click="starting = !starting">Start a medicine</Button>
 		</template>

@@ -2,7 +2,7 @@
      supplier's card side by side. Narrower: the list, or the card, as a page. -->
 <template>
 	<template v-if="split">
-		<PageTop title="Suppliers" subtitle="What we owe, orders, deliveries and prices">
+		<PageTop desk="/app/supplier" title="Suppliers" subtitle="What we owe, orders, deliveries and prices">
 			<template v-if="canAdd" #actions><Button variant="solid" size="sm" icon-left="lucide-plus" @click="adding = true">New supplier</Button></template>
 			<template v-if="canAdd" #mobile><Button variant="ghost" size="md" icon="lucide-plus" label="New supplier" @click="adding = true" /></template>
 		</PageTop>
@@ -28,7 +28,7 @@
 	</template>
 
 	<template v-else>
-		<PageTop title="Suppliers" subtitle="What we owe, orders, deliveries and prices" back="/">
+		<PageTop desk="/app/supplier" title="Suppliers" subtitle="What we owe, orders, deliveries and prices" back="/">
 			<template v-if="canAdd" #actions><Button variant="solid" size="sm" icon-left="lucide-plus" @click="adding = true">New supplier</Button></template>
 			<template v-if="canAdd" #mobile><Button variant="ghost" size="md" icon="lucide-plus" label="New supplier" @click="adding = true" /></template>
 		</PageTop>

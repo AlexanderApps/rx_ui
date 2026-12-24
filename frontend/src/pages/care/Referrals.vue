@@ -3,7 +3,7 @@
      record goes with it (readings, tests, notes, medication of the last six months); saved, it
      opens printed with Rx Care's health record. The list: each printable again. -->
 <template>
-	<PageTop title="Referrals" subtitle="Refer a patient, with their record" back="/">
+	<PageTop :desk="data?.desk_list_url || ''" title="Referrals" subtitle="Refer a patient, with their record" back="/">
 		<template #actions>
 			<Button v-if="!form" variant="solid" size="sm" icon-left="lucide-plus" @click="start()">New referral</Button>
 		</template>
@@ -70,7 +70,6 @@
 					<a :href="r.print_url" target="_blank" rel="noopener" class="size-8 grid shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:text-ink-gray-9" :aria-label="`Print ${r.name}`"><span class="lucide-printer size-4" /></a>
 				</li>
 			</ul>
-			<a :href="data.desk_list_url" class="mt-4 inline-flex items-center gap-1.5 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-external-link size-4" />All referrals in the desk</a>
 		</template>
 	</div>
 </template>

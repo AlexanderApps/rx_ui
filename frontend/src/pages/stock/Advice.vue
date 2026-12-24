@@ -4,7 +4,7 @@
      change a quantity, Accept (draft transfer requests, opened in the simple form) or
      Dismiss for a while. Purchases are decided on Purchase orders. -->
 <template>
-	<PageTop title="Stock advice" :subtitle="b?.computed_on ? `Worked out ${dateTime(b.computed_on)}` : 'Suggestions from what sells'" back="/" />
+	<PageTop desk="/app/rx-stock-advice" title="Stock advice" :subtitle="b?.computed_on ? `Worked out ${dateTime(b.computed_on)}` : 'Suggestions from what sells'" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<PageTabs :model-value="tab" :tabs="tabs" label="Stock advice" @update:model-value="go" />
 

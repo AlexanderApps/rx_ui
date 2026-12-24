@@ -3,7 +3,7 @@
      the warehouse has areas: Auto, or one chosen), then send; or print a pick list of it
      first. The stock leaves at once and goes through the receiving branch's transit warehouse. -->
 <template>
-	<PageTop :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
+	<PageTop :desk="r ? `/app/material-request/${encodeURIComponent(r.name)}` : ''" :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="r && !done" #actions>
 			<Button v-if="r.can_pick" variant="subtle" size="sm" icon-left="lucide-printer" :loading="picking" :disabled="!sending.length || !!issues.length" @click="pickList">Pick list</Button>
 			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" />

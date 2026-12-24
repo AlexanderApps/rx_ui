@@ -5,7 +5,7 @@
      (rx_setup's item codes) unless the site types codes. Saved, the item's card opens (Item
      lookup). The rest of an item (suppliers, taxes) is in the desk. -->
 <template>
-	<PageTop title="New item" subtitle="The basics; the rest can wait for the desk" back="/" />
+	<PageTop desk="/app/item/new" desk-title="The full item form in the desk" title="New item" subtitle="The basics; the rest can wait for the desk" back="/" />
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="6" class="max-w-2xl" />
