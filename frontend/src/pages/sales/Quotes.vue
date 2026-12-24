@@ -27,7 +27,7 @@
 			<p class="mt-2 text-xs text-ink-gray-5">A spreadsheet is read at once; a PDF or photo takes a minute (it carries on if you leave).</p>
 		</section>
 
-		<RxLoader v-if="!data && !error" />
+		<ListSkeleton v-if="!data && !error" class="mt-2" end="none" />
 		<template v-else-if="data">
 			<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Waiting</h3>
 			<div v-if="!data.waiting.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-6">No request waiting to be quoted.</div>
@@ -52,7 +52,7 @@ import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";
 import { uploadFile } from "@/upload";

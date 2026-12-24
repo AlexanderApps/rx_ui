@@ -11,7 +11,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<ListSkeleton v-if="!d && !error" class="mt-2" end="amount" />
 		<template v-else-if="d">
 			<div class="mb-3 flex flex-wrap items-center gap-2">
 				<PageTabs v-model="tab" :tabs="TABS.map((t) => ({ k: t, l: t, n: d.counts[t] }))" label="Cheques" class="min-w-0 flex-1" />
@@ -108,7 +108,7 @@ import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money } from "@/format";
 

@@ -15,7 +15,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" class="mt-2" />
 		<template v-else-if="o">
 			<div class="mb-3 flex flex-wrap items-center gap-2">
 				<label class="flex h-9 min-w-[12rem] flex-1 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3">
@@ -75,6 +75,7 @@ import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import StaffDialog from "@/components/StaffDialog.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";

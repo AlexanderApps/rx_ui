@@ -14,7 +14,7 @@
 		<PageTabs v-model="tab" :tabs="tabs" label="Deliveries" />
 
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!b && !error" />
+		<ListSkeleton v-if="!b && !error" class="mt-2" />
 		<div v-else-if="b" class="relative">
 			<RxLoader cover :show="loading" compact />
 
@@ -200,6 +200,7 @@ import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { money } from "@/format";

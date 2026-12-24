@@ -21,7 +21,7 @@
 			</TabList>
 		</Tabs>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" class="mt-2" end="amount" />
 
 		<!-- CUSTOMERS -->
 		<template v-else-if="o && tab === 'customers'">
@@ -110,6 +110,7 @@ import CreditCustomerDialog from "@/components/CreditCustomerDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";

@@ -30,7 +30,7 @@
 			<div v-if="o?.parties.length" class="w-56"><Choice v-model="party" :options="[{ value: '', label: kind === 'supplier' ? 'Every supplier' : 'Every customer' }, ...o.parties]" :label="kind === 'supplier' ? 'Supplier' : 'Customer'" :searchable="true" @change="load()" /></div>
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" class="mt-2" end="none" />
 		<template v-else-if="o">
 			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 				{{ txt || party ? "Nothing matches." : kind === "supplier" ? "No supplier wording saved yet. It's learnt as lines of imported invoices are confirmed, or add one." : "No customer wording saved yet. It's learnt as lines of imported requests are confirmed." }}
@@ -90,6 +90,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";
 import { confirmAction } from "@/leave";

@@ -7,7 +7,7 @@
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ScreenTabs :tabs="[{ key: 'shifts', l: 'Tills and shifts' }, { key: 'offline', l: 'Offline sales' }]" current="shifts" label="Tills" />
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!data && !error" />
+		<ListSkeleton v-if="!data && !error" class="mt-2" end="amount" />
 		<template v-else-if="data">
 			<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Open now</h3>
 			<div v-if="!data.open.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-6">No till is open.</div>
@@ -60,6 +60,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import ScreenTabs from "@/components/ScreenTabs.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { dateTime, money } from "@/format";
 

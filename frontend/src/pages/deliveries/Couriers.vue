@@ -23,7 +23,7 @@
 			</TabList>
 		</Tabs>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" class="mt-2" />
 
 		<template v-else-if="o && tab === 'couriers'">
 			<div v-if="!o.couriers.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No couriers yet. Add your riders, staff who deliver, or a service like Bolt.</div>
@@ -159,6 +159,7 @@ import CourierDialog from "@/components/CourierDialog.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 

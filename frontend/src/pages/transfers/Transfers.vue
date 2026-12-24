@@ -15,7 +15,7 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<PageTabs v-model="tab" :tabs="tabs" label="Transfers" />
 
-		<RxLoader v-if="loading && !o" />
+		<ListSkeleton v-if="loading && !o" class="mt-2" />
 		<template v-else-if="o">
 			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 				{{ empty[tab] }}
@@ -108,7 +108,7 @@
 </template>
 
 <script setup>
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, toast } from "frappe-ui";

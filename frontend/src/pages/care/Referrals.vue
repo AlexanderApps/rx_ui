@@ -55,7 +55,7 @@
 			</div>
 		</section>
 
-		<RxLoader v-if="!data && !error" />
+		<ListSkeleton v-if="!data && !error" class="mt-2" />
 		<template v-else-if="data">
 			<div v-if="!data.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No referrals yet.</div>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -83,6 +83,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";
 

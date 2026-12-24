@@ -27,7 +27,7 @@
 		</div>
 
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!data" />
+		<ListSkeleton v-else-if="!data" class="mt-2" end="none" />
 		<div v-else-if="!data.patients.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
 			{{ txt ? `Nothing matches “${txt}”.` : `No ${status.toLowerCase()} medication.` }}
 		</div>
@@ -63,6 +63,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 
 const route = useRoute();

@@ -22,7 +22,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" class="mt-2" />
 		<template v-else-if="o">
 			<div v-if="!o.warehouses.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">You have no warehouses to set up.</div>
 			<template v-else>
@@ -171,6 +171,7 @@ import Choice from "@/components/Choice.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import AreaDialog from "@/components/shelves/AreaDialog.vue";
 import BlockDialog from "@/components/shelves/BlockDialog.vue";
 import LocationDialog from "@/components/shelves/LocationDialog.vue";

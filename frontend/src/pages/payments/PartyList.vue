@@ -14,7 +14,7 @@
 			/>
 		</label>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
-		<RxLoader v-if="loading && !rows.length" compact />
+		<ListSkeleton v-if="loading && !rows.length" class="mt-2" end="amount" />
 		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
 			{{ txt ? `Nobody called “${txt}” ${kind === "in" ? "owes anything" : "is owed anything"}.` : kind === "in" ? "No customer owes anything." : "No supplier is owed anything." }}
 		</div>
@@ -46,6 +46,7 @@
 
 <script setup>
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import { api, errorText } from "@/api";

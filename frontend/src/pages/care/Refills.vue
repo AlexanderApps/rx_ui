@@ -33,7 +33,7 @@
 		</div>
 
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!data" />
+		<ListSkeleton v-else-if="!data" class="mt-2" />
 		<div v-else-if="!people.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center">
 			<div class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
 			<div class="text-base font-medium text-ink-gray-9">{{ show === "overdue" ? "No refill is overdue" : "No refill due this week" }}</div>
@@ -78,6 +78,7 @@ import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { bootNow } from "@/boot";
 

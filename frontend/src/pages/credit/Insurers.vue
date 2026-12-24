@@ -15,7 +15,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!o && !error" />
+		<ListSkeleton v-if="!o && !error" class="mt-2" end="amount" />
 		<template v-else-if="o">
 			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No insurers yet. Add NHIS or a private insurer to sell on its account at the Manager POS.</div>
 			<ul v-else class="space-y-3">
@@ -80,6 +80,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import InsurerDialog from "@/components/InsurerDialog.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money } from "@/format";
 

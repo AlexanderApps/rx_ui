@@ -39,7 +39,7 @@
 					{{ sh.l }}<span class="tabular-nums opacity-70">{{ o.counts[sh.k || "all"] }}</span>
 				</button>
 			</div>
-			<RxLoader v-if="!o && !error" />
+			<ListSkeleton v-if="!o && !error" class="mt-2" />
 			<template v-else-if="o">
 				<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt || show ? "No generic matches." : "No generics yet. A generic is an active ingredient and strength (e.g. Amlodipine 10mg); items with the same generic can replace each other." }}</div>
 				<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -168,6 +168,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import GenericDialog from "@/components/GenericDialog.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 
 const SHOW = [

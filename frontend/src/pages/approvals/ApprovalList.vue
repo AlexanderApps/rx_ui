@@ -4,7 +4,7 @@
 	<div :class="compact ? 'p-3' : 'mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5'">
 		<PageTabs v-if="data && data.kinds.length > 1" :model-value="type" :tabs="tabs.map((t) => ({ k: t.key, l: t.label, n: countOf(t.key) }))" label="Approvals" @update:model-value="setType" />
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!data" compact />
+		<ListSkeleton v-else-if="!data" class="mt-2" end="amount" />
 		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center">
 			<div class="mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-green-2"><span class="lucide-check size-6 text-ink-green-7" /></div>
 			<div class="text-base font-medium text-ink-gray-9">Nothing to approve</div>
@@ -45,6 +45,7 @@ import { useRoute, useRouter } from "vue-router";
 import { Badge } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, money } from "@/format";
 

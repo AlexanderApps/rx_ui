@@ -17,7 +17,7 @@
 			<input v-model="txt" type="search" class="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm shadow-none focus:ring-0" placeholder="Pick list, customer, order or item" aria-label="Find a pick list" @input="later" />
 		</label>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
-		<RxLoader v-if="!d && !error" />
+		<ListSkeleton v-if="!d && !error" class="mt-2" />
 		<template v-else-if="d">
 			<div v-if="!d.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
 				{{ state === "open" ? "No pick list waiting to be picked." : state === "confirmed" ? "Nothing picked is waiting to be delivered." : "No pick lists." }}
@@ -45,7 +45,7 @@ import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date } from "@/format";
 

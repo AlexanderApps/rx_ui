@@ -11,7 +11,7 @@
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" />
-		<RxLoader v-else-if="!data" />
+		<ListSkeleton v-else-if="!data" class="mt-2" end="amount" />
 		<div v-else-if="!data.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center">
 			<span class="lucide-boxes mx-auto mb-3 block size-8 text-ink-gray-4" />
 			<div class="text-base font-medium text-ink-gray-9">No bundles yet</div>
@@ -43,7 +43,7 @@ import { ref } from "vue";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import RxLoader from "@/components/RxLoader.vue";
+import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { money } from "@/format";
 
