@@ -26,6 +26,7 @@ const routes = [
 	{ path: "/lookup", name: "lookup", component: () => import("./pages/stock/Lookup.vue"), meta: { action: "lookup", tab: true } },
 	{ path: "/count", name: "count", component: () => import("./pages/stock/CountSessions.vue"), meta: { action: "count" } },
 	{ path: "/count/:session", name: "count-sheet", component: () => import("./pages/stock/CountSheet.vue"), meta: { action: "count" } },
+	{ path: "/counts/:name", name: "count-session", component: () => import("./pages/stock/CountSession.vue"), props: true, meta: { action: "count" } },
 	{ path: "/stock-health", name: "stock-health", component: () => import("./pages/stock/Health.vue"), meta: { action: "stock-health" } },
 	{ path: "/write-off", name: "write-off", component: () => import("./pages/stock/WriteOff.vue"), meta: { action: "write-off" } },
 	{ path: "/sales", name: "sales", component: () => import("./pages/sales/Sales.vue"), meta: { action: "sales" } },

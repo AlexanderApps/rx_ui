@@ -54,3 +54,17 @@ class TestCreate(unittest.TestCase):
 	def test_refused_without_the_right(self):
 		with patch.object(I, "can_create", return_value=False), self.assertRaises(frappe.PermissionError):
 			I.create({"item_name": "X", "item_group": "Medication"})
+
+
+class TestStockItemSearch(unittest.TestCase):
+	"""The items a stock count can list: stock items only, without serial numbers."""
+
+	def test_stock_items_only(self):
+		from rx_ui.api import items
+
+		frappe.set_user("Administrator")
+		rows = items.search("stock_item", "")
+		self.assertTrue(rows)
+		for r in rows:
+			it = frappe.db.get_value("Item", r["value"], ["is_stock_item", "has_serial_no", "disabled"], as_dict=True)
+			self.assertEqual((it.is_stock_item, it.has_serial_no, it.disabled), (1, 0, 0))

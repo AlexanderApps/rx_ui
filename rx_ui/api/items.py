@@ -100,7 +100,7 @@ def next_code(item_group: str | None = None) -> dict:
 
 @frappe.whitelist()
 def search(kind: str, txt: str = "") -> list[dict]:
-	"""Choices for the form: units (UOM) or generics (Rx Generic)."""
+	"""Choices for the forms: units (UOM), bundle components, stock items (a count) or generics (Rx Generic)."""
 	like = f"%{txt}%"
 	if kind == "uom":
 		rows = frappe.get_all("UOM", {"enabled": 1, "name": ("like", like)}, pluck="name", order_by="name", limit=20)
@@ -110,6 +110,16 @@ def search(kind: str, txt: str = "") -> list[dict]:
 		rows = frappe.get_list(
 			"Item",
 			{"disabled": 0, "is_sales_item": 1, "has_variants": 0, "name": ("not in", bundles or [""])},
+			["name", "item_name"],
+			or_filters=[["name", "like", like], ["item_name", "like", like]] if txt else None,
+			order_by="item_name",
+			limit_page_length=20,
+		)
+		return [{"value": r.name, "label": r.item_name, "description": r.name} for r in rows]
+	if kind == "stock_item":  # what a stock count can list: stock items without serial numbers
+		rows = frappe.get_list(
+			"Item",
+			{"disabled": 0, "is_stock_item": 1, "has_variants": 0, "has_serial_no": 0},
 			["name", "item_name"],
 			or_filters=[["name", "like", like], ["item_name", "like", like]] if txt else None,
 			order_by="item_name",
