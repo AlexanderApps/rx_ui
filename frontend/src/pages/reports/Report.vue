@@ -25,11 +25,9 @@
 			<div v-if="r?.needs" class="rounded-6 border border-dashed border-outline-gray-3 px-4 py-8 text-center text-sm text-ink-gray-6">Choose {{ r.needs.join(", ").toLowerCase() }} to see the report.</div>
 			<div v-else-if="r" :class="{ 'opacity-60 transition-opacity': loading }">
 				<p v-if="r.message" class="mb-3 rounded-6 border border-outline-gray-1 bg-surface-gray-1 px-3 py-2 text-sm text-ink-gray-7">{{ r.message }}</p>
+				<!-- the figures: frappe-ui number cards (a report's own text figure shows as it is) -->
 				<div v-if="r.cards.length" class="mb-4 grid grid-cols-2 gap-3 @3xl:grid-cols-4" :class="r.cards.length > 4 ? '@5xl:grid-cols-5' : ''">
-					<div v-for="c in r.cards" :key="c.label" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3">
-						<div class="truncate text-xs text-ink-gray-5">{{ c.label }}</div>
-						<div class="mt-1 truncate text-lg font-semibold tabular-nums" :class="TONE[c.tone] || 'text-ink-gray-9'">{{ card(c) }}</div>
-					</div>
+					<NumberCard v-for="c in r.cards" :key="c.label" class="h-full" :class="TONE[c.tone]" :title="c.label" :value="typeof c.value === 'number' ? c.value : c.value ?? null" :format="cardFormat(c)" />
 				</div>
 				<ReportChart v-if="r.chart && r.chart.rows.length > 1" :chart="r.chart" :currency="r.currency" class="mb-4" />
 				<div v-if="!r.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing for these filters.</div>
@@ -43,6 +41,7 @@
 <script setup>
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { Button, Dropdown } from "frappe-ui";
+import { NumberCard } from "frappe-ui/charts";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import ReportFilters from "@/components/reports/ReportFilters.vue";
@@ -56,7 +55,8 @@ import { useRoute, useRouter } from "vue-router";
 
 // the chart (ECharts) loads only when a report has one
 const ReportChart = defineAsyncComponent(() => import("@/components/reports/ReportChart.vue"));
-const TONE = { red: "text-ink-red-7", green: "text-ink-green-7", orange: "text-ink-amber-7" };
+// a figure's tone: the number card's value in red, green or amber
+const TONE = { red: "[&_.tabular-nums]:!text-ink-red-7", green: "[&_.tabular-nums]:!text-ink-green-7", orange: "[&_.tabular-nums]:!text-ink-amber-7" };
 const route = useRoute();
 const props = defineProps({ name: String }); // the report's key (a prop can't be called "key")
 const def = ref(null);
@@ -116,8 +116,10 @@ async function load(fresh = false) {
 		if (me === seq) loading.value = false;
 	}
 }
-// a card's figure: money, a percentage, a count, or the report's own words
-const card = (c) => (c.money ? money(c.value, r.value.currency) : c.percent ? `${(Number(c.value) || 0).toFixed(1)}%` : typeof c.value === "number" ? qty(c.value) : c.value);
+// a number card's format: money, a percentage or a count (a text figure isn't formatted)
+// a figure as text (the printed page): money, a percentage, a count, or the report's own words
+const card = (c) => (typeof c.value !== "number" ? c.value : cardFormat(c)(c.value));
+const cardFormat = (c) => (c.money ? (v) => money(v, r.value.currency) : c.percent ? (v) => `${(Number(v) || 0).toFixed(1)}%` : (v) => qty(v));
 // the definition's buttons (Receive payment…), once the filters they name are set
 const shownActions = computed(() =>
 	(def.value?.actions || [])
