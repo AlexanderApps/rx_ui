@@ -1,6 +1,7 @@
 <!-- Send stock straight to another branch (no request): from one of my warehouses, through
-     the branch's transit unless told otherwise. For managers of both branches (rx_setup). Or
-     within the branch: to another of its warehouses for sale (Stores to Retail), straight. -->
+     the branch's transit unless told otherwise, into its shop or its store (a branch with both
+     shows each). For managers of both branches (rx_setup). Or within the branch: to another of
+     its warehouses for sale (Stores to Retail), straight. -->
 <template>
 	<PageTop desk="/app/stock-entry?purpose=Material%20Transfer" title="Send stock" subtitle="To another branch or within this one, without a request" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="ctx && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
@@ -121,7 +122,10 @@ const targets = computed(() => [
 	...((ctx.value?.within || {})[fromBranch.value] || [])
 		.filter((w) => w.name !== from.value)
 		.map((w) => ({ value: WH + w.name, label: `${w.label} · this branch`, within: true })),
-	...(ctx.value?.to || []).filter((t) => t.value !== fromBranch.value && t.shelf),
+	// another branch: by name when it has one warehouse for sale, else each (its shop, its store)
+	...(ctx.value?.to || [])
+		.filter((t) => t.value !== fromBranch.value && t.shelf)
+		.flatMap((t) => ((t.warehouses || []).length > 1 ? t.warehouses.map((w) => ({ value: WH + w.name, label: w.label, transit: t.transit })) : [t])),
 ]);
 const target = computed(() => targets.value.find((t) => t.value === to.value));
 const toLabel = computed(() => target.value?.label?.replace(" · this branch", ""));
@@ -173,11 +177,11 @@ async function send() {
 	busy.value = true;
 	error.value = "";
 	try {
-		const within = to.value.startsWith(WH);
+		const picked = to.value.startsWith(WH); // a warehouse (this branch's, or another's shop or store)
 		done.value = await api("rx_ui.api.transfers.push", {
 			from_warehouse: from.value,
-			to_branch: within ? null : to.value,
-			to_warehouse: within ? to.value.slice(WH.length) : null,
+			to_branch: picked ? null : to.value,
+			to_warehouse: picked ? to.value.slice(WH.length) : null,
 			lines: sending.value.map((l) => ({ item_code: l.item_code, qty: Number(l.qty), batch_no: l.batch_no })),
 			through_transit: transit.value && target.value?.transit ? 1 : 0,
 			rider: rider.value ? 1 : 0,

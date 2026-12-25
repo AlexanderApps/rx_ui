@@ -1,5 +1,6 @@
-"""Send stock within a branch (rx_ui.api.transfers.push with to_warehouse): its store to its
-shop, straight, no transit. Rolled back after each test.
+"""Send stock to a chosen warehouse (rx_ui.api.transfers.push with to_warehouse): within a
+branch, its store to its shop, straight, no transit; or another branch's store, through its
+transit, received there. Rolled back after each test.
 
 bench --site <test-site> run-tests --module rx_ui.tests.test_push_within
 """
@@ -69,7 +70,7 @@ class TestPushWithin(unittest.TestCase):
 		self.assertEqual(flt(frappe.db.get_value("Bin", {"item_code": ITEM, "warehouse": self.shop}, "actual_qty")), 4)
 
 	def test_refused(self):
-		for bad in (self.store, self.damaged, self.transit, self.other, "Nowhere - X"):
+		for bad in (self.store, self.damaged, self.transit, "Nowhere - X"):
 			if not bad:
 				continue
 			with self.assertRaises(frappe.ValidationError, msg=bad):
@@ -78,3 +79,28 @@ class TestPushWithin(unittest.TestCase):
 		with self.assertRaises(frappe.ValidationError) as e:
 			transfers.push(self.store, to_branch=self.branch, lines=json.dumps([{"item_code": ITEM, "qty": 1}]))
 		self.assertIn("warehouses", str(e.exception))
+
+	def test_another_branchs_store(self):
+		"""Into another branch's store: through its transit, still headed for that store."""
+		T = _rx()
+		dest = None
+		for b in frappe.get_all("Rx Branch", pluck="name"):
+			if b == self.branch or not T.transit_of(b):
+				continue
+			stores = [w for w in transfers._for_sale(T, b)[1:]]  # not its shelf
+			if stores:
+				dest, branch = stores[0]["name"], b
+				break
+		if not dest:
+			self.skipTest("no other branch with a store")
+		ctx = next(t for t in transfers.push_context()["to"] if t["value"] == branch)
+		self.assertEqual(ctx["warehouses"][0]["name"], T.shelf_of(branch))  # its shelf first
+		self.assertIn(dest, [w["name"] for w in ctx["warehouses"]])
+		got = self.send(dest, through_transit=1)
+		se = frappe.get_doc("Stock Entry", got["name"])
+		self.assertTrue(se.add_to_transit)
+		self.assertEqual([(r.t_warehouse, r.rx_final_warehouse) for r in se.items], [(T.transit_of(branch), dest)])
+		# not a warehouse for sale there: refused
+		with self.assertRaises(frappe.ValidationError):
+			self.send(T.damaged_of(branch))
+

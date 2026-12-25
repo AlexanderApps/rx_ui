@@ -521,8 +521,9 @@ def pick_list(name: str, lines) -> str:
 # ---- pushing stock ------------------------------------------------------------------------------------
 @frappe.whitelist()
 def push_context() -> dict:
-	"""Where the person may push stock from, and where it can go: another branch (its shelf),
-	or another of the same branch's warehouses for sale (the store to the shop: within)."""
+	"""Where the person may push stock from, and where it can go: another branch, into any of
+	its warehouses for sale (its shelf first: Retail, then Stores), or another of the same
+	branch's warehouses for sale (the store to the shop: within)."""
 	_check()
 	T = _rx()
 	branches = frappe.get_all("Rx Branch", ["name", "branch_name"], order_by="branch_name")
@@ -534,16 +535,14 @@ def push_context() -> dict:
 			w = r.warehouse
 			if w and not T.is_transit(w) and not T.not_for_sale(w) and (mine is None or w in mine):
 				whs.append({"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w, "branch": b.name})
-	within = {}  # each branch's warehouses for sale (where stock can move to inside it)
-	for b in from_:
-		for r in T.branch_rows(b.name):
-			w = r.warehouse
-			if w and not T.is_transit(w) and not T.not_for_sale(w):
-				within.setdefault(b.name, []).append({"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w})
+	within = {b.name: _for_sale(T, b.name) for b in from_}  # where stock can move to inside a branch
 	return {
 		"warehouses": whs,
 		"within": within,
-		"to": [{"value": b.name, "label": b.branch_name or b.name, "shelf": T.shelf_of(b.name), "transit": bool(T.transit_of(b.name))} for b in branches],
+		"to": [
+			{"value": b.name, "label": b.branch_name or b.name, "shelf": T.shelf_of(b.name), "transit": bool(T.transit_of(b.name)), "warehouses": _for_sale(T, b.name)}
+			for b in branches
+		],
 		"rider": _rider_ok(),
 	}
 
@@ -591,10 +590,16 @@ def push(from_warehouse: str, to_branch: str | None = None, lines=None, through_
 	_check()
 	T = _rx()
 	lines = _lines(lines)
-	if to_warehouse:
+	if to_warehouse and T.branch_of(to_warehouse) == T.branch_of(from_warehouse):
 		to = _within(T, from_warehouse, to_warehouse)
 		to_branch = T.branch_of(from_warehouse)
 		through_transit, rider = 0, 0
+	elif to_warehouse:
+		# another branch's store (or shop): through its transit, received into that warehouse
+		to_branch = T.branch_of(to_warehouse)
+		if not to_branch or to_warehouse not in {w["name"] for w in _for_sale(T, to_branch)}:
+			frappe.throw(_("{0} isn't a branch's warehouse for sale.").format(to_warehouse))
+		to = to_warehouse
 	else:
 		to = T.shelf_of(to_branch)
 		if not to:
@@ -627,6 +632,14 @@ def push(from_warehouse: str, to_branch: str | None = None, lines=None, through_
 	if cint(rider) and se.add_to_transit and _rider_ok():
 		out["delivery"] = _rider(se.name)
 	return out
+
+
+def _for_sale(T, branch: str) -> list[dict]:
+	"""The branch's warehouses for sale, its shelf (where stock goes by default) first."""
+	shelf = T.shelf_of(branch)
+	rows = [r.warehouse for r in T.branch_rows(branch) if r.warehouse and not T.is_transit(r.warehouse) and not T.not_for_sale(r.warehouse)]
+	rows.sort(key=lambda w: w != shelf)
+	return [{"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w} for w in rows]
 
 
 def _within(T, from_warehouse: str, to_warehouse: str) -> str:
