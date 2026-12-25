@@ -18,6 +18,7 @@ from frappe.utils import add_days, flt, nowdate
 
 from rx_ui import scope
 from rx_ui.forms.base import Definition, Field, Lines
+from rx_ui.forms.money import Money
 
 
 def _customers(txt, values):
@@ -84,6 +85,7 @@ class SalesOrder(Definition):
 	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items ordered.")
 	new_label = "New order"
 	submit_label = "Confirm order"
+	money = Money("Sales Taxes and Charges Template", capped=True)  # within rx_setup's discount limit
 
 	def fields(self):
 		return [

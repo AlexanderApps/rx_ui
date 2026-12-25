@@ -21,6 +21,7 @@ from frappe.utils import add_days, flt, nowdate
 
 from rx_ui import scope
 from rx_ui.forms.base import Definition, Field, Lines
+from rx_ui.forms.money import Money
 
 WORKFLOW = "Rx Purchase Order Approval"
 
@@ -70,6 +71,7 @@ class PurchaseOrder(Definition):
 	submit_label = "Place order"
 	listed = False  # reached from Purchase orders (rx_ui.api.purchasing), not on its own
 	parent = {"label": "Purchase orders", "to": "/purchase-orders?tab=orders"}
+	money = Money("Purchase Taxes and Charges Template")  # the supplier's discount: no limit
 
 	def fields(self):
 		return [
@@ -286,7 +288,7 @@ class PurchaseOrder(Definition):
 						"idx": idx,
 						"item_code": r.item_code,
 						"qty": flt(l.qty),
-						"rate": flt(r.rate) if flt(r.billed_amt) else flt(l.get("rate") if l.get("rate") is not None else r.rate),
+						"rate": flt(r.rate) if flt(r.billed_amt) else _kept_rate(r, l),
 						"uom": r.uom,
 						"conversion_factor": r.conversion_factor,
 						"schedule_date": str(r.schedule_date),
@@ -310,6 +312,15 @@ class PurchaseOrder(Definition):
 					}
 				)
 		update_child_qty_rate("Purchase Order", frappe.as_json(trans), doc.name, "items")
+
+
+def _kept_rate(row, line) -> float:
+	"""A kept line's rate: the screen shows the price before the line's discount (rx_ui.forms.money),
+	so its discount is taken off again; no price sent, the rate as it was."""
+	if line.get("rate") is None:
+		return flt(row.rate)
+	pct = flt(row.get("discount_percentage"))
+	return flt(flt(line.get("rate")) * (1 - pct / 100), row.precision("rate")) if pct else flt(line.get("rate"))
 
 
 def _parents(child: str, filters: dict) -> list[str]:

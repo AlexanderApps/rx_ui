@@ -1,5 +1,6 @@
-<!-- Item lines of a simple form: scan or search to add, quantity (and rate) per line. A line
-     may say what's done with it (done: "30 received") and how low it may go (min_qty: it
+<!-- Item lines of a simple form: scan or search to add, quantity (and rate) per line, and a
+     discount % when the form has discounts (spec.discount: the rate is the price before it). A
+     line may say what's done with it (done: "30 received") and how low it may go (min_qty: it
      can't then be removed, nor its quantity go under it). -->
 <template>
 	<section class="space-y-2">
@@ -66,6 +67,21 @@
 						/>
 						<span v-else class="w-20 text-right text-sm tabular-nums text-ink-gray-7" :title="l.done ? 'Billed: its price stays' : 'The delivery\'s price (Maintain Same Rate)'">{{ money(l.rate, currency) }}</span>
 					</div>
+					<label v-if="spec.discount && !l.rate_locked && !changing" class="flex items-center gap-1" :title="`Discount on ${l.item_name || l.item_code}`">
+						<span class="text-xs text-ink-gray-5">less</span>
+						<input
+							v-model.number="l.discount"
+							type="number"
+							inputmode="decimal"
+							min="0"
+							max="100"
+							step="any"
+							placeholder="0"
+							class="h-8 w-14 rounded-4 border border-outline-gray-2 bg-surface-base px-2 text-right text-sm tabular-nums placeholder:text-ink-gray-3 focus:border-outline-gray-4 focus:outline-none"
+							:aria-label="`Discount % on ${l.item_name}`"
+						/>
+						<span class="text-xs text-ink-gray-5">%</span>
+					</label>
 					<button
 						class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:bg-surface-gray-2 hover:text-ink-red-7 disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-ink-gray-4"
 						:disabled="Number(l.min_qty) > 0"
@@ -79,8 +95,10 @@
 				<template v-else>
 					<!-- read only: the amount, and quantity × unit price under it (as on a saved document) -->
 					<div v-if="spec.rate" class="shrink-0 text-end">
-						<div class="text-sm tabular-nums text-ink-gray-8">{{ money((Number(l.qty) || 0) * (Number(l.rate) || 0), currency) }}</div>
-						<div class="text-xs tabular-nums text-ink-gray-5">{{ qty(l.qty) }} × {{ money(l.rate, currency) }}</div>
+						<div class="text-sm tabular-nums text-ink-gray-8">{{ money(amount(l), currency) }}</div>
+						<div class="text-xs tabular-nums text-ink-gray-5">
+							{{ qty(l.qty) }} × {{ money(l.rate, currency) }}<span v-if="Number(l.discount)" class="text-ink-green-7"> less {{ pct(l.discount) }}%</span>
+						</div>
 					</div>
 					<div v-else class="text-sm tabular-nums text-ink-gray-8">{{ qty(l.qty) }}</div>
 				</template>
@@ -93,7 +111,7 @@
 import { ref } from "vue";
 import { money, qty } from "@/format";
 
-const props = defineProps({ lines: Array, spec: Object, editable: Boolean, currency: String, searchItems: Function });
+const props = defineProps({ lines: Array, spec: Object, editable: Boolean, currency: String, searchItems: Function, changing: Boolean });
 const emit = defineEmits(["add", "remove"]);
 const find = ref("");
 const found = ref([]);
@@ -120,6 +138,12 @@ function add(it) {
 	find.value = "";
 	found.value = [];
 }
+
+// a line's amount: quantity × price, less its discount
+function amount(l) {
+	return (Number(l.qty) || 0) * (Number(l.rate) || 0) * (1 - (Number(l.discount) || 0) / 100);
+}
+const pct = (v) => Number(v).toLocaleString(undefined, { maximumFractionDigits: 2 });
 
 function step(l, d) {
 	l.qty = Math.max(Number(l.min_qty) || 0, (Number(l.qty) || 0) + d);

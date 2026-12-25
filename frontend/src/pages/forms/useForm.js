@@ -1,6 +1,6 @@
 // A simple form's state, for any definition (rx_ui.forms): what the server says to draw,
 // what the person typed, and the document once saved. The server builds and checks.
-import { computed, reactive } from "vue";
+import { computed, reactive, watch } from "vue";
 import { api, errorText } from "@/api";
 import { refreshDrafts } from "@/boot";
 import { saved } from "@/stores/forms";
@@ -40,6 +40,8 @@ export function useForm(key) {
 		dirty: false,
 		changing: false, // a submitted document's items being changed (view.can_update)
 		failed: false, // the last load failed: the next ensure() loads again (its error mustn't stay)
+		auto: [], // fields following the server's choice until the person picks (Field.auto: Taxes)
+		preview: null, // the totals as saving would make them (rx_ui.api.forms.preview): taxes, discounts
 	});
 
 	const editable = computed(() => !s.view || s.view.can_edit);
@@ -58,6 +60,10 @@ export function useForm(key) {
 				s.name = null;
 				s.view = null;
 				s.values = Object.fromEntries(s.def.fields.map((f) => [f.fieldname, f.default ?? (f.type === "check" ? 0 : null)]));
+				if (s.def.money) Object.assign(s.values, { additional_discount_percentage: 0, discount_amount: 0 });
+				s.labels = {};
+				s.auto = s.def.fields.filter((f) => f.auto).map((f) => f.fieldname);
+				s.preview = null;
 				s.lines = [];
 			}
 			s.dirty = false;
@@ -81,8 +87,16 @@ export function useForm(key) {
 		s.view = view;
 		s.name = view.name;
 		s.values = { ...view.values };
+		s.labels = { ...(view.labels || {}) };
+		s.auto = [];
+		s.preview = null;
 		s.lines = (view.lines || []).map(line);
 		s.dirty = false;
+		// a draft with taxes and discounts: its totals as saved, then the preview (the discount limit)
+		if (view.can_edit && s.def?.money) {
+			s.preview = view.totals ? { totals: view.totals } : null;
+			setTimeout(refreshPreview);
+		}
 	}
 
 	// Duplicate (a document's ⋯): a new, unsaved one with its fields and lines; a date already
@@ -99,7 +113,10 @@ export function useForm(key) {
 				s.values[fd.fieldname] = val;
 			}
 			// the item, quantity and price only: not what's received or billed, nor the documents it came from
-			s.lines = (v.lines || []).map((l) => line({ item_code: l.item_code, item_name: l.item_name, qty: l.qty, uom: l.uom, rate: l.rate, amount: l.amount }));
+			s.lines = (v.lines || []).map((l) => line({ item_code: l.item_code, item_name: l.item_name, qty: l.qty, uom: l.uom, rate: l.rate, amount: l.amount, discount: l.discount || 0 }));
+			Object.assign(s.labels, v.labels || {});
+			if (s.def.money) for (const k of ["taxes_and_charges", "additional_discount_percentage", "discount_amount"]) s.values[k] = v.values[k] ?? s.values[k];
+			s.auto = s.auto.filter((k) => v.values[k] == null);
 			s.dirty = true;
 		} catch (e) {
 			s.error = errorText(e);
@@ -108,6 +125,7 @@ export function useForm(key) {
 
 	function set(fieldname, value, label) {
 		s.values[fieldname] = value;
+		s.auto = s.auto.filter((k) => k !== fieldname); // picked: it no longer follows the server
 		if (label !== undefined) s.labels[fieldname] = label;
 		s.dirty = true;
 		// fields that depend on this one start again
@@ -147,7 +165,7 @@ export function useForm(key) {
 	function addItem(it) {
 		const same = s.lines.find((l) => l.item_code === it.item_code && !l.name && !l.pr_detail);
 		if (same) same.qty = (Number(same.qty) || 0) + 1;
-		else s.lines.push(line({ item_code: it.item_code, item_name: it.item_name, uom: it.uom, qty: 1, rate: it.rate ?? null }));
+		else s.lines.push(line({ item_code: it.item_code, item_name: it.item_name, uom: it.uom, qty: 1, rate: it.rate ?? null, discount: 0 }));
 		s.dirty = true;
 	}
 
@@ -164,10 +182,12 @@ export function useForm(key) {
 		return out;
 	});
 
-	const total = computed(() => s.lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0));
+	// before tax, as typed (the preview has the real totals): a line's discount off its price
+	const total = computed(() => s.lines.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.rate) || 0) * (1 - (Number(l.discount) || 0) / 100), 0));
 
+	// what's sent: a field still following the server goes as null (the server decides)
 	const payload = () => ({
-		values: s.values,
+		values: s.auto.length ? { ...s.values, ...Object.fromEntries(s.auto.map((k) => [k, null])) } : s.values,
 		lines: s.def.lines ? s.lines.filter((l) => Number(l.qty) > 0).map(({ key: _k, ...l }) => l) : [],
 		modified: s.view?.modified,
 	});
@@ -229,6 +249,41 @@ export function useForm(key) {
 			s.deskFallback = s.def?.desk_new_url;
 		}
 	}
+
+	// the totals as saving would make them, while a draft is typed (forms with taxes and discounts)
+	let pseq = 0;
+	let ptimer = null;
+	async function refreshPreview() {
+		if (!s.def?.money || !(editable.value || !s.view)) return;
+		const me = ++pseq;
+		try {
+			const got = await api(M + "preview", { key, data: payload(), name: s.name });
+			if (me !== pseq) return;
+			s.preview = got.totals ? got : null;
+			// a field following the server shows what it chose (ERPNext's default taxes)
+			for (const k of s.auto) {
+				if (got.values && k in got.values) {
+					s.values[k] = got.values[k];
+					if (got.labels?.[k]) s.labels[k] = got.labels[k];
+				}
+			}
+		} catch {
+			if (me === pseq) s.preview = null;
+		}
+	}
+	const previewKey = computed(() =>
+		s.def?.money && editable.value
+			? JSON.stringify([
+					s.lines.map((l) => [l.item_code, Number(l.qty) || 0, l.rate, Number(l.discount) || 0]),
+					Object.fromEntries(Object.entries(s.values).filter(([k]) => !s.auto.includes(k))),
+				])
+			: null,
+	);
+	watch(previewKey, (v) => {
+		clearTimeout(ptimer);
+		if (v == null) return;
+		ptimer = setTimeout(refreshPreview, 350);
+	});
 
 	return { s, editable, linesEditable, load, ensure, copyFrom, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
 }

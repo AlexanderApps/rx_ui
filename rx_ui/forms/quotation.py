@@ -18,6 +18,7 @@ from frappe.utils import add_days, add_months, cint, flt, getdate, nowdate
 
 from rx_ui import scope
 from rx_ui.forms.base import Definition, Field, Lines
+from rx_ui.forms.money import Money
 from rx_ui.forms.sales_order import _customers, _price_lists, _sell_from, _warehouses, default_price_list
 
 OPEN = ("Open", "Partially Ordered", "Replied")
@@ -41,6 +42,7 @@ class QuotationForm(Definition):
 	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items to quote.")
 	new_label = "New quotation"
 	submit_label = "Confirm quotation"
+	money = Money("Sales Taxes and Charges Template", capped=True)  # within rx_setup's discount limit
 
 	def fields(self):
 		return [

@@ -73,14 +73,29 @@
 				:editable="f.linesEditable.value"
 				:currency="currency"
 				:search-items="f.searchItems"
+				:changing="f.s.changing"
 				@add="f.addItem"
 				@remove="f.removeLine"
+			/>
+
+			<!-- taxes and discounts (rx_ui.forms.money): the order discount, then the totals as saved -->
+			<MoneyPanel
+				v-if="f.s.def.money && (f.editable.value || (view && view.totals)) && !f.s.changing"
+				class="mt-3"
+				:spec="f.s.def.money"
+				:totals="f.editable.value ? f.s.preview?.totals : view.totals"
+				:discount="f.editable.value ? f.s.preview?.discount : null"
+				:values="f.s.values"
+				:editable="f.editable.value"
+				:currency="currency"
+				:fallback="f.total.value"
+				@set="(k, v) => f.set(k, v)"
 			/>
 
 			<div v-if="f.editable.value && !(isMobile && mode === 'page') && (f.s.def.lines?.rate || f.missing.value.length)" class="mt-3 flex items-center justify-between rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<span v-if="f.missing.value.length" class="text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</span>
 				<span v-else class="text-ink-gray-5">{{ view && !f.s.dirty ? "Saved as draft" : "Not saved yet" }}</span>
-				<span v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></span>
+				<span v-if="f.s.def.lines?.rate && !f.s.def.money" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }} <span class="text-xs font-normal text-ink-gray-5">before tax</span></span>
 			</div>
 
 			<!-- changing a placed order's items: the new total, then save or put back -->
@@ -91,7 +106,7 @@
 				<Button variant="solid" size="sm" icon-left="lucide-check" :loading="f.s.saving === 'update'" :disabled="!f.s.lines.some((l) => Number(l.qty) > 0)" @click="saveChange">Save changes</Button>
 			</div>
 
-			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value && !f.s.changing" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
+			<div v-if="view && view.totals && !f.s.dirty && !f.editable.value && !f.s.changing && !f.s.def.money" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<div class="flex justify-between text-ink-gray-6"><span>Before tax</span><span class="tabular-nums">{{ money(view.totals.net_total, currency) }}</span></div>
 				<div v-if="view.totals.taxes" class="flex justify-between text-ink-gray-6"><span>Taxes</span><span class="tabular-nums">{{ money(view.totals.taxes, currency) }}</span></div>
 				<div class="mt-1 flex justify-between font-medium text-ink-gray-9"><span>Total</span><span class="tabular-nums">{{ money(view.totals.grand_total, currency) }}</span></div>
@@ -111,7 +126,7 @@
 	<ActionBar v-if="mode === 'page' && f.s.def && !opening && f.editable.value">
 		<div class="flex items-center gap-3">
 			<div class="min-w-0 flex-1 text-sm">
-				<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.total.value, currency) }}</div>
+				<div v-if="f.s.def.lines?.rate" class="font-medium tabular-nums text-ink-gray-9">{{ money(f.s.preview?.totals?.grand_total ?? f.total.value, currency) }}</div>
 				<div v-if="f.missing.value.length" class="truncate text-xs text-ink-red-7">Needs: {{ f.missing.value.join(", ") }}</div>
 			</div>
 			<Button variant="subtle" size="md" icon-left="lucide-save" :loading="f.s.saving === 'draft'" :disabled="!!f.missing.value.length || !!f.s.saving" @click="save(false)">Save draft</Button>
@@ -131,6 +146,7 @@ import PageTop from "@/components/PageTop.vue";
 import FieldInput from "@/components/form/FieldInput.vue";
 import FieldView from "@/components/form/FieldView.vue";
 import LinesEditor from "@/components/form/LinesEditor.vue";
+import MoneyPanel from "@/components/form/MoneyPanel.vue";
 import { bootNow } from "@/boot";
 import { money } from "@/format";
 import { isMobile } from "@/screen";

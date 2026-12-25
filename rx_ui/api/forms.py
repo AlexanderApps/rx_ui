@@ -175,6 +175,7 @@ def _view(d, doc) -> dict:
 		"status": doc.get("status") or ("Draft", "Submitted", "Cancelled")[doc.docstatus],
 		"title": doc.get(d.title_field) if d.title_field else doc.name,
 		"values": d.values_of(doc),
+		"labels": d.labels_of(doc),
 		"lines": d.lines_of(doc),
 		"totals": d.totals(doc),
 		"complex": why,
@@ -202,10 +203,11 @@ def get(key: str, name: str) -> dict:
 	return _view(d, doc)
 
 
-def _build(d, data: dict, name: str | None):
+def _build(d, data: dict, name: str | None, checking: bool = True):
 	values = data.get("values") or {}
 	lines = [frappe._dict(x) for x in (data.get("lines") or []) if x and x.get("item_code")] if d.lines else []
-	d.check(values, lines)
+	if checking:
+		d.check(values, lines)
 	if name:
 		doc = frappe.get_doc(d.doctype, name)
 		doc.check_permission("write")
@@ -229,6 +231,35 @@ def save(key: str, data, name: str | None = None, submit: int = 0) -> dict:
 	if cint(submit):
 		d.submit(doc)
 	return _view(d, doc)
+
+
+@frappe.whitelist(methods=["POST"])
+def preview(key: str, data, name: str | None = None) -> dict:
+	"""The totals of what's typed, as saving would make them (taxes, discounts, ERPNext's
+	rounding), without saving: the screen's totals while typing. Nothing to show (no items yet,
+	a field still missing, anything ERPNext refuses): {"totals": None}."""
+	d = _d(key)
+	data = _json(data)
+	if not d.lines or not any(flt(x.get("qty")) > 0 for x in (data.get("lines") or []) if x):
+		return {"totals": None}
+	if name:
+		frappe.get_doc(d.doctype, name).check_permission("read")
+	frappe.flags.mute_messages = True
+	try:
+		data["lines"] = [x for x in data.get("lines") or [] if x and flt(x.get("qty")) > 0]
+		doc = _build(d, data, name, checking=False)
+		out = {"totals": d.totals(doc), "labels": d.labels_of(doc), "values": d.values_of(doc)}
+		if d.money and d.money.capped:
+			from rx_ui.forms import money
+
+			out["discount"] = {"given": money.discount_given(doc), "limit": money.discount_limit()}
+		return out
+	except (frappe.ValidationError, frappe.PermissionError, frappe.DoesNotExistError):
+		return {"totals": None}
+	finally:
+		frappe.flags.mute_messages = False
+		frappe.db.rollback()
+		frappe.local.message_log = []
 
 
 @frappe.whitelist(methods=["POST"])

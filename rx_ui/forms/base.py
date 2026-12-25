@@ -13,11 +13,14 @@ View (rx_setup → Rx Form View) are offered as extras when they're plain fields
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 import frappe
 from frappe import _
 from frappe.utils import cint, flt
+
+if TYPE_CHECKING:
+	from rx_ui.forms.money import Money
 
 # never offered as extras, whatever the Quick View holds: they change what the document
 # does (stock, returns, money, numbering), which is the desk's job
@@ -62,6 +65,7 @@ class Field:
 	search: Callable | None = None  # f(txt, values) -> [{value, label, description}]
 	link_filters: Callable | None = None  # f(values) -> filters for the generic search
 	extra: bool = False  # from the Quick View
+	auto: bool = False  # follows the server's choice (forms.preview) until the person picks a value
 
 	def as_dict(self, d: "Definition") -> dict:
 		default = self.default(d) if callable(self.default) else self.default
@@ -80,6 +84,7 @@ class Field:
 			"fills_lines": self.fills_lines,
 			"reprices": self.reprices,
 			"extra": self.extra,
+			"auto": self.auto,
 		}
 
 
@@ -111,6 +116,7 @@ class Definition:
 	listed: bool = True  # an action of its own (boot); False when another screen leads to it
 	disabled: bool = False  # switched off: not offered anywhere (rx_ui.api.boot, "Screens switched off")
 	parent: dict | None = None  # the page it sits under ({label, to}: breadcrumbs, the phone's back)
+	money: Money | None = None  # taxes and discounts (rx_ui.forms.money)
 
 	# ---- what the screen shows -----------------------------------------------------------
 	def fields(self) -> list[Field]:
@@ -150,8 +156,26 @@ class Definition:
 			)
 		return out
 
+	def money_fields(self) -> list[Field]:
+		"""The Taxes field (rx_ui.forms.money), when the form has taxes."""
+		if not self.money:
+			return []
+		from rx_ui.forms import money
+
+		return [
+			Field(
+				money.TAXES,
+				"Taxes",
+				"link",
+				options=self.money.taxes,
+				search=money.search(self.money.taxes),
+				auto=True,
+				description="The supplier's or customer's default until you pick one.",
+			)
+		]
+
 	def all_fields(self) -> list[Field]:
-		return self.fields() + self.quick_view()
+		return self.fields() + self.money_fields() + self.quick_view()
 
 	def field(self, fieldname: str) -> Field | None:
 		return next((f for f in self.all_fields() if f.fieldname == fieldname), None)
@@ -177,7 +201,9 @@ class Definition:
 				"qty_label": _(self.lines.qty_label),
 				"rate_label": _(self.lines.rate_label),
 				"empty_text": _(self.lines.empty_text),
+				"discount": bool(self.money and self.money.line_discount and self.lines.rate),
 			},
+			"money": self.money.as_dict() if self.money else None,
 			"list_fields": [{"fieldname": f, "label": _(l), "type": t} for f, l, t in self.list_fields],
 			"list_tabs": list(self.list_tabs()),
 			"submit_label": _(self.submit_label),
@@ -202,7 +228,20 @@ class Definition:
 
 	# ---- reading a document ---------------------------------------------------------------------
 	def values_of(self, doc) -> dict:
-		return {f.fieldname: doc.get(f.fieldname) for f in self.all_fields()}
+		out = {f.fieldname: doc.get(f.fieldname) for f in self.all_fields()}
+		if self.money:
+			from rx_ui.forms import money
+
+			out.update(money.values_of(doc))
+		return out
+
+	def labels_of(self, doc) -> dict:
+		"""Labels for values the screen can't name by itself (link field -> label)."""
+		if not self.money:
+			return {}
+		from rx_ui.forms import money
+
+		return {money.TAXES: money.label(doc, self.money.taxes)}
 
 	def lines_of(self, doc) -> list[dict]:
 		if not self.lines:
@@ -221,6 +260,10 @@ class Definition:
 			}
 			for k in self.lines.link_keys:
 				line[k] = r.get(k)
+			if self.money and self.money.line_discount:
+				from rx_ui.forms import money
+
+				money.line_of(r, line)
 			out.append(line)
 		return out
 
@@ -251,16 +294,25 @@ class Definition:
 			cur = frappe.get_cached_value("Company", doc.company, "default_currency")
 			if cur and doc.currency != cur:
 				return _("It's in {0}, not {1}.").format(doc.currency, cur)
+		if self.money:
+			from rx_ui.forms import money
+
+			return money.complex(self.money, doc)
 		return None
 
 	def totals(self, doc) -> dict | None:
 		if doc.meta.has_field("grand_total"):
-			return {
+			out = {
 				"net_total": flt(doc.get("net_total")),
 				"taxes": flt(doc.get("total_taxes_and_charges")),
 				"grand_total": flt(doc.get("grand_total")),
 				"currency": doc.get("currency"),
 			}
+			if self.money:
+				from rx_ui.forms import money
+
+				out.update(money.totals(doc))
+			return out
 		return None
 
 	def item_rates(self, item_codes: list[str], values: dict) -> dict[str, float]:
@@ -276,14 +328,22 @@ class Definition:
 		return frappe.new_doc(self.doctype)
 
 	def apply(self, doc, values: dict, lines: list[dict]) -> None:
-		"""Header fields onto the document, then the lines, then the definition's own work."""
+		"""Header fields onto the document, then the lines, then the definition's own work, then
+		the taxes and discounts (rx_ui.forms.money)."""
+		own = {f.fieldname for f in self.money_fields()}
 		for f in self.all_fields():
+			if f.fieldname in own:
+				continue  # the taxes go on after ERPNext's defaults (money.apply)
 			if f.fieldname in values and doc.meta.has_field(f.fieldname):
 				# a field the screen hides (show_if) is cleared, not kept from earlier
 				doc.set(f.fieldname, _coerce(f, values.get(f.fieldname)) if _shown(f, values) else None)
 		if self.lines:
 			self.apply_lines(doc, values, lines)
 		self.complete(doc, values, lines)
+		if self.money:
+			from rx_ui.forms import money
+
+			money.apply(self.money, self, doc, values, lines)
 
 	def apply_lines(self, doc, values: dict, lines: list[dict]) -> None:
 		"""Rows kept by name (their other fields, links and taxes stay), new rows added,
@@ -327,6 +387,10 @@ class Definition:
 			for l in lines:
 				if flt(l.get("qty")) <= 0:
 					frappe.throw(_("{0}: the quantity must be more than 0.").format(l.get("item_name") or l.get("item_code")))
+		if self.money:
+			from rx_ui.forms import money
+
+			money.check(lines, values)
 
 
 def quick_view_names(doctype: str) -> list[str]:

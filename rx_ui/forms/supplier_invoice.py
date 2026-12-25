@@ -1,6 +1,7 @@
 """Supplier invoice (Purchase Invoice): the supplier's bill, usually for a delivery
-already received (its receipt fills the lines). Taxes come from ERPNext's defaults
-(the supplier's or the company's template); anything else is done in the desk."""
+already received (its receipt fills the lines). Taxes: a template, following ERPNext's
+(the supplier's or the company's) until one is picked; discounts on lines (not those whose
+price is fixed by Maintain Same Rate) and off the invoice (rx_ui.forms.money)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from frappe.utils import flt, nowdate
 
 from rx_ui import scope
 from rx_ui.forms.base import Definition, Field, Lines
+from rx_ui.forms.money import Money
 
 PR = "Purchase Receipt"
 
@@ -87,6 +89,7 @@ class SupplierInvoice(Definition):
 	)
 	new_label = "New supplier invoice"
 	skip_extras = ("set_warehouse", "rejected_warehouse")  # where goods go: this form decides
+	money = Money("Purchase Taxes and Charges Template")  # the supplier's discount: no limit
 
 	def fields(self):
 		out = [
@@ -210,17 +213,8 @@ class SupplierInvoice(Definition):
 			return why
 		if doc.is_return:
 			return _("It's a debit note (a return).")
-		if flt(doc.get("discount_amount")) or flt(doc.get("additional_discount_percentage")):
-			return _("It has an extra discount.")
 		if doc.get("advances") and any(flt(a.allocated_amount) for a in doc.advances):
 			return _("It uses advance payments.")
-		if doc.taxes and not doc.taxes_and_charges:
-			return _("Its taxes were set by hand.")
-		if doc.taxes_and_charges:
-			tpl = frappe.get_all("Purchase Taxes and Charges", {"parent": doc.taxes_and_charges, "parenttype": "Purchase Taxes and Charges Template"}, ["account_head", "rate"], order_by="idx")
-			mine = [(t.account_head, flt(t.rate)) for t in doc.taxes]
-			if mine != [(t.account_head, flt(t.rate)) for t in tpl]:
-				return _("Its taxes differ from {0}.").format(doc.taxes_and_charges)
 		if doc.update_stock and len({r.warehouse for r in doc.items}) > 1:
 			return _("Its goods go to more than one warehouse.")
 		return None
