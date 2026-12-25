@@ -1,6 +1,7 @@
 <!-- Home: the screens of the workspace the person is in (workspace.js), pinned first, with
      the other workspaces and Everything a tab away (chips on a phone, with what's waiting);
-     the other apps last. Pin a screen to the sidebar from its tile (desktop). -->
+     the other apps (POS, labels, the desk's Rx Home) first. Pin a screen to the sidebar from its
+     tile (desktop). -->
 <template>
 	<PageTop :title="greeting" :subtitle="b?.company">
 		<!-- the phone's Start (the tab bar's +) is where to find an action: only Chat here -->
@@ -134,19 +135,21 @@ const pinnedFirst = (list) => {
 	const pins = b.value?.pins || [];
 	return [...list].sort((x, y) => (pins.indexOf(x.key) + 1 || 99) - (pins.indexOf(y.key) + 1 || 99));
 };
+// the apps first, then the screens (under their workspace's name once the apps sit above them)
 const groups = computed(() => {
 	const out = [];
+	if (apps.value.length) out.push({ key: "apps", label: "Apps", actions: apps.value });
 	if (view.value === "all") {
 		const screens = (b.value?.actions || []).filter((a) => !a.url);
-		if (!workspaces.value.length) out.push({ key: "screens", label: "", actions: screens });
+		if (!workspaces.value.length) out.push({ key: "screens", label: out.length ? "Screens" : "", actions: screens });
 		for (const w of workspaces.value) {
 			const mine = screens.filter((a) => (a.spaces || [])[0] === w.key);
 			if (mine.length) out.push({ key: w.key, label: w.label, actions: mine });
 		}
 	} else {
-		out.push({ key: view.value, label: "", actions: pinnedFirst(inWorkspace(view.value)) });
+		const here = workspaces.value.find((w) => w.key === view.value);
+		out.push({ key: view.value, label: out.length ? here?.label || "Screens" : "", actions: pinnedFirst(inWorkspace(view.value)) });
 	}
-	if (apps.value.length) out.push({ key: "apps", label: "Apps", actions: apps.value });
 	return out;
 });
 
