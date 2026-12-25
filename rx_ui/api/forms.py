@@ -74,19 +74,43 @@ def items(key: str, txt: str = "", values=None) -> list[dict]:
 	if not txt:
 		return []
 	f = {"disabled": 0, "has_variants": 0, **d.lines.item_filters}
+	fields = ["name", "item_name", "stock_uom", "last_purchase_rate", "purchase_uom", "sales_uom"]
 	codes = frappe.get_all("Item Barcode", {"barcode": txt}, pluck="parent", limit=5)
 	if codes:
-		rows = frappe.get_list("Item", filters={**f, "name": ("in", codes)}, fields=["name", "item_name", "stock_uom", "last_purchase_rate"], limit_page_length=5)
+		rows = frappe.get_list("Item", filters={**f, "name": ("in", codes)}, fields=fields, limit_page_length=5)
 	else:
 		rows = frappe.get_list(
 			"Item",
 			filters=f,
 			or_filters=[["name", "like", f"%{txt}%"], ["item_name", "like", f"%{txt}%"]],
-			fields=["name", "item_name", "stock_uom", "last_purchase_rate"],
+			fields=fields,
 			order_by="item_name asc",
 			limit_page_length=20,
 		)
-	priced = d.item_rates([r.name for r in rows], _json(values)) if d.lines.priced else {}
+	values = _json(values)
+	if d.lines.units:
+		# in its unit for this form (the item's purchase or sales unit, else its stock unit), priced in it
+		from rx_ui.forms.base import units_of
+
+		units = units_of([r.name for r in rows])
+		picks = []
+		for r in rows:
+			mine = units.get(r.name) or [{"uom": r.stock_uom, "factor": 1.0}]
+			want = d.default_unit(r)
+			picks.append(next((u for u in mine if u["uom"] == want), mine[0]))
+		rates = d.unit_rates([(r.name, u["uom"], u["factor"]) for r, u in zip(rows, picks, strict=True)], values) if d.lines.rate else []
+		return [
+			{
+				"item_code": r.name,
+				"item_name": r.item_name,
+				"uom": u["uom"],
+				"conversion_factor": u["factor"],
+				"uoms": units.get(r.name) or [u],
+				"rate": rates[i] if d.lines.rate else None,
+			}
+			for i, (r, u) in enumerate(zip(rows, picks, strict=True))
+		]
+	priced = d.item_rates([r.name for r in rows], values) if d.lines.priced else {}
 	return [
 		{
 			"item_code": r.name,
@@ -106,6 +130,26 @@ def rates(key: str, values=None, items=None) -> dict:
 		return {}
 	codes = json.loads(items) if isinstance(items, str) else (items or [])
 	return d.item_rates([*dict.fromkeys(codes)], _json(values))  # (this module has its own list())
+
+
+@frappe.whitelist()
+def unit_rates(key: str, values=None, lines=None) -> list[dict]:
+	"""Each line's price in its unit ([{item_code, uom}] -> [{uom, factor, rate}], in order): a
+	unit chosen on a line, or all the lines again after the price list changed."""
+	d = _d(key)
+	if not d.lines or not d.lines.units:
+		return []
+	from rx_ui.forms.base import units_of
+
+	rows = [x for x in (_json(lines) if isinstance(lines, str) else (lines or [])) if x and x.get("item_code")]
+	units = units_of([x["item_code"] for x in rows])
+	pairs = []
+	for x in rows:
+		mine = units.get(x["item_code"]) or []
+		u = next((u for u in mine if u["uom"] == x.get("uom")), mine[0] if mine else {"uom": x.get("uom"), "factor": 1.0})
+		pairs.append((x["item_code"], u["uom"], u["factor"]))
+	rates = d.unit_rates(pairs, _json(values)) if d.lines.rate else [None] * len(pairs)
+	return [{"uom": u, "factor": f, "rate": r} for (_i, u, f), r in zip(pairs, rates, strict=True)]
 
 
 @frappe.whitelist()

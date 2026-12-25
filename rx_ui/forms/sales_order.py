@@ -53,6 +53,30 @@ def _warehouses(txt, values):
 	return [{"value": w["name"], "label": w["label"]} for w in _sell_from() if t in w["name"].lower() or t in (w["label"] or "").lower()]
 
 
+def unit_prices(pairs, pl: str | None) -> list[float | None]:
+	"""(item, unit, factor) each -> the list's price for that unit, else its stock unit's × factor."""
+	codes = [*dict.fromkeys(p[0] for p in pairs)]
+	if not pl or not codes:
+		return [None] * len(pairs)
+	stock = dict(frappe.get_all("Item", {"name": ("in", codes)}, ["name", "stock_uom"], as_list=True))
+	prices = {}
+	for r in frappe.get_all(
+		"Item Price",
+		{"price_list": pl, "item_code": ("in", codes), "customer": ("is", "not set"), "batch_no": ("is", "not set")},
+		["item_code", "uom", "price_list_rate"],
+	):
+		prices[(r.item_code, r.uom or stock.get(r.item_code))] = flt(r.price_list_rate)
+	out = []
+	for item, unit, factor in pairs:
+		if (item, unit) in prices:
+			out.append(prices[(item, unit)])
+		elif (item, stock.get(item)) in prices:
+			out.append(prices[(item, stock[item])] * flt(factor))
+		else:
+			out.append(None)
+	return out
+
+
 def default_price_list() -> str | None:
 	from rx_ui.api.stock import _price_lists as till_lists
 
@@ -82,7 +106,7 @@ class SalesOrder(Definition):
 	section = "Sell"
 	title_field = "customer_name"
 	list_fields = (("delivery_date", "Deliver by", "date"), ("grand_total", "Total", "currency"), ("status", "Status", "data"))
-	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items ordered.")
+	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items ordered.", units=True, default_unit="sales_uom")
 	new_label = "New order"
 	submit_label = "Confirm order"
 	money = Money("Sales Taxes and Charges Template", capped=True)  # within rx_setup's discount limit
@@ -131,6 +155,10 @@ class SalesOrder(Definition):
 			if (r.uom or uoms.get(r.item_code)) == uoms.get(r.item_code):
 				out[r.item_code] = flt(r.price_list_rate)
 		return out
+
+	def unit_rates(self, pairs, values):
+		"""A unit's price on the chosen list: its own (a Box price), else the stock unit's × the factor."""
+		return unit_prices(pairs, values.get("selling_price_list") or default_price_list())
 
 	def complete(self, doc, values, lines):
 		mine = {w["name"] for w in _sell_from()}

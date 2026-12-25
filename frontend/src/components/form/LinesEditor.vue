@@ -35,7 +35,7 @@
 			<div v-for="l in lines" :key="l.key" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
 				<div class="min-w-0 flex-1 basis-40">
 					<div class="truncate text-sm font-medium text-ink-gray-9">{{ l.item_name || l.item_code }}</div>
-					<div class="text-xs text-ink-gray-5">{{ l.item_code }}<span v-if="l.uom"> · {{ l.uom }}</span><span v-if="l.done" class="text-ink-green-7"> · {{ l.done }}</span></div>
+					<div class="text-xs text-ink-gray-5">{{ l.item_code }}<span v-if="l.uom && !picksUnit(l)"> · {{ l.uom }}</span><span v-if="l.done" class="text-ink-green-7"> · {{ l.done }}</span></div>
 				</div>
 				<template v-if="editable">
 					<div class="flex items-center gap-1">
@@ -54,6 +54,16 @@
 							<span class="lucide-plus size-4" />
 						</button>
 					</div>
+					<!-- the unit: only when the item has more than one (Tablet, Box of 10…) -->
+					<select
+						v-if="picksUnit(l)"
+						:value="l.uom"
+						class="h-8 rounded-4 border border-outline-gray-2 bg-surface-base py-0 pe-7 ps-2 text-sm text-ink-gray-8 focus:border-outline-gray-4 focus:outline-none focus:ring-0"
+						:aria-label="`Unit of ${l.item_name}`"
+						@change="$emit('unit', l, $event.target.value)"
+					>
+						<option v-for="u in l.uoms" :key="u.uom" :value="u.uom">{{ unitLabel(u, l.uoms) }}</option>
+					</select>
 					<div v-if="spec.rate" class="flex items-center gap-1">
 						<span class="text-xs text-ink-gray-5">@</span>
 						<input
@@ -113,7 +123,7 @@ import { ref } from "vue";
 import { money, qty } from "@/format";
 
 const props = defineProps({ lines: Array, spec: Object, editable: Boolean, currency: String, searchItems: Function, changing: Boolean, discounts: Boolean });
-const emit = defineEmits(["add", "remove"]);
+const emit = defineEmits(["add", "remove", "unit"]);
 const find = ref("");
 const found = ref([]);
 let n = 0;
@@ -138,6 +148,17 @@ function add(it) {
 	emit("add", it);
 	find.value = "";
 	found.value = [];
+}
+
+// a unit picker: the form has units, the item more than one, and the line may change its unit
+// (not one from a delivery or order, nor a kept line of a placed order being changed)
+function picksUnit(l) {
+	return props.spec.units && (l.uoms?.length || 0) > 1 && !l.uom_locked && !(props.changing && l.name);
+}
+// "Box (10)": how many stock units a unit holds, beside any but the stock unit
+function unitLabel(u, all) {
+	const f = Number(u.factor) || 1;
+	return f === 1 ? u.uom : `${u.uom} (${Number(f.toFixed(3))} ${all[0]?.uom || ""})`.replace(/ \)$/, ")");
 }
 
 // a line's amount: quantity × price, less its discount

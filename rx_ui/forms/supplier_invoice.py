@@ -85,6 +85,8 @@ class SupplierInvoice(Definition):
 		rate=True,
 		item_filters={"is_purchase_item": 1},
 		link_keys=("purchase_receipt", "pr_detail", "purchase_order", "po_detail"),
+		units=True,
+		default_unit="purchase_uom",
 		empty_text="Choose the delivery received, or add the items billed.",
 	)
 	new_label = "New supplier invoice"

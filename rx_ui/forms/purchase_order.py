@@ -66,7 +66,7 @@ class PurchaseOrder(Definition):
 	section = "Buy"
 	title_field = "supplier_name"
 	list_fields = (("schedule_date", "Needed by", "date"), ("grand_total", "Total", "currency"), ("status", "Status", "data"))
-	lines = Lines(rate=True, item_filters={"is_purchase_item": 1}, empty_text="Scan or search the items to order.")
+	lines = Lines(rate=True, item_filters={"is_purchase_item": 1}, empty_text="Scan or search the items to order.", units=True, default_unit="purchase_uom")
 	new_label = "New order"
 	submit_label = "Place order"
 	listed = False  # reached from Purchase orders (rx_ui.api.purchasing), not on its own
@@ -300,18 +300,30 @@ class PurchaseOrder(Definition):
 				if not it:
 					frappe.throw(_("Unknown item {0}.").format(l.item_code))
 				rate = l.get("rate")
+				unit = _unit_of(l, it)
 				trans.append(
 					{
 						"idx": idx,
 						"item_code": l.item_code,
 						"qty": flt(l.qty),
-						"rate": flt(rate) if rate not in (None, "", 0) else _rate_of(doc, l.item_code, flt(l.qty)),
-						"uom": it.purchase_uom or it.stock_uom,
+						"rate": flt(rate) if rate not in (None, "", 0) else _rate_of(doc, l.item_code, flt(l.qty), unit),
+						"uom": unit,
 						"schedule_date": str(doc.schedule_date),
 						"description": it.description or it.item_name,
 					}
 				)
 		update_child_qty_rate("Purchase Order", frappe.as_json(trans), doc.name, "items")
+
+
+def _unit_of(line, item) -> str:
+	"""A new line's unit on a placed order: the one chosen when it's the item's, else its purchase unit."""
+	default = item.purchase_uom or item.stock_uom
+	if not line.get("uom") or line.get("uom") == default:
+		return default
+	from rx_ui.forms.base import units_of
+
+	mine = {u["uom"] for u in units_of([item.name]).get(item.name) or []}
+	return line["uom"] if line["uom"] in mine else default
 
 
 def _kept_rate(row, line) -> float:
@@ -327,7 +339,7 @@ def _parents(child: str, filters: dict) -> list[str]:
 	return list({r.parent for r in frappe.get_all(child, filters, ["parent"])})
 
 
-def _rate_of(doc, item_code: str, qty: float) -> float:
+def _rate_of(doc, item_code: str, qty: float, uom: str | None = None) -> float:
 	"""A new line's rate as ERPNext would set it on this order (the supplier's price list,
 	else the last purchase rate)."""
 	from erpnext.stock.get_item_details import get_item_details
@@ -346,6 +358,7 @@ def _rate_of(doc, item_code: str, qty: float) -> float:
 			"transaction_date": doc.transaction_date,
 			"warehouse": doc.set_warehouse,
 			"qty": qty or 1,
+			"uom": uom,
 			"is_subcontracted": doc.is_subcontracted,
 		}
 	)

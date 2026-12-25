@@ -77,6 +77,7 @@
 				:discounts="f.s.discounts"
 				@add="f.addItem"
 				@remove="f.removeLine"
+				@unit="f.setUnit"
 			/>
 
 			<!-- taxes and discounts (rx_ui.forms.money): the order discount, then the totals as saved -->

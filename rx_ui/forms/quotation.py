@@ -39,7 +39,7 @@ class QuotationForm(Definition):
 	section = "Sell"
 	title_field = "customer_name"
 	list_fields = (("valid_till", "Valid till", "date"), ("grand_total", "Total", "currency"), ("status", "Status", "data"))
-	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items to quote.")
+	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items to quote.", units=True, default_unit="sales_uom")
 	new_label = "New quotation"
 	submit_label = "Confirm quotation"
 	money = Money("Sales Taxes and Charges Template", capped=True)  # within rx_setup's discount limit
@@ -75,6 +75,11 @@ class QuotationForm(Definition):
 		from rx_ui.forms.sales_order import DEF as SO
 
 		return SO.item_rates(item_codes, values)
+
+	def unit_rates(self, pairs, values):
+		from rx_ui.forms.sales_order import unit_prices
+
+		return unit_prices(pairs, values.get("selling_price_list") or default_price_list())
 
 	def values_of(self, doc) -> dict:
 		out = super().values_of(doc)

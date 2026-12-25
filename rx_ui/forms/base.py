@@ -98,6 +98,8 @@ class Lines:
 	link_keys: tuple = ()  # row fields carried to and from the screen (e.g. pr_detail)
 	priced: bool = False  # a new line's rate is the definition's item_rate (else the last purchase rate)
 	empty_text: str = "Scan or search the items."
+	units: bool = False  # a line may be in any of its item's units (UOM), priced in it
+	default_unit: str | None = None  # the item's field with a new line's unit (purchase_uom, sales_uom)
 
 
 class Definition:
@@ -202,6 +204,7 @@ class Definition:
 				"rate_label": _(self.lines.rate_label),
 				"empty_text": _(self.lines.empty_text),
 				"discount": bool(self.money and self.money.line_discount and self.lines.rate),
+				"units": self.lines.units,
 			},
 			"money": self.money.as_dict() if self.money else None,
 			"list_fields": [{"fieldname": f, "label": _(l), "type": t} for f, l, t in self.list_fields],
@@ -247,7 +250,9 @@ class Definition:
 		if not self.lines:
 			return []
 		out = []
-		for r in doc.get(self.lines.table) or []:
+		rows = doc.get(self.lines.table) or []
+		units = units_of([r.item_code for r in rows]) if self.lines.units else {}
+		for r in rows:
 			line = {
 				"name": r.name,
 				"item_code": r.item_code,
@@ -264,6 +269,10 @@ class Definition:
 				from rx_ui.forms import money
 
 				money.line_of(r, line)
+			if self.lines.units:
+				line["uoms"] = units.get(r.item_code) or []
+				line["conversion_factor"] = flt(r.get("conversion_factor")) or 1
+				line["uom_locked"] = self.uom_locked(r)
 			out.append(line)
 		return out
 
@@ -319,6 +328,26 @@ class Definition:
 		"""{item: rate} for new lines, by the header's values (Lines.priced)."""
 		return {}
 
+	def unit_rates(self, pairs: list[tuple[str, str, float]], values: dict) -> list[float | None]:
+		"""A line's price in a unit, for (item, unit, factor) each: priced forms, the item's price
+		(item_rates, in its stock unit) × the factor; others, the last purchase rate (per stock
+		unit) × the factor. A definition may price a unit of its own (a price list's Box price)."""
+		codes = [*dict.fromkeys(p[0] for p in pairs)]
+		if self.lines and self.lines.priced:
+			stock = self.item_rates(codes, values)
+		else:
+			stock = dict(frappe.get_all("Item", {"name": ("in", codes or [""])}, ["name", "last_purchase_rate"], as_list=True))
+		return [flt(stock[i]) * flt(f) if stock.get(i) is not None else None for i, _u, f in pairs]
+
+	def default_unit(self, item: dict) -> str:
+		"""A new line's unit: the item's purchase or sales unit when it's one of its units, else its stock unit."""
+		u = item.get(self.lines.default_unit) if self.lines and self.lines.default_unit else None
+		return u or item.get("stock_uom")
+
+	def uom_locked(self, row) -> bool:
+		"""A line whose unit stays: one from another document (a delivery, an order)."""
+		return any(row.get(k) for k in (self.lines.link_keys if self.lines else ()))
+
 	# ---- building a document ------------------------------------------------------------------------
 	def fill(self, fieldname: str, value, values: dict) -> list[dict]:
 		"""Lines for a field that fills them (Field.fills_lines)."""
@@ -361,6 +390,8 @@ class Definition:
 			row.qty = flt(line.get("qty"))
 			if self.lines.rate and line.get("rate") is not None and not self.rate_locked(row):
 				row.rate = flt(line.get("rate"))
+			if self.lines.units and not self.uom_locked(row):
+				set_unit(row, line.get("uom"))
 			rows.append(row)
 		doc.set(table, [])
 		for row in rows:
@@ -391,6 +422,33 @@ class Definition:
 			from rx_ui.forms import money
 
 			money.check(lines, values)
+
+
+def units_of(codes) -> dict[str, list[dict]]:
+	"""Each item's units: its stock unit (1) first, then its conversions, as {uom, factor}."""
+	codes = [*dict.fromkeys(c for c in codes if c)]
+	if not codes:
+		return {}
+	stock = dict(frappe.get_all("Item", {"name": ("in", codes)}, ["name", "stock_uom"], as_list=True))
+	out = {c: [{"uom": stock[c], "factor": 1.0}] for c in codes if stock.get(c)}
+	for r in frappe.get_all("UOM Conversion Detail", {"parenttype": "Item", "parent": ("in", codes)}, ["parent", "uom", "conversion_factor"], order_by="idx"):
+		got = out.get(r.parent)
+		if got is not None and r.uom and all(u["uom"] != r.uom for u in got) and flt(r.conversion_factor) > 0:
+			got.append({"uom": r.uom, "factor": flt(r.conversion_factor)})
+	return out
+
+
+def set_unit(row, uom) -> None:
+	"""The line's unit and its conversion factor (the item's own, never the screen's). No unit
+	sent: as it is. A unit the item doesn't have: refused."""
+	if not uom:
+		return
+	units = units_of([row.item_code]).get(row.item_code) or []
+	hit = next((u for u in units if u["uom"] == uom), None)
+	if not hit:
+		frappe.throw(_("{0} isn't one of {1}'s units.").format(uom, row.item_code))
+	row.uom = uom
+	row.conversion_factor = hit["factor"]
 
 
 def quick_view_names(doctype: str) -> list[str]:

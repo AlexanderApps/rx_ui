@@ -136,7 +136,9 @@ export function useForm(key) {
 				s.values[fd.fieldname] = val;
 			}
 			// the item, quantity and price only: not what's received or billed, nor the documents it came from
-			s.lines = (v.lines || []).map((l) => line({ item_code: l.item_code, item_name: l.item_name, qty: l.qty, uom: l.uom, rate: l.rate, amount: l.amount, discount: l.discount || 0 }));
+			s.lines = (v.lines || []).map((l) =>
+				line({ item_code: l.item_code, item_name: l.item_name, qty: l.qty, uom: l.uom, uoms: l.uoms, conversion_factor: l.conversion_factor, rate: l.rate, amount: l.amount, discount: l.discount || 0 }),
+			);
 			Object.assign(s.labels, v.labels || {});
 			if (s.def.money) for (const k of ["taxes_and_charges", "additional_discount_percentage", "discount_amount"]) s.values[k] = v.values[k] ?? s.values[k];
 			s.auto = s.auto.filter((k) => v.values[k] == null);
@@ -165,12 +167,36 @@ export function useForm(key) {
 	async function reprice() {
 		const codes = s.lines.map((l) => l.item_code);
 		if (!codes.length) return;
+		if (s.def.lines?.units) return repriceUnits(s.lines);
 		try {
 			const got = await api(M + "rates", { key, values: s.values, items: codes });
 			for (const l of s.lines) if (!l.rate_locked && got[l.item_code] != null) l.rate = got[l.item_code];
 		} catch (e) {
 			s.error = errorText(e);
 		}
+	}
+
+	// each line's price in its unit (lines in units: a Box at the list's Box price, else its stock price × the box)
+	async function repriceUnits(which) {
+		try {
+			const got = await api(M + "unit_rates", { key, values: s.values, lines: which.map((l) => ({ item_code: l.item_code, uom: l.uom })) });
+			which.forEach((l, i) => {
+				const g = got[i];
+				if (!g) return;
+				l.conversion_factor = g.factor;
+				if (!l.rate_locked && g.rate != null) l.rate = g.rate;
+			});
+		} catch (e) {
+			s.error = errorText(e);
+		}
+	}
+
+	// a line's unit changed: its price in that unit (the quantity stays as typed, in the new unit)
+	async function setUnit(l, uom) {
+		if (!uom || uom === l.uom) return;
+		l.uom = uom;
+		s.dirty = true;
+		await repriceUnits([l]);
 	}
 
 	async function fill(field, value) {
@@ -187,9 +213,12 @@ export function useForm(key) {
 	const searchItems = (txt) => api(M + "items", { key, txt, values: s.values });
 
 	function addItem(it) {
-		const same = s.lines.find((l) => l.item_code === it.item_code && !l.name && !l.pr_detail);
+		const same = s.lines.find((l) => l.item_code === it.item_code && !l.name && !l.pr_detail && (!it.uom || l.uom === it.uom));
 		if (same) same.qty = (Number(same.qty) || 0) + 1;
-		else s.lines.push(line({ item_code: it.item_code, item_name: it.item_name, uom: it.uom, qty: 1, rate: it.rate ?? null, discount: 0 }));
+		else
+			s.lines.push(
+				line({ item_code: it.item_code, item_name: it.item_name, uom: it.uom, uoms: it.uoms, conversion_factor: it.conversion_factor, qty: 1, rate: it.rate ?? null, discount: 0 }),
+			);
 		s.dirty = true;
 	}
 
@@ -231,7 +260,7 @@ export function useForm(key) {
 	// what's sent: a field still following the server goes as null (the server decides)
 	const payload = () => ({
 		values: s.auto.length ? { ...s.values, ...Object.fromEntries(s.auto.map((k) => [k, null])) } : s.values,
-		lines: s.def.lines ? s.lines.filter((l) => Number(l.qty) > 0).map(({ key: _k, ...l }) => l) : [],
+		lines: s.def.lines ? s.lines.filter((l) => Number(l.qty) > 0).map(({ key: _k, uoms: _u, ...l }) => l) : [],
 		modified: s.view?.modified,
 	});
 
@@ -317,7 +346,7 @@ export function useForm(key) {
 	const previewKey = computed(() =>
 		s.def?.money && editable.value
 			? JSON.stringify([
-					s.lines.map((l) => [l.item_code, Number(l.qty) || 0, l.rate, Number(l.discount) || 0]),
+					s.lines.map((l) => [l.item_code, Number(l.qty) || 0, l.rate, Number(l.discount) || 0, l.uom]),
 					Object.fromEntries(Object.entries(s.values).filter(([k]) => !s.auto.includes(k))),
 				])
 			: null,
@@ -328,5 +357,5 @@ export function useForm(key) {
 		ptimer = setTimeout(refreshPreview, 350);
 	});
 
-	return { s, setDiscounts, editable, linesEditable, load, ensure, copyFrom, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
+	return { s, setDiscounts, setUnit, editable, linesEditable, load, ensure, copyFrom, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
 }
