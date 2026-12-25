@@ -32,7 +32,7 @@ SETTINGS = "Rx Setup Settings"
 DESK = "/app/rx-setup-settings"
 GROUPS = [
 	("Business", ["sb_company_details"]),
-	("Till", ["sb_pos", "sb_pos_credit", "sb_pos_screen", "sb_pos_search", "sb_cart_preview", "sb_printing_receipts"]),
+	("Till", ["sb_pos", "sb_pos_credit", "sb_pos_screen", "sb_pos_search", "sb_cart_preview", "sb_send_to_label", "sb_printing_receipts"]),
 	("Pricing", ["sb_pricing", "sb_pricing_defaults"]),
 	("Buying", ["sb_purchasing", "sb_po_approval"]),
 	("Selling", ["sb_selling", "sb_credit_customers", "sb_controlled"]),
