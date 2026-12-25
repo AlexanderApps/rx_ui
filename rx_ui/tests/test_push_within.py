@@ -1,0 +1,80 @@
+"""Send stock within a branch (rx_ui.api.transfers.push with to_warehouse): its store to its
+shop, straight, no transit. Rolled back after each test.
+
+bench --site <test-site> run-tests --module rx_ui.tests.test_push_within
+"""
+
+import json
+import unittest
+
+import frappe
+from frappe.utils import flt
+
+from rx_ui.api import transfers
+
+ITEM = "_RXT-PUSHW"
+
+
+def _rx():
+	return transfers._rx()
+
+
+class TestPushWithin(unittest.TestCase):
+	def setUp(self):
+		frappe.set_user("Administrator")
+		if not frappe.db.exists("DocType", "Rx Branch"):
+			self.skipTest("no rx_setup")
+		T = _rx()
+		self.branch = None
+		for b in frappe.get_all("Rx Branch", pluck="name"):
+			sale = [r.warehouse for r in T.branch_rows(b) if r.warehouse and not T.is_transit(r.warehouse) and not T.not_for_sale(r.warehouse)]
+			if len(sale) >= 2:
+				self.branch, self.shop, self.store = b, T.shelf_of(b), next(w for w in sale if w != T.shelf_of(b))
+				self.damaged, self.transit = T.damaged_of(b), T.transit_of(b)
+				break
+		if not self.branch:
+			self.skipTest("no branch with two warehouses for sale")
+		self.other = next((T.shelf_of(b) for b in frappe.get_all("Rx Branch", pluck="name") if b != self.branch and T.shelf_of(b)), None)
+		if not frappe.db.exists("Item", ITEM):
+			frappe.get_doc({"doctype": "Item", "item_code": ITEM, "item_name": "Push within test", "item_group": "All Item Groups", "stock_uom": "Nos", "is_stock_item": 1}).insert()
+		# rx_setup batch-tracks new medicines: this test is about where stock goes, not batches
+		frappe.db.set_value("Item", ITEM, {"has_batch_no": 0, "has_expiry_date": 0, "create_new_batch": 0})
+		company = frappe.db.get_value("Warehouse", self.store, "company")
+		se = frappe.get_doc({"doctype": "Stock Entry", "stock_entry_type": "Material Receipt", "purpose": "Material Receipt", "company": company, "items": [{"item_code": ITEM, "qty": 10, "t_warehouse": self.store, "basic_rate": 5}]})
+		se.insert()
+		se.submit()
+
+	def tearDown(self):
+		frappe.db.rollback()
+
+	def send(self, to_warehouse, qty=4, **kw):
+		return transfers.push(self.store, lines=json.dumps([{"item_code": ITEM, "qty": qty}]), to_warehouse=to_warehouse, **kw)
+
+	def test_context_lists_the_branchs_warehouses(self):
+		within = transfers.push_context()["within"].get(self.branch) or []
+		names = {w["name"] for w in within}
+		self.assertIn(self.shop, names)
+		self.assertIn(self.store, names)
+		self.assertNotIn(self.damaged, names)
+		self.assertNotIn(self.transit, names)
+
+	def test_store_to_shop(self):
+		got = self.send(self.shop, rider=1)
+		se = frappe.get_doc("Stock Entry", got["name"])
+		self.assertEqual(se.docstatus, 1)
+		self.assertFalse(se.add_to_transit)
+		self.assertFalse(got["through_transit"])
+		self.assertIsNone(got["delivery"])  # nothing leaves the branch: no rider
+		self.assertEqual([(r.s_warehouse, r.t_warehouse, flt(r.qty)) for r in se.items], [(self.store, self.shop, 4)])
+		self.assertEqual(flt(frappe.db.get_value("Bin", {"item_code": ITEM, "warehouse": self.shop}, "actual_qty")), 4)
+
+	def test_refused(self):
+		for bad in (self.store, self.damaged, self.transit, self.other, "Nowhere - X"):
+			if not bad:
+				continue
+			with self.assertRaises(frappe.ValidationError, msg=bad):
+				self.send(bad)
+		# to the branch itself (not a warehouse of it): still refused, saying what to do
+		with self.assertRaises(frappe.ValidationError) as e:
+			transfers.push(self.store, to_branch=self.branch, lines=json.dumps([{"item_code": ITEM, "qty": 1}]))
+		self.assertIn("warehouses", str(e.exception))

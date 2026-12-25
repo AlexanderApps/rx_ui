@@ -521,7 +521,8 @@ def pick_list(name: str, lines) -> str:
 # ---- pushing stock ------------------------------------------------------------------------------------
 @frappe.whitelist()
 def push_context() -> dict:
-	"""Where the person may push stock from, and the branches it can go to."""
+	"""Where the person may push stock from, and where it can go: another branch (its shelf),
+	or another of the same branch's warehouses for sale (the store to the shop: within)."""
 	_check()
 	T = _rx()
 	branches = frappe.get_all("Rx Branch", ["name", "branch_name"], order_by="branch_name")
@@ -533,8 +534,15 @@ def push_context() -> dict:
 			w = r.warehouse
 			if w and not T.is_transit(w) and not T.not_for_sale(w) and (mine is None or w in mine):
 				whs.append({"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w, "branch": b.name})
+	within = {}  # each branch's warehouses for sale (where stock can move to inside it)
+	for b in from_:
+		for r in T.branch_rows(b.name):
+			w = r.warehouse
+			if w and not T.is_transit(w) and not T.not_for_sale(w):
+				within.setdefault(b.name, []).append({"name": w, "label": frappe.db.get_value("Warehouse", w, "warehouse_name") or w})
 	return {
 		"warehouses": whs,
+		"within": within,
 		"to": [{"value": b.name, "label": b.branch_name or b.name, "shelf": T.shelf_of(b.name), "transit": bool(T.transit_of(b.name))} for b in branches],
 		"rider": _rider_ok(),
 	}
@@ -575,17 +583,24 @@ def push_items(warehouse: str, txt: str = "") -> list[dict]:
 
 
 @frappe.whitelist(methods=["POST"])
-def push(from_warehouse: str, to_branch: str, lines, through_transit: int = 1, rider: int = 0) -> dict:
+def push(from_warehouse: str, to_branch: str | None = None, lines=None, through_transit: int = 1, rider: int = 0, to_warehouse: str | None = None) -> dict:
 	"""Send stock straight to another branch: lines = [{item_code, qty, batch_no}]. Into the
-	branch's shelf warehouse, through its transit warehouse when asked (rx_setup.route)."""
+	branch's shelf warehouse, through its transit warehouse when asked (rx_setup.route).
+	to_warehouse: within the branch instead (its store to its shop): straight into that
+	warehouse, no transit, no rider (nothing leaves the branch)."""
 	_check()
 	T = _rx()
 	lines = _lines(lines)
-	to = T.shelf_of(to_branch)
-	if not to:
-		frappe.throw(_("{0} has no warehouse to receive into.").format(to_branch))
-	if T.branch_of(from_warehouse) == to_branch:
-		frappe.throw(_("That's the same branch."))
+	if to_warehouse:
+		to = _within(T, from_warehouse, to_warehouse)
+		to_branch = T.branch_of(from_warehouse)
+		through_transit, rider = 0, 0
+	else:
+		to = T.shelf_of(to_branch)
+		if not to:
+			frappe.throw(_("{0} has no warehouse to receive into.").format(to_branch))
+		if T.branch_of(from_warehouse) == to_branch:
+			frappe.throw(_("That's the same branch: choose which of its warehouses."))
 	company = frappe.db.get_value("Warehouse", from_warehouse, "company")
 	se = frappe.new_doc(SE)
 	se.stock_entry_type = "Material Transfer"
@@ -612,6 +627,18 @@ def push(from_warehouse: str, to_branch: str, lines, through_transit: int = 1, r
 	if cint(rider) and se.add_to_transit and _rider_ok():
 		out["delivery"] = _rider(se.name)
 	return out
+
+
+def _within(T, from_warehouse: str, to_warehouse: str) -> str:
+	"""A move inside one branch: another of its warehouses for sale, which the person may send
+	from too (a warehouse they're kept to, as for sending)."""
+	branch = T.branch_of(from_warehouse)
+	if not branch or not T.can(branch, T.PUSH):
+		frappe.throw(_("You can't move stock from {0}.").format(from_warehouse), frappe.PermissionError)
+	ok = {r.warehouse for r in T.branch_rows(branch) if r.warehouse and not T.is_transit(r.warehouse) and not T.not_for_sale(r.warehouse)}
+	if to_warehouse == from_warehouse or to_warehouse not in ok or from_warehouse not in ok:
+		frappe.throw(_("{0} isn't another of {1}'s warehouses for sale.").format(to_warehouse, branch))
+	return to_warehouse
 
 
 # ---- receiving ------------------------------------------------------------------------------------------

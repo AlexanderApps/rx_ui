@@ -1,13 +1,14 @@
 <!-- Send stock straight to another branch (no request): from one of my warehouses, through
-     the branch's transit unless told otherwise. For managers of both branches (rx_setup). -->
+     the branch's transit unless told otherwise. For managers of both branches (rx_setup). Or
+     within the branch: to another of its warehouses for sale (Stores to Retail), straight. -->
 <template>
-	<PageTop desk="/app/stock-entry?purpose=Material%20Transfer" title="Send stock" subtitle="To another branch, without a request" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
+	<PageTop desk="/app/stock-entry?purpose=Material%20Transfer" title="Send stock" subtitle="To another branch or within this one, without a request" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="ctx && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<LinesSkeleton v-if="!ctx && !error" look="form" :rows="3" />
-		<SentDone v-if="done" :done="done" :to="toLabel" />
+		<SentDone v-if="done" :done="done" :to="toLabel" :within="!!target?.within" />
 
 		<template v-else-if="ctx">
 			<div v-if="!ctx.warehouses.length" class="rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
@@ -21,7 +22,7 @@
 					</label>
 					<label class="block">
 						<span class="mb-1 block text-xs font-medium text-ink-gray-6">To</span>
-						<Choice v-model="to" :options="targets" placeholder="Choose a branch" label="To" />
+						<Choice v-model="to" :options="targets" placeholder="Choose where it goes" label="To" />
 					</label>
 					<Checkbox v-if="target?.transit" v-model="transit" size="md" label="Through their transit (they receive it)" />
 					<Checkbox v-if="ctx.rider && transit && target?.transit" v-model="rider" size="md" label="A rider takes it" />
@@ -75,7 +76,7 @@
 <script setup>
 import Choice from "@/components/Choice.vue";
 import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
@@ -114,9 +115,20 @@ onMounted(async () => {
 });
 
 const fromBranch = computed(() => ctx.value?.warehouses.find((w) => w.name === from.value)?.branch);
-const targets = computed(() => (ctx.value?.to || []).filter((t) => t.value !== fromBranch.value && t.shelf));
+// within the branch first (another of its warehouses for sale: "wh:" + name), then the other branches
+const WH = "wh:";
+const targets = computed(() => [
+	...((ctx.value?.within || {})[fromBranch.value] || [])
+		.filter((w) => w.name !== from.value)
+		.map((w) => ({ value: WH + w.name, label: `${w.label} · this branch`, within: true })),
+	...(ctx.value?.to || []).filter((t) => t.value !== fromBranch.value && t.shelf),
+]);
 const target = computed(() => targets.value.find((t) => t.value === to.value));
-const toLabel = computed(() => target.value?.label);
+const toLabel = computed(() => target.value?.label?.replace(" · this branch", ""));
+// a destination that's gone (From changed): choose again
+watch(targets, (list) => {
+	if (to.value && !list.some((t) => t.value === to.value)) to.value = null;
+});
 
 function lookup(now) {
 	clearTimeout(timer);
@@ -161,9 +173,11 @@ async function send() {
 	busy.value = true;
 	error.value = "";
 	try {
+		const within = to.value.startsWith(WH);
 		done.value = await api("rx_ui.api.transfers.push", {
 			from_warehouse: from.value,
-			to_branch: to.value,
+			to_branch: within ? null : to.value,
+			to_warehouse: within ? to.value.slice(WH.length) : null,
 			lines: sending.value.map((l) => ({ item_code: l.item_code, qty: Number(l.qty), batch_no: l.batch_no })),
 			through_transit: transit.value && target.value?.transit ? 1 : 0,
 			rider: rider.value ? 1 : 0,

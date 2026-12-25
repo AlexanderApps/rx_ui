@@ -6,7 +6,7 @@
 		<h2 class="text-lg font-semibold text-ink-gray-9">Sent</h2>
 		<p class="mt-1 text-sm text-ink-gray-6">
 			{{ done.name }}{{ to ? ` to ${to}` : "" }}.
-			{{ done.through_transit ? "It's on its way until they receive it." : "It's in their stock now." }}
+			{{ done.through_transit ? "It's on its way until they receive it." : within ? "It's there now." : "It's in their stock now." }}
 		</p>
 		<p v-if="done.delivery" class="mt-1 text-sm text-ink-gray-6">Delivery {{ done.delivery }} made for a rider.</p>
 		<div class="mt-6 flex flex-col gap-2">
@@ -19,5 +19,5 @@
 <script setup>
 import { Button } from "frappe-ui";
 
-defineProps({ done: Object, to: String });
+defineProps({ done: Object, to: String, within: Boolean });
 </script>
