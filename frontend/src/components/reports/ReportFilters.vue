@@ -1,9 +1,24 @@
 <!-- A report's filters: the period (presets, or two dates), then the definition's own — a link
      (one, or several as chips), a choice (tabs when the definition says so), a tick. Emits the
-     values whenever one changes. -->
+     values whenever one changes. On a phone (compact) it's one row — the period as a dropdown and
+     a Filters button with how many are set — and the rest opens below; it starts open when the
+     report needs something chosen. -->
 <template>
 	<div class="grid gap-3">
-		<div v-if="def.period && shownWhen(def.period)" class="flex flex-wrap items-center gap-2">
+		<div v-if="compact" class="flex items-center gap-2">
+			<div v-if="def.period && shownWhen(def.period)" class="w-0 min-w-0 flex-1">
+				<Choice :model-value="preset" :options="PERIODS.map((p) => ({ value: p.k, label: p.k === 'custom' ? 'Pick dates' : p.l }))" label="Period" @update:model-value="pick" />
+			</div>
+			<div v-else class="flex-1" />
+			<Button v-if="others.length || tabs || preset === 'custom'" variant="subtle" size="md" class="shrink-0" icon-left="lucide-sliders-horizontal" :aria-expanded="open" @click="open = !open">Filters{{ setCount ? ` · ${setCount}` : "" }}</Button>
+		</div>
+		<span v-if="compact && def.period && shownWhen(def.period) && preset !== 'custom'" class="-mt-1.5 text-xs text-ink-gray-5">{{ date(v[def.period.from]) }} – {{ date(v[def.period.to]) }}</span>
+		<div v-if="compact && open && preset === 'custom'" class="flex items-center gap-2">
+			<DateField v-model="v[def.period.from]" class="min-w-0 flex-1" :max="v[def.period.to] || undefined" @update:model-value="changed" />
+			<span class="text-xs text-ink-gray-5">to</span>
+			<DateField v-model="v[def.period.to]" class="min-w-0 flex-1" :min="v[def.period.from] || undefined" @update:model-value="changed" />
+		</div>
+		<div v-if="!compact && def.period && shownWhen(def.period)" class="flex flex-wrap items-center gap-2">
 			<div class="flex flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" aria-label="Period">
 				<button v-for="p in PERIODS" :key="p.k" type="button" role="tab" :aria-selected="preset === p.k" class="rounded-3 px-2.5 py-1.5" :class="preset === p.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="pick(p.k)">{{ p.l }}</button>
 			</div>
@@ -14,14 +29,14 @@
 			</template>
 			<span v-else class="text-xs text-ink-gray-5">{{ date(v[def.period.from]) }} – {{ date(v[def.period.to]) }}</span>
 		</div>
-		<div v-if="tabs" class="flex w-fit flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" :aria-label="tabs.label">
+		<div v-if="tabs && (!compact || open)" class="flex w-fit flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" :aria-label="tabs.label">
 			<span class="px-2 py-1.5 text-ink-gray-5">{{ tabs.label }}</span>
 			<button v-for="o in opts(tabs)" :key="o.value" type="button" role="tab" :aria-selected="v[tabs.fieldname] === o.value" class="rounded-3 px-2.5 py-1.5" :class="v[tabs.fieldname] === o.value ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="set(tabs.fieldname, o.value)">{{ o.label }}</button>
 		</div>
-		<div v-if="others.length" class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
+		<div v-if="others.length && (!compact || open)" class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
 			<div v-for="f in others" :key="f.fieldname">
 				<span v-if="f.type !== 'check'" class="mb-1 block text-xs font-medium text-ink-gray-6">{{ f.label }}<span v-if="f.required" class="text-ink-red-6"> *</span></span>
-				<span v-else class="mb-1 block text-xs" aria-hidden="true">&nbsp;</span>
+				<span v-else class="mb-1 hidden text-xs @xl:block" aria-hidden="true">&nbsp;</span>
 				<template v-if="f.type === 'link'">
 					<LinkInput v-if="!f.multi" :model-value="v[f.fieldname] || null" :search="(t) => find(f, t)" :label="f.label" :placeholder="f.required ? 'Choose' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => set(f.fieldname, x || null)" />
 					<template v-else>
@@ -43,14 +58,14 @@
 
 <script setup>
 import { computed, reactive, ref } from "vue";
-import { Checkbox } from "frappe-ui";
+import { Button, Checkbox } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import LinkInput from "@/components/form/LinkInput.vue";
 import { api } from "@/api";
 import { date } from "@/format";
 
-const props = defineProps({ def: { type: Object, required: true }, start: { type: Object, default: () => ({}) } });
+const props = defineProps({ def: { type: Object, required: true }, start: { type: Object, default: () => ({}) }, compact: Boolean });
 const emit = defineEmits(["change"]);
 const PERIODS = [
 	{ k: "today", l: "Today" },
@@ -78,6 +93,11 @@ const tabs = computed(() => props.def.filters.find((f) => f.type === "select" &&
 // a filter (or the period) drawn only for some choices of another (when: {fieldname: [values]})
 const shownWhen = (x) => Object.entries(x.when || {}).every(([k, vs]) => vs.includes(v[k]));
 const others = computed(() => props.def.filters.filter((f) => f !== tabs.value && shownWhen(f)));
+// how many filters differ from where the report starts (a phone's Filters button shows it)
+const empty = (x) => x === null || x === undefined || x === "" || x === 0 || (Array.isArray(x) && !x.length);
+const setCount = computed(() => props.def.filters.filter((f) => shownWhen(f) && !empty(v[f.fieldname]) && v[f.fieldname] !== f.default).length);
+// a phone's filters start open when the report can't run without one
+const open = ref(props.def.filters.some((f) => f.required && empty(v[f.fieldname])));
 
 // a preset's dates, as the server works them out (rx_ui.api.reports._period)
 function range(k) {

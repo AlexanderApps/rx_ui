@@ -11,11 +11,15 @@
 				<Button variant="subtle" size="sm" icon-left="lucide-download">Export</Button>
 			</Dropdown>
 		</template>
+		<!-- a phone: everything above in one menu -->
+		<template v-if="def" #mobile>
+			<Dropdown :options="phoneMenu"><Button variant="ghost" size="md" icon="lucide-more-horizontal" label="More" /></Dropdown>
+		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1400px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error && !def" :text="error" />
 		<template v-if="def">
-			<ReportFilters ref="filtersRef" :def="def" :start="saved" class="mb-4" @change="changed" />
+			<ReportFilters ref="filtersRef" :def="def" :start="saved" :compact="isMobile" class="mb-4" @change="changed" />
 			<ErrorNote v-if="error" :text="error" class="mb-3" />
 			<FigureSkeleton v-if="!r && loading" class="mb-4" />
 			<div v-if="r?.needs" class="rounded-6 border border-dashed border-outline-gray-3 px-4 py-8 text-center text-sm text-ink-gray-6">Choose {{ r.needs.join(", ").toLowerCase() }} to see the report.</div>
@@ -47,7 +51,8 @@ import FigureSkeleton from "@/components/skeletons/FigureSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, dateTime, money, qty } from "@/format";
 import { ICONS } from "@/icons";
-import { useRoute } from "vue-router";
+import { isMobile } from "@/screen";
+import { useRoute, useRouter } from "vue-router";
 
 // the chart (ECharts) loads only when a report has one
 const ReportChart = defineAsyncComponent(() => import("@/components/reports/ReportChart.vue"));
@@ -127,6 +132,19 @@ const shownActions = computed(() =>
 		})
 		.filter(Boolean),
 );
+
+// a phone's menu: the definition's buttons, Refresh, Print, Export, In the desk
+const router = useRouter();
+const phoneMenu = computed(() => {
+	const desk = r.value?.desk_url || def.value?.desk_url;
+	return [
+		...shownActions.value.map((a) => ({ label: a.label, icon: ICONS[a.icon], onClick: () => router.push(a.to) })),
+		{ label: "Refresh", icon: "lucide-refresh-cw", onClick: () => load(true) },
+		...(def.value?.print && r.value?.rows?.length ? [{ label: "Print", icon: "lucide-printer", onClick: print }] : []),
+		...(def.value?.can_export ? [{ label: "Export Excel", icon: "lucide-download", onClick: () => download("xlsx") }, { label: "Export CSV", icon: "lucide-download", onClick: () => download("csv") }] : []),
+		...(desk ? [{ label: "In the desk", icon: "lucide-external-link", onClick: () => (window.location.href = desk) }] : []),
+	];
+});
 
 // Print: the report on its own page (its filters, figures and every row), printed from there
 function print() {

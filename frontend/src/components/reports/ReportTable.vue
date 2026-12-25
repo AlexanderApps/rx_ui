@@ -65,7 +65,9 @@ const mobileCols = computed(() => {
 	return want.map((f) => props.columns.find((c) => c.fieldname === f)).filter(Boolean);
 });
 const shown = computed(() => (isMobile.value ? mobileCols.value : props.columns));
-const tracks = computed(() => ({ base: mobileCols.value.map(track), md: props.columns.map(track) }));
+// a phone's few columns fit its width: text shares what's left, numbers and dates stay narrow
+const phoneTrack = (c, i) => (c.type === "Currency" ? "6.5rem" : isNum(c) ? "4.5rem" : c.type === "Date" ? "5.5rem" : c.type === "Datetime" ? "7rem" : `minmax(0, ${i === 0 ? 1.5 : 1}fr)`);
+const tracks = computed(() => ({ base: mobileCols.value.map(phoneTrack), md: props.columns.map(track) }));
 const minWidth = computed(() => (isMobile.value ? 0 : props.columns.reduce((t, c, i) => t + (i === 0 ? 180 : width(c)) + 16, 32)));
 // a tree (rows with an indent): its rows stay in order, indented; the top ones in bold
 const tree = computed(() => props.rows.some((r) => Number(r.indent) > 0));
