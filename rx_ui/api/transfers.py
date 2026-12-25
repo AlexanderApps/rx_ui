@@ -764,6 +764,7 @@ def push_context() -> dict:
 			for b in branches
 		],
 		"rider": _rider_ok(),
+		"can_pick": bool(frappe.has_permission(PL, "create")),
 	}
 
 

@@ -14,7 +14,7 @@
 	>
 		<template v-if="ctx && !done" #actions>
 			<Button v-if="name" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
-			<SendBar v-if="!locked" :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" />
+			<SendBar v-if="!locked" :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" :pickable="!!ctx.can_pick" :picking="picking" @go="send" @draft="saveDraft" @pick="makePick" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -98,7 +98,7 @@
 			</template>
 		</template>
 	</div>
-	<ActionBar v-if="ctx?.warehouses.length && !done && !locked"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" /></ActionBar>
+	<ActionBar v-if="ctx?.warehouses.length && !done && !locked"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide draftable :can-draft="canDraft" :saving="saving" :pickable="!!ctx.can_pick" :picking="picking" @go="send" @draft="saveDraft" @pick="makePick" /></ActionBar>
 </template>
 
 <script setup>
@@ -185,16 +185,21 @@ function payload() {
 const pickList = ref(null);
 const nk = ref(0); // bumps the Next step card
 const locked = computed(() => !!pickList.value);
+const picking = ref(false);
 async function makePick() {
-	if (!name.value || sig() !== saved) await saveDraft();
-	if (!name.value || pickList.value) return; // saving made one (a batch or area changed)
+	if (!ok.value) return;
+	picking.value = true;
 	try {
+		if (!name.value || sig() !== saved) await saveDraft(); // the pick list is of the saved draft
+		if (!name.value || pickList.value) return; // saving made one (a batch or area changed)
 		pickList.value = await api("rx_ui.api.transfers.pick_draft", { name: name.value });
 		toast.success(`Pick list ${pickList.value} made`);
 		refreshCounts();
 		nk.value++;
 	} catch (e) {
 		error.value = errorText(e);
+	} finally {
+		picking.value = false;
 	}
 }
 async function reloadDraft() {

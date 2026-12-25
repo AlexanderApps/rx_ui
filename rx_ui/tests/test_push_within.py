@@ -62,7 +62,9 @@ class TestPushWithin(unittest.TestCase):
 		return transfers.push(self.store, lines=json.dumps([{"item_code": ITEM, "qty": qty}]), to_warehouse=to_warehouse, **kw)
 
 	def test_context_lists_the_branchs_warehouses(self):
-		within = transfers.push_context()["within"].get(self.branch) or []
+		ctx = transfers.push_context()
+		self.assertEqual(ctx["can_pick"], bool(frappe.has_permission("Pick List", "create")))  # Make pick list
+		within = ctx["within"].get(self.branch) or []
 		names = {w["name"] for w in within}
 		self.assertIn(self.shop, names)
 		self.assertIn(self.store, names)

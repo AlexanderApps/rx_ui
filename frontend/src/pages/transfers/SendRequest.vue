@@ -6,7 +6,7 @@
 <template>
 	<PageTop :desk="r ? `/app/material-request/${encodeURIComponent(r.name)}` : ''" :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="r && !done && !locked" #actions>
-			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" />
+			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" :pickable="r.can_pick" :picking="picking" @go="send" @pick="pickList" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -81,7 +81,7 @@
 		:args="{ name }"
 		@done="decided('declined')"
 	/>
-	<ActionBar v-if="r && !done && !locked"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide @go="send" /></ActionBar>
+	<ActionBar v-if="r && !done && !locked"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide :pickable="r.can_pick" :picking="picking" @go="send" @pick="pickList" /></ActionBar>
 </template>
 
 <script setup>
