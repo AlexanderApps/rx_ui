@@ -24,7 +24,8 @@ rx_ui.api.report_defs). A definition is a dict:
   totals       True (every number column but rates and percentages) or [columns]
   links        {column: doctype} or {column: [doctype, column holding the name]}: the cell
                opens it here (items, customers, suppliers, batches, documents) or in the desk;
-               "@<column>" as the doctype reads it off the row (a statement's voucher type)
+               "@<column>" as the doctype reads it off the row (a statement's voucher type);
+               "@link": the column's own Link doctype (a report whose first column changes)
   mobile       the columns a phone shows ("@first": the report's first column)
   money        number columns shown as money ("@numbers": all of them)
   hide         columns never shown (the report's hidden ones never are)
@@ -484,6 +485,7 @@ def _link(doctype: str, name) -> dict | None:
 	n = quote(str(name), safe="")
 	own = {"Item": f"/lookup?item={n}", "Customer": f"/customers/{n}", "Supplier": f"/suppliers/{n}", "Batch": f"/batches/{n}", "Rx Stock Count Session": f"/counts/{n}",
 		"Rx ADR Report": f"/adr/{n}", "Rx Chronic Medication": f"/medication/{n}", "Rx POS Offline Issue": f"/offline/{n}",
+		"Rx Customer Request": f"/requests/{n}",
 	}.get(doctype)
 	if own:
 		return {"to": own}
@@ -493,9 +495,14 @@ def _link(doctype: str, name) -> dict | None:
 	return {k: v for k, v in lk.items() if k in ("to", "href")}
 
 
-def _links(d: dict, rows: list[dict]) -> None:
+def _links(d: dict, rows: list[dict], cols: list[dict] | None = None) -> None:
+	own = {c["fieldname"]: c.get("options") for c in cols or [] if c.get("type") == "Link"}
 	for col, spec in (d.get("links") or {}).items():
 		dt, src = (spec[0], spec[1]) if isinstance(spec, (list, tuple)) else (spec, col)
+		if dt == "@link":
+			dt = own.get(col)
+			if not dt:
+				continue
 		for r in rows:
 			kind = r.get(dt[1:]) if dt.startswith("@") else dt
 			if not kind or not frappe.db.exists("DocType", kind):
@@ -541,7 +548,7 @@ def run(key: str, filters=None, fresh: int = 0) -> dict:
 	for c in cols:
 		if c["fieldname"] in money:
 			c["type"] = "Currency"
-	_links(d, rows[:MAX_ROWS])
+	_links(d, rows[:MAX_ROWS], out["columns"])
 	first = out["columns"][0]["fieldname"] if out["columns"] else None
 	res = {
 		"key": key,

@@ -134,6 +134,28 @@ class TestReports(unittest.TestCase):
 		self.assertEqual(ob["status"], "Open")
 		self.assertNotIn("status", R.resolve(reg["offline-batch-changes"], {"status": ""}))  # All
 
+	def test_phase_five(self):
+		reg = R.registry()
+		keys = ["services-sold", "customer-requests", "pings", "forecast-accuracy"]
+		if "rx_delivery" in frappe.get_installed_apps():
+			keys += ["deliveries", "courier-performance", "pay-on-delivery-reconciliation"]
+			self.assertEqual(reg["deliveries"]["app"], "rx_delivery")
+			self.assertEqual(reg["deliveries"]["section"], "Delivery")
+		for k in keys:
+			self.assertIn(k, reg)
+			self.assertIn("rows", R.run(k, "{}", fresh=1), k)
+		# a service picker offers non-stock items only
+		for x in R.search("services-sold", "item_code", ""):
+			self.assertFalse(frappe.db.get_value("Item", x["value"], "is_stock_item"))
+		# forecast accuracy by item: the group column opens the item ("@link")
+		fa = R.run("forecast-accuracy", '{"group_by": "Item"}', fresh=1)
+		for r in fa["rows"][:3]:
+			if r.get("group"):
+				self.assertTrue(r["_links"]["group"]["to"].startswith("/lookup?item="))
+		cr = R.run("customer-requests", "{}", fresh=1)
+		for r in cr["rows"][:3]:
+			self.assertTrue(r["_links"]["name"]["to"].startswith("/requests/"))
+
 	def test_tree_totals_count_the_top(self):
 		rows = [{"indent": 0, "v": 10}, {"indent": 1, "v": 4}, {"indent": 1, "v": 6}]
 		self.assertEqual(R.leaves(rows), [rows[0]])
