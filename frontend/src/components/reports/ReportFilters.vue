@@ -2,30 +2,30 @@
      (one, or several as chips), a choice (tabs when the definition says so), a tick. Emits the
      values whenever one changes. On a phone (compact) it's one row — the period as a dropdown and
      a Filters button with how many are set — and the rest opens below; it starts open when the
-     report needs something chosen. -->
+     report needs something chosen. Its dropdowns and dates are filled (frappe-ui's subtle), not outlined. -->
 <template>
 	<div class="grid gap-3">
 		<div v-if="compact" class="flex items-center gap-2">
 			<div v-if="def.period && shownWhen(def.period)" class="w-0 min-w-0 flex-1">
-				<Choice :model-value="preset" :options="PERIODS.map((p) => ({ value: p.k, label: p.k === 'custom' ? 'Pick dates' : p.l }))" label="Period" @update:model-value="pick" />
+				<Choice variant="subtle" :model-value="preset" :options="PERIODS.map((p) => ({ value: p.k, label: p.k === 'custom' ? 'Pick dates' : p.l }))" label="Period" @update:model-value="pick" />
 			</div>
 			<div v-else class="flex-1" />
 			<Button v-if="others.length || tabs || preset === 'custom'" variant="subtle" size="md" class="shrink-0" icon-left="lucide-sliders-horizontal" :aria-expanded="open" @click="open = !open">Filters{{ setCount ? ` · ${setCount}` : "" }}</Button>
 		</div>
 		<span v-if="compact && def.period && shownWhen(def.period) && preset !== 'custom'" class="-mt-1.5 text-xs text-ink-gray-5">{{ date(v[def.period.from]) }} – {{ date(v[def.period.to]) }}</span>
 		<div v-if="compact && open && preset === 'custom'" class="flex items-center gap-2">
-			<DateField v-model="v[def.period.from]" class="min-w-0 flex-1" :max="v[def.period.to] || undefined" @update:model-value="changed" />
+			<DateField variant="subtle" v-model="v[def.period.from]" class="min-w-0 flex-1" :max="v[def.period.to] || undefined" @update:model-value="changed" />
 			<span class="text-xs text-ink-gray-5">to</span>
-			<DateField v-model="v[def.period.to]" class="min-w-0 flex-1" :min="v[def.period.from] || undefined" @update:model-value="changed" />
+			<DateField variant="subtle" v-model="v[def.period.to]" class="min-w-0 flex-1" :min="v[def.period.from] || undefined" @update:model-value="changed" />
 		</div>
 		<div v-if="!compact && def.period && shownWhen(def.period)" class="flex flex-wrap items-center gap-2">
 			<div class="flex flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" aria-label="Period">
 				<button v-for="p in PERIODS" :key="p.k" type="button" role="tab" :aria-selected="preset === p.k" class="rounded-3 px-2.5 py-1.5" :class="preset === p.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="pick(p.k)">{{ p.l }}</button>
 			</div>
 			<template v-if="preset === 'custom'">
-				<DateField v-model="v[def.period.from]" class="w-40" :max="v[def.period.to] || undefined" @update:model-value="changed" />
+				<DateField variant="subtle" v-model="v[def.period.from]" class="w-40" :max="v[def.period.to] || undefined" @update:model-value="changed" />
 				<span class="text-xs text-ink-gray-5">to</span>
-				<DateField v-model="v[def.period.to]" class="w-40" :min="v[def.period.from] || undefined" @update:model-value="changed" />
+				<DateField variant="subtle" v-model="v[def.period.to]" class="w-40" :min="v[def.period.from] || undefined" @update:model-value="changed" />
 			</template>
 			<span v-else class="text-xs text-ink-gray-5">{{ date(v[def.period.from]) }} – {{ date(v[def.period.to]) }}</span>
 		</div>
@@ -38,18 +38,18 @@
 				<span v-if="f.type !== 'check'" class="mb-1 block text-xs font-medium text-ink-gray-6">{{ f.label }}<span v-if="f.required" class="text-ink-red-6"> *</span></span>
 				<span v-else class="mb-1 hidden text-xs @xl:block" aria-hidden="true">&nbsp;</span>
 				<template v-if="f.type === 'link'">
-					<LinkInput v-if="!f.multi" :model-value="v[f.fieldname] || null" :search="(t) => find(f, t)" :label="f.label" :placeholder="f.required ? 'Choose' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => set(f.fieldname, x || null)" />
+					<LinkInput variant="subtle" v-if="!f.multi" :model-value="v[f.fieldname] || null" :search="(t) => find(f, t)" :label="f.label" :placeholder="f.required ? 'Choose' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => set(f.fieldname, x || null)" />
 					<template v-else>
-						<LinkInput :key="`${f.fieldname}-${(v[f.fieldname] || []).length}`" :model-value="null" :search="(t) => find(f, t)" :label="f.label" :placeholder="(v[f.fieldname] || []).length ? 'Add another' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => add(f.fieldname, x)" />
+						<LinkInput variant="subtle" :key="`${f.fieldname}-${(v[f.fieldname] || []).length}`" :model-value="null" :search="(t) => find(f, t)" :label="f.label" :placeholder="(v[f.fieldname] || []).length ? 'Add another' : f.scope ? 'All yours' : 'All'" class="w-full" @update:model-value="(x) => add(f.fieldname, x)" />
 						<div v-if="(v[f.fieldname] || []).length" class="mt-1.5 flex flex-wrap gap-1.5">
 							<button v-for="x in v[f.fieldname]" :key="x" type="button" class="inline-flex items-center gap-1 rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-8 hover:bg-surface-gray-3" :aria-label="`Remove ${x}`" @click="drop(f.fieldname, x)">{{ labels[x] || x }}<span class="lucide-x size-3" /></button>
 						</div>
 					</template>
 				</template>
-				<Choice v-else-if="f.type === 'select'" :model-value="v[f.fieldname] || ''" :options="opts(f)" :label="f.label" @update:model-value="(x) => set(f.fieldname, x)" />
+				<Choice variant="subtle" v-else-if="f.type === 'select'" :model-value="v[f.fieldname] || ''" :options="opts(f)" :label="f.label" @update:model-value="(x) => set(f.fieldname, x)" />
 				<Checkbox v-else-if="f.type === 'check'" :model-value="!!v[f.fieldname]" size="md" class="h-9" :label="f.label" @update:model-value="(x) => set(f.fieldname, x ? 1 : 0)" />
 				<input v-else-if="f.type === 'int'" :value="v[f.fieldname] ?? ''" inputmode="numeric" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm tabular-nums" :aria-label="f.label" @change="(e) => set(f.fieldname, e.target.value.trim() === '' ? null : parseInt(e.target.value, 10) || 0)" />
-				<DateField v-else-if="f.type === 'date'" :model-value="v[f.fieldname]" @update:model-value="(x) => set(f.fieldname, x)" />
+				<DateField variant="subtle" v-else-if="f.type === 'date'" :model-value="v[f.fieldname]" @update:model-value="(x) => set(f.fieldname, x)" />
 				<input v-else :value="v[f.fieldname] || ''" class="h-9 w-full rounded-4 border border-outline-gray-2 bg-surface-base px-2.5 text-sm" :aria-label="f.label" @change="(e) => set(f.fieldname, e.target.value.trim() || null)" />
 			</div>
 		</div>

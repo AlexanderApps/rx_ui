@@ -1,5 +1,6 @@
 <!-- A link field, on frappe-ui's Combobox: the server's choices for what's typed (search),
-     the one chosen kept among them so its label shows. Emits (value, label). -->
+     the one chosen kept among them so its label shows. Emits (value, label). variant: outline
+     (a form) or subtle (filled: a report's filters). -->
 <template>
 	<Combobox
 		class="rx-choice rx-choice-9"
@@ -10,7 +11,7 @@
 		:loading="busy && !results.length"
 		:placeholder="placeholder || 'Search'"
 		empty-text="Nothing found"
-		variant="outline"
+		:variant="variant"
 		size="md"
 		:aria-label="label"
 		@update:open="onOpen"
@@ -22,7 +23,7 @@
 import { computed, ref, watch } from "vue";
 import { Combobox } from "frappe-ui";
 
-const props = defineProps({ modelValue: [String, null], display: String, label: String, placeholder: String, search: Function });
+const props = defineProps({ modelValue: [String, null], display: String, label: String, placeholder: String, search: Function, variant: { type: String, default: "outline" } });
 const emit = defineEmits(["update:modelValue"]);
 const query = ref("");
 const results = ref([]);
