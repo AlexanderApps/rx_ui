@@ -3,7 +3,7 @@
        workspace switcher (Sell / Care / Stock / Buy / Manage: workspace.js), with what's
                 waiting; the header and the switcher stay put, the rest scrolls
        Find an action (Ctrl K): search rx_ui's screens and Rx Home's tiles
-       Home (the landing page), To do (work waiting, drafts included: one count)
+       Home (the landing page), To do (work waiting, drafts included: one count), Calendar
        Pinned   their daily actions, in every workspace (Overview, Customers, Item lookup
                 to start; pin from a Home tile)
        the workspace's first screens (rx_ui.workspaces.TOP, not pinned), then More: the rest.
@@ -45,6 +45,7 @@
 					<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.todo }}</span>
 				</template>
 			</SidebarItem>
+			<SidebarItem label="Calendar" icon="lucide-calendar-days" :route="{ name: 'calendar' }" :active="route.name === 'calendar'" />
 
 			<template v-if="pinned.length">
 				<SidebarLabel divider>Pinned</SidebarLabel>

@@ -7,6 +7,7 @@ import { receiveDirty, resetReceive } from "./stores/receive";
 const routes = [
 	{ path: "/", name: "home", component: () => import("./pages/Home.vue"), meta: { tab: true } },
 	{ path: "/todo", name: "todo", component: () => import("./pages/Todo.vue"), meta: { tab: true } },
+	{ path: "/calendar", name: "calendar", component: () => import("./pages/Calendar.vue") },
 	{ path: "/drafts", name: "drafts", component: () => import("./pages/Drafts.vue"), meta: { tab: true } },
 	{ path: "/doc/:doctype/:name", name: "doc", component: () => import("./pages/DocView.vue"), props: true },
 	{ path: "/me", name: "me", component: () => import("./pages/Me.vue"), meta: { tab: true } },

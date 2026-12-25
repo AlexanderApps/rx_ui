@@ -4,7 +4,12 @@
      notifications (opening one marks it read). Documents open here when rx_ui has their
      page, else in the desk. -->
 <template>
-	<PageTop title="To do" subtitle="Work, tasks and notifications for you" />
+	<PageTop title="To do" subtitle="Work, tasks and notifications for you">
+		<!-- a phone has no sidebar: the Calendar is a tap away from To do -->
+		<template #mobile>
+			<RouterLink :to="{ name: 'calendar' }"><Button variant="ghost" size="md" icon="lucide-calendar-days" label="Calendar" /></RouterLink>
+		</template>
+	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!d && !error" :rows="6" end="badge" />
