@@ -12,12 +12,14 @@
 		<div class="mt-6 flex flex-col gap-2">
 			<RouterLink to="/transfers?tab=sent"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to transfers</Button></RouterLink>
 			<RouterLink :to="`/transfers/arrive/${encodeURIComponent(done.name)}?from=sent`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-route size-4" />See where {{ done.name }} is</RouterLink>
+			<a :href="transferNote(done.name)" target="_blank" class="inline-flex items-center justify-center gap-1.5 py-1 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-printer size-4" />Print the transfer note</a>
 		</div>
 	</section>
 </template>
 
 <script setup>
 import { Button } from "frappe-ui";
+import { transferNote } from "./prints.js";
 
 defineProps({ done: Object, to: String, within: Boolean });
 </script>

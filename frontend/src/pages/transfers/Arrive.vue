@@ -3,12 +3,15 @@
      way; a manager can mark the rest lost. A straight move (Moved) is only to look at. -->
 <template>
 	<PageTop :desk="a?.desk_url || ''" :title="title" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: listUrl }]">
-		<template v-if="a?.lines.length && a.can_receive && !finished" #actions>
+		<template v-if="a" #actions>
+			<a v-if="printable" :href="transferNote(a.name)" target="_blank"><Button :variant="receiving ? 'ghost' : 'subtle'" size="sm" icon-left="lucide-printer">Transfer note</Button></a>
+			<template v-if="receiving">
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ totals.received }} in · {{ totals.damaged }} damaged · {{ totals.missing }} missing</div>
 				<div class="text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : "missing stays on its way" }}</div>
 			</div>
 			<Button variant="solid" size="sm" icon-left="lucide-package-check" :loading="busy" :disabled="!ok" @click="receive">Receive</Button>
+			</template>
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -125,6 +128,7 @@ import PageTop from "@/components/PageTop.vue";
 import QtyStepper from "@/components/QtyStepper.vue";
 import ReasonDialog from "@/components/ReasonDialog.vue";
 import TransferSteps from "./TransferSteps.vue";
+import { transferNote } from "./prints.js";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { date, qty } from "@/format";
@@ -139,6 +143,9 @@ const error = ref("");
 const finished = ref(null);
 
 const sub = computed(() => (a.value ? `${name} · to ${a.value.to_label}` : name));
+const receiving = computed(() => !!(a.value?.lines.length && a.value.can_receive && !finished.value));
+// the desk doesn't print a cancelled (recalled) entry
+const printable = computed(() => a.value && !["Recalled", "Cancelled", "Draft"].includes(a.value.status?.state));
 const title = computed(() => (!a.value ? "Transfer" : a.value.transit ? `From ${a.value.from_label}` : `Moved to ${a.value.to_label}`));
 // back to the tab it was opened from (Sent or Arriving)
 const listUrl = `/transfers?tab=${route.query.from === "sent" ? "sent" : "arriving"}`;

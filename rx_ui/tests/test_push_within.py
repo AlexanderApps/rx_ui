@@ -207,3 +207,38 @@ class TestTransferStates(TestPushWithin):
 		row = self.sent_row(name)
 		self.assertEqual((row["state"], row["open"]), ("Recalled", False))
 		self.assertEqual([s["label"] for s in transfers.arrival(name)["status"]["steps"]], ["Sent", "Recalled"])
+
+
+class TestTransferPrints(TestPushWithin):
+	"""The Rx Transfer Note and Rx Transfer Pick Sheet prints (rx_setup) for a transfer."""
+
+	test_context_lists_the_branchs_warehouses = test_store_to_shop = test_refused = None
+	test_another_branchs_store = test_draft_then_send = test_discard = test_in_boxes = None
+
+	def setUp(self):
+		super().setUp()
+		for f in ("rx_transfer_note", "rx_transfer_pick_sheet"):  # in place after a migrate
+			frappe.reload_doc("rx_setup", "print_format", f)
+
+	def test_note_for_a_straight_move(self):
+		name = self.send(self.shop)["name"]
+		html = frappe.get_print("Stock Entry", name, "Rx Transfer Note", no_letterhead=1)
+		self.assertIn("Transfer Note", html)
+		self.assertIn(name, html)
+		self.assertIn(frappe.db.get_value("Warehouse", self.shop, "warehouse_name"), html)
+		self.assertIn("Straight in", html)
+		self.assertIn("Issued by", html)
+		self.assertNotIn("Carried by", html)  # nobody carries a straight move
+
+	def test_note_and_pick_sheet_for_a_draft(self):
+		if not self.other:
+			self.skipTest("no other branch")
+		name = transfers.push(self.store, lines=[{"item_code": ITEM, "qty": 2, "uom": "Box"}], through_transit=1, to_warehouse=self.other, draft=1)["name"]
+		note = frappe.get_print("Stock Entry", name, "Rx Transfer Note", no_letterhead=1)
+		self.assertIn("DRAFT", note)
+		self.assertIn("Carried by", note)
+		self.assertIn("= 10 Nos", note)  # 2 Box of 5
+		sheet = frappe.get_print("Stock Entry", name, "Rx Transfer Pick Sheet", no_letterhead=1)
+		self.assertIn("Pick Sheet", sheet)
+		self.assertIn("Box", sheet)
+		self.assertIn("Through transit", sheet)

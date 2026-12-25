@@ -259,6 +259,8 @@ def _set_table(doc, df, rows) -> None:
 	if not can_add:  # a fixed list: rows not sent stay as they are
 		out += [r for n, r in existing.items() if n not in seen]
 	doc.set(df.fieldname, out)
+	for i, r in enumerate(doc.get(df.fieldname), start=1):  # kept rows had their old places
+		r.idx = i
 
 
 def _value(doc, df):

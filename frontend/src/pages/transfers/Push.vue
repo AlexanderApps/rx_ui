@@ -12,6 +12,7 @@
 	>
 		<template v-if="ctx && !done" #actions>
 			<Button v-if="name" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
+			<Button v-if="name" variant="subtle" size="sm" icon-left="lucide-printer" :disabled="busy || saving" title="What to take from the shelves, in walking order" @click="printPick">Pick sheet</Button>
 			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" />
 		</template>
 	</PageTop>
@@ -103,6 +104,7 @@ import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
+import { pickSheet } from "./prints.js";
 import QtyStepper from "@/components/QtyStepper.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
@@ -167,6 +169,13 @@ function payload() {
 		through_transit: transit.value && target.value?.transit ? 1 : 0,
 		name: name.value,
 	};
+}
+
+// the pick sheet prints what's saved: changes are saved first
+async function printPick() {
+	const w = window.open("", "_blank");
+	if (sig() !== saved) await saveDraft();
+	if (w) w.location.href = pickSheet(name.value);
 }
 
 async function saveDraft() {
