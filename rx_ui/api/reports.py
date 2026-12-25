@@ -13,7 +13,8 @@ rx_ui.api.report_defs). A definition is a dict:
   filters      [{fieldname, label, type: link|select|check|data|date, options (a doctype for a
                link, a list for a select), default, multi, tabs (a select drawn as tabs),
                scope: branch|warehouse — held to the person's own: a value outside them is
-               refused, none means all of theirs}]
+               refused, none means all of theirs; link_filters: {field: value} for a link's
+               choices}]
   fixed        {fieldname: value} always sent ("@company": the person's company)
   columns      the columns shown, in order (all of them when left out; Export has them all)
   chart        "report" (the report's own) or {type: bar|line|donut, x, y (a column or a list),
@@ -34,7 +35,7 @@ rx_ui.api.report_defs). A definition is a dict:
 A filter may be required: until it's set the report isn't run and the screen asks for it.
 A filter (and the period) may show only for some choices of another: when: {fieldname:
 [values]}; otherwise it isn't drawn or sent. Types also include int. A chart's top N may be
-the smallest: order: asc.
+the smallest: order: asc; a tree's chart may draw its deepest rows: rows: detail.
 A select's options may be [value] or [{value, label}]. scope may also be cost_center (the
 person's branches' cost centres). A chart may sum columns instead of grouping rows:
 {type, columns: [...], label}. A card may be {label, agg: ratio, num, den} (a percentage).
@@ -52,7 +53,7 @@ import hashlib
 import io
 import json
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from urllib.parse import quote, urlencode
 
@@ -210,6 +211,7 @@ def search(key: str, fieldname: str, txt: str = "") -> list[dict]:
 	fields = ["name"] + ([title] if title else [])
 	or_f = [["name", "like", f"%{t}%"]] + ([[title, "like", f"%{t}%"]] if title else []) if t else None
 	flt_ = {"disabled": 0} if meta.has_field("disabled") else {}
+	flt_.update(f.get("link_filters") or {})  # e.g. controlled drugs only
 	rows = frappe.get_list(dt, filters=flt_, or_filters=or_f, fields=fields, order_by=f"{title or 'name'} asc", limit_page_length=20)
 	return [{"value": r.name, "label": (r.get(title) if title else None) or r.name, "description": r.name if title and r.get(title) != r.name else ""} for r in rows]
 
@@ -320,6 +322,8 @@ def _plain(v):
 		return float(v)
 	if isinstance(v, (date, datetime)):
 		return str(v)
+	if isinstance(v, timedelta):
+		return str(v).split(".")[0]
 	return v
 
 
@@ -368,7 +372,7 @@ def leaves(rows: list[dict]) -> list[dict]:
 	"""What a tree's totals count: its top rows, which hold everything under them (a parent
 	may hold its own figures too, as an item group with items of its own does); all rows when
 	it isn't a tree."""
-	if not any("indent" in r for r in rows):
+	if not any(cint(r.get("indent")) > 0 for r in rows):
 		return rows
 	top = min(cint(r.get("indent")) for r in rows)
 	return [r for r in rows if cint(r.get("indent")) == top]
@@ -402,7 +406,11 @@ def _chart(d: dict, out: dict, rows: list[dict]) -> dict | None:
 		return None
 	labels = {col["fieldname"]: col["label"] for col in out["columns"]}
 	money = _money(d, out["columns"])
-	rows = leaves(rows)
+	if c.get("rows") == "detail" and any(cint(r.get("indent")) > 0 for r in rows):  # a tree's deepest rows (each day)
+		deep = max(cint(r.get("indent")) for r in rows)
+		rows = [r for r in rows if cint(r.get("indent")) == deep]
+	else:
+		rows = leaves(rows)
 	if c.get("columns"):  # one bar per column, its sum
 		have = [k for k in c["columns"] if k in labels]
 		return {
@@ -474,7 +482,9 @@ def _link(doctype: str, name) -> dict | None:
 	if not name:
 		return None
 	n = quote(str(name), safe="")
-	own = {"Item": f"/lookup?item={n}", "Customer": f"/customers/{n}", "Supplier": f"/suppliers/{n}", "Batch": f"/batches/{n}", "Rx Stock Count Session": f"/counts/{n}"}.get(doctype)
+	own = {"Item": f"/lookup?item={n}", "Customer": f"/customers/{n}", "Supplier": f"/suppliers/{n}", "Batch": f"/batches/{n}", "Rx Stock Count Session": f"/counts/{n}",
+		"Rx ADR Report": f"/adr/{n}", "Rx Chronic Medication": f"/medication/{n}", "Rx POS Offline Issue": f"/offline/{n}",
+	}.get(doctype)
 	if own:
 		return {"to": own}
 	from rx_ui.api import docs

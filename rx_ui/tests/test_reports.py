@@ -118,6 +118,22 @@ class TestReports(unittest.TestCase):
 		self.assertEqual(len(cr["chart"]["rows"]), 5)
 		self.assertTrue(cr["rows"][0]["_links"]["party"]["to"].startswith("/suppliers/") if cr["rows"] else True)
 
+	def test_phase_four(self):
+		reg = R.registry()
+		for k in ("controlled-drug-register", "controlled-daily-consumption", "controlled-stock", "adr-register", "patient-vitals", "refills-due", "substitutions", "staff-access", "offline-batch-changes"):
+			self.assertIn(k, reg)
+			self.assertIn("rows", R.run(k, "{}", fresh=1), k)
+		self.assertEqual(reg["adr-register"]["app"], "rx_care")
+		adr = R.run("adr-register", "{}", fresh=1)
+		if adr["rows"]:
+			self.assertTrue(adr["rows"][0]["_links"]["report"]["to"].startswith("/adr/"))
+		# a controlled drug's picker offers controlled drugs only
+		for x in R.search("controlled-stock", "item_code", ""):
+			self.assertTrue(frappe.db.get_value("Item", x["value"], "rx_controlled"))
+		ob = R.resolve(reg["offline-batch-changes"], {})
+		self.assertEqual(ob["status"], "Open")
+		self.assertNotIn("status", R.resolve(reg["offline-batch-changes"], {"status": ""}))  # All
+
 	def test_tree_totals_count_the_top(self):
 		rows = [{"indent": 0, "v": 10}, {"indent": 1, "v": 4}, {"indent": 1, "v": 6}]
 		self.assertEqual(R.leaves(rows), [rows[0]])

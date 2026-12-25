@@ -132,7 +132,7 @@ const shownActions = computed(() =>
 function print() {
 	const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 	const num = (c) => ["Currency", "Float", "Int", "Percent"].includes(c.type);
-	const cell = (c, x) => (x === null || x === undefined || x === "" ? "" : c.type === "Currency" ? money(x, r.value.currency) : c.type === "Percent" ? `${(+x || 0).toFixed(1)}%` : num(c) ? qty(x) : c.type === "Date" ? date(String(x).slice(0, 10)) : x);
+	const cell = (c, x) => (x === null || x === undefined || x === "" ? "" : c.type === "Currency" ? money(x, r.value.currency) : c.type === "Percent" ? `${(+x || 0).toFixed(1)}%` : num(c) ? qty(x) : c.type === "Date" ? date(String(x).slice(0, 10)) : c.type === "Datetime" ? dateTime(x) : c.type === "Check" ? (Number(x) ? "✓" : "") : x);
 	const f = r.value.filters || {};
 	const p = def.value.period;
 	const shown = def.value.filters.filter((x) => f[x.fieldname] && !(Array.isArray(f[x.fieldname]) && x.scope)).map((x) => `${esc(x.label)}: ${esc([].concat(f[x.fieldname]).join(", "))}`);
@@ -149,7 +149,7 @@ function print() {
 		.cs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px} .c{border:1px solid #ddd;border-radius:6px;padding:6px 10px} .l{color:#666;font-size:11px} .v{font-weight:600;font-size:14px}
 		table{border-collapse:collapse;width:100%} th,td{border-bottom:1px solid #e5e5e5;padding:4px 6px;text-align:left;vertical-align:top} th{background:#f5f5f5;font-weight:600}
 		.n{text-align:right;white-space:nowrap} .d{white-space:nowrap} tr.b td{font-weight:600} tr.t td{font-weight:700;border-top:2px solid #999} .f{color:#777;margin-top:10px;font-size:10px}
-		@page{margin:12mm} thead{display:table-header-group}
+		@page{margin:12mm${cols.length > 8 ? ";size:landscape" : ""}} thead{display:table-header-group}
 	</style></head><body><h1>${esc(def.value.label)}</h1><div class="s">${shown.join(" · ")}</div><div class="cs">${cards}</div>
 	<table><thead><tr>${head}</tr></thead><tbody>${body}${tot}</tbody></table>
 	<div class="f">${r.value.more ? `The first ${r.value.rows.length} of ${r.value.count} rows. ` : ""}Printed ${esc(new Date().toLocaleString())}</div>

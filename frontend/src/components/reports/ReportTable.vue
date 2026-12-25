@@ -40,7 +40,7 @@
 import { computed, ref, watch } from "vue";
 import { List, ListCell, ListHeader, ListHeaderCellSort, ListRow, ListRows } from "frappe-ui/list";
 import ListFoot from "@/components/ListFoot.vue";
-import { date, money, qty } from "@/format";
+import { date, dateTime, money, qty } from "@/format";
 import { isMobile } from "@/screen";
 
 const props = defineProps({
@@ -58,7 +58,7 @@ const sort = ref({ by: null, dir: null });
 watch(() => props.rows, () => (limit.value = PAGE));
 
 const isNum = (c) => ["Currency", "Float", "Int", "Percent"].includes(c.type);
-const width = (c) => (c.type === "Currency" ? 130 : isNum(c) ? 100 : c.type === "Date" ? 110 : 160);
+const width = (c) => (c.type === "Currency" ? 130 : isNum(c) ? 100 : c.type === "Date" ? 110 : c.type === "Datetime" ? 150 : 160);
 const track = (c, i) => (i === 0 || (!isNum(c) && c.type !== "Date") ? `minmax(${i === 0 ? 10 : 8}rem, 1fr)` : `${width(c) / 16}rem`);
 const mobileCols = computed(() => {
 	const want = props.mobile.length ? props.mobile : props.columns.slice(0, 3).map((c) => c.fieldname);
@@ -68,7 +68,7 @@ const shown = computed(() => (isMobile.value ? mobileCols.value : props.columns)
 const tracks = computed(() => ({ base: mobileCols.value.map(track), md: props.columns.map(track) }));
 const minWidth = computed(() => (isMobile.value ? 0 : props.columns.reduce((t, c, i) => t + (i === 0 ? 180 : width(c)) + 16, 32)));
 // a tree (rows with an indent): its rows stay in order, indented; the top ones in bold
-const tree = computed(() => props.rows.some((r) => "indent" in r));
+const tree = computed(() => props.rows.some((r) => Number(r.indent) > 0));
 const hasTotals = computed(() => Object.keys(props.totals || {}).length > 0 && props.rows.length > 1);
 
 function toggle(f) {
@@ -90,6 +90,8 @@ function show(c, v) {
 	if (c.type === "Percent") return `${(Number(v) || 0).toFixed(1)}%`;
 	if (c.type === "Float" || c.type === "Int") return qty(v);
 	if (c.type === "Date") return date(String(v).slice(0, 10));
+	if (c.type === "Datetime") return dateTime(v);
+	if (c.type === "Check") return Number(v) ? "✓" : "";
 	return String(v);
 }
 const tone = (c, v) => (isNum(c) && Number(v) < 0 ? "text-ink-red-7" : "text-ink-gray-8");
