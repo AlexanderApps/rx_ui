@@ -75,6 +75,8 @@ def state() -> dict:
 	last = last_run_result()
 	return {
 		"running": bool(st.get("running")),
+		"stalled": bool(st.get("stalled")),  # queued, no background worker to run it
+		"no_worker": bool(st.get("no_worker")),
 		"setup_status": st.get("setup_status") or "",
 		"company": st.get("company") or "",
 		"progress": [

@@ -25,7 +25,11 @@
 
 			<!-- running: its steps as they finish -->
 			<section v-if="st.running" class="mb-3 rounded-6 border border-outline-gray-1 px-4 py-3">
-				<div class="mb-2 flex items-center gap-2 text-sm font-medium text-ink-gray-9">
+				<div v-if="st.stalled" class="mb-2 flex items-start gap-2 text-sm text-ink-amber-7">
+					<span class="lucide-hourglass mt-0.5 size-4 shrink-0" />
+					<span><span class="font-medium">Waiting for a background worker.</span> None is running, so this apply hasn't started; it starts as soon as the workers do. Ask your administrator if this lasts.</span>
+				</div>
+				<div v-else class="mb-2 flex items-center gap-2 text-sm font-medium text-ink-gray-9">
 					<span class="lucide-loader-circle size-4 animate-spin text-ink-gray-6" />
 					Applying… <span v-if="current" class="font-normal text-ink-gray-6">step {{ current.index }} of {{ current.total }}</span>
 				</div>
@@ -51,11 +55,17 @@
 				<p v-if="!st.last.ok" class="w-full text-xs text-ink-gray-5">The failing step was rolled back; earlier steps were kept. Put it right and apply again.</p>
 			</section>
 
+			<!-- no background worker: Apply can't start (the server refuses it too) -->
+			<div v-if="st.no_worker && !st.running" class="mb-3 flex items-start gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-4 py-3 text-sm text-ink-amber-7">
+				<span class="lucide-triangle-alert mt-0.5 size-4 shrink-0" />
+				<span>No background worker is running, so Apply can't start. Preview still works. Start the workers, or ask your administrator.</span>
+			</div>
+
 			<div v-if="!st.running" class="mb-4 flex flex-wrap items-center justify-end gap-2">
 				<a v-if="st.setup_status" :href="`${st.desk_url}#setup_status`" class="me-auto inline-flex items-center gap-1 text-xs text-ink-gray-5 hover:text-ink-gray-9">Setup status: {{ st.setup_status }} <span class="lucide-external-link size-3" /></a>
 				<span v-if="plan && !plan.problems.length && changes" class="text-xs text-ink-gray-5" :class="{ 'me-auto': !st.setup_status }">Previewed {{ when(previewedAt) }}</span>
 				<Button :variant="plan ? 'subtle' : 'solid'" icon-left="lucide-eye" :loading="previewing" @click="runPreview">{{ plan ? "Preview again" : "Preview" }}</Button>
-				<Button v-if="plan && changes" variant="solid" icon-left="lucide-play" :disabled="!!plan.problems.length || !!plan.error" :loading="starting" @click="runApply">Apply {{ changes }} {{ changes === 1 ? "change" : "changes" }}</Button>
+				<Button v-if="plan && changes" variant="solid" icon-left="lucide-play" :disabled="!!plan.problems.length || !!plan.error || st.no_worker" :loading="starting" @click="runApply">Apply {{ changes }} {{ changes === 1 ? "change" : "changes" }}</Button>
 			</div>
 
 			<!-- the plan -->
