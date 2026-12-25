@@ -9,14 +9,14 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
-		<!-- filters -->
+		<!-- filters: filled (frappe-ui's subtle), as on the other reports -->
 		<div class="mb-4 grid grid-cols-2 gap-2 @2xl:grid-cols-4">
-			<DateField v-model="f.from_date" height="8" placeholder="From" />
-			<DateField v-model="f.to_date" height="8" placeholder="To" />
-			<Choice v-model="f.date_based_on" :options="[{ value: 'sent', label: 'Dates are when sent' }, { value: 'asked', label: 'Dates are when asked' }]" label="Dates are when" height="8" />
-			<Choice v-model="f.status" :options="STATUS_OPTIONS" label="Status" height="8" />
-			<Choice v-model="f.from_branch" :options="[{ value: '', label: 'From any branch' }, ...(branches || [])]" label="From branch" height="8" />
-			<Choice v-model="f.to_branch" :options="[{ value: '', label: 'To any branch' }, ...(branches || [])]" label="To branch" height="8" />
+			<DateField variant="subtle" v-model="f.from_date" height="8" placeholder="From" />
+			<DateField variant="subtle" v-model="f.to_date" height="8" placeholder="To" />
+			<Choice variant="subtle" v-model="f.date_based_on" :options="[{ value: 'sent', label: 'Dates are when sent' }, { value: 'asked', label: 'Dates are when asked' }]" label="Dates are when" height="8" />
+			<Choice variant="subtle" v-model="f.status" :options="STATUS_OPTIONS" label="Status" height="8" />
+			<Choice variant="subtle" v-model="f.from_branch" :options="[{ value: '', label: 'From any branch' }, ...(branches || [])]" label="From branch" height="8" />
+			<Choice variant="subtle" v-model="f.to_branch" :options="[{ value: '', label: 'To any branch' }, ...(branches || [])]" label="To branch" height="8" />
 			<div class="col-span-2 flex flex-wrap items-center gap-x-5 gap-y-2 px-1">
 				<Checkbox v-model="f.problems_only" size="sm" label="Problems only" />
 				<Checkbox v-model="f.include_unsent" size="sm" label="Requests never sent" />
@@ -26,12 +26,9 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<TableSkeleton v-if="!d && !error" :cols="6" />
 		<template v-else-if="d">
-			<!-- totals -->
-			<div class="mb-4 grid grid-cols-2 gap-2 @xl:grid-cols-4 @4xl:grid-cols-5">
-				<div v-for="s in d.summary" :key="s.key" class="rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5">
-					<div class="text-xs text-ink-gray-5">{{ s.label }}</div>
-					<div class="mt-0.5 text-lg font-semibold tabular-nums" :class="TONE[s.indicator] || 'text-ink-gray-9'">{{ fmt(s) }}</div>
-				</div>
+			<!-- totals: frappe-ui number cards, as on the other reports -->
+			<div class="mb-4 grid grid-cols-2 gap-3 @3xl:grid-cols-4" :class="d.summary.length > 4 ? '@5xl:grid-cols-5' : ''">
+				<NumberCard v-for="s in d.summary" :key="s.key" class="h-full" :class="TONE[s.indicator]" :title="s.label" :value="s.value ?? null" :format="cardFormat(s)" />
 			</div>
 
 			<!-- transfers sent over the dates, by how they ended up (frappe-ui/charts) -->
@@ -198,7 +195,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox } from "frappe-ui";
-import { BarChart } from "frappe-ui/charts";
+import { BarChart, NumberCard } from "frappe-ui/charts";
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -230,7 +227,8 @@ const SERIES = {
 	Recalled: { color: "var(--chart-categorical-2)" },
 };
 const ORDER = Object.keys(SERIES);
-const TONE = { Red: "text-ink-red-7", Orange: "text-ink-amber-7", Green: "text-ink-green-7" };
+// a figure's tone: the number card's value in red, amber or green
+const TONE = { Red: "[&_.tabular-nums]:!text-ink-red-7", Orange: "[&_.tabular-nums]:!text-ink-amber-7", Green: "[&_.tabular-nums]:!text-ink-green-7" };
 
 const route = useRoute();
 const router = useRouter();
@@ -336,11 +334,11 @@ function toggle(k) {
 
 const n = (v) => (v ? qty(v) : "—");
 const pct = (v) => (v === null || v === undefined ? "—" : `${v}%`);
-function fmt(s) {
-	if (s.value === null || s.value === undefined) return "—";
-	if (s.datatype === "Currency") return money(s.value);
-	if (s.datatype === "Percent") return `${s.value}%`;
-	return s.value;
+// a number card's format: money, a percentage or a count (a text figure shows as it is)
+function cardFormat(s) {
+	if (s.datatype === "Currency") return (v) => money(v);
+	if (s.datatype === "Percent") return (v) => `${v}%`;
+	return (v) => (typeof v === "number" ? qty(v) : v);
 }
 const deskUrl = computed(() => {
 	const p = new URLSearchParams(Object.entries(args()).filter(([, v]) => v !== "" && v !== 0 && v !== null).map(([k, v]) => [k, String(v)]));
