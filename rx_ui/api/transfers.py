@@ -647,7 +647,8 @@ def _area_field() -> str | None:
 
 
 def _changed(se) -> bool:
-	"""A line's batch or area isn't the suggested one (worth a pick list on record)."""
+	"""A line's batch or area isn't the suggested one (worth a pick list on record). Ask it
+	of lines not saved yet: saving fills the area of every Auto line."""
 	af = _area_field()
 	need: dict[tuple, float] = {}
 	for r in se.items:
@@ -674,10 +675,13 @@ def _rows_of(se) -> list:
 	]
 
 
-def _record_pick(se, mr: str | None = None) -> str | None:
+def _record_pick(se, mr: str | None = None, changed: bool | None = None) -> str | None:
 	"""Sent with a batch or area other than suggested: a pick list of it, picked as sent
-	(submitted with the transfer, which completes it)."""
-	if not frappe.has_permission(PL, "create") or not _changed(se):
+	(submitted with the transfer, which completes it). changed: worked out before the entry
+	was saved (saving fills Auto areas); else now, on lines not saved yet."""
+	if changed is None:
+		changed = frappe.has_permission(PL, "create") and _changed(se)
+	if not changed:
 		return None
 	pl = _save_pick(se.company, _rows_of(se), mr=mr, transfer=None if mr else se.name if not se.is_new() else None)
 	for r in pl.locations:
@@ -872,15 +876,15 @@ def push(
 			row[af] = area
 		se.append("items", row)
 	se.set_missing_values()
+	# asked before saving: saving fills an area on every Auto line (rx_setup.logistic_areas),
+	# which isn't a choice someone made
+	changed = not _pick and frappe.has_permission(PL, "create") and _changed(se)
 	se.save() if name else se.insert()
 	if cint(draft):
 		# a batch or area other than suggested: a pick list for whoever picks it
-		pick = _save_pick(se.company, _rows_of(se), transfer=se.name).name if frappe.has_permission(PL, "create") and _changed(se) else None
+		pick = _save_pick(se.company, _rows_of(se), transfer=se.name).name if changed else None
 		return {"name": se.name, "draft": True, "pick_list": pick}
-	if not _pick:
-		se.pick_list = _record_pick(se)
-	else:
-		se.pick_list = _pick
+	se.pick_list = _pick or _record_pick(se, changed=changed)
 	se.submit()
 	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None, "pick_list": se.pick_list}
 	if cint(rider) and se.add_to_transit and _rider_ok():

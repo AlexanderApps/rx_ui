@@ -313,3 +313,19 @@ class TestTransferPickLists(TestPushWithin):
 		self.assertEqual(labels[-3:], ["Out for delivery", "Delivered", "Received"])
 		with self.assertRaises(frappe.ValidationError):
 			transfers.assign_rider(name, courier)  # it has one
+
+	def test_auto_areas_filled_on_save_make_no_pick_list(self):
+		"""Saving fills an area on Auto lines (rx_setup.logistic_areas.assign_areas): that's no
+		choice, so neither a draft nor a send gets a pick list for it."""
+
+		def fill(doc, method=None):
+			for r in doc.items:
+				r.set("rx_test_area", "Shelf 1")
+
+		with patch.object(transfers, "_area_field", return_value="rx_test_area"), patch("rx_setup.logistic_areas.assign_areas", side_effect=fill) as hook:
+			name = self.draft()
+			self.assertTrue(hook.called)  # saving ran it
+			self.assertIsNone(transfers.push_draft(name)["pick_list"])
+			out = transfers.push(self.store, lines=[{"item_code": ITEM, "qty": 4}], through_transit=1, to_warehouse=self.other, name=name)
+			self.assertIsNone(out["pick_list"])
+			self.assertIsNone(self.send(self.other, through_transit=1)["pick_list"])
