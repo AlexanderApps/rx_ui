@@ -9,18 +9,7 @@
 	<section class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 		<!-- the Discounts switch: the screen's own (nothing saved); off, no discount boxes -->
 		<div v-if="editable && (spec.order_discount || spec.line_discount)" class="mb-3 flex items-center gap-2.5 border-b border-outline-gray-1 pb-3">
-			<button
-				type="button"
-				role="switch"
-				:aria-checked="discounts"
-				aria-label="Discounts"
-				class="relative h-5 w-9 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
-				:class="discounts ? 'bg-surface-gray-7' : 'bg-surface-gray-4'"
-				@click="emit('discounts', !discounts)"
-			>
-				<span class="absolute top-0.5 size-4 rounded-full bg-surface-white shadow-sm transition-all" :class="discounts ? 'left-[18px]' : 'left-0.5'" />
-			</button>
-			<span class="cursor-pointer select-none text-ink-gray-7" @click="emit('discounts', !discounts)">Discounts</span>
+			<Switch :model-value="discounts" size="md" label="Discounts" class="rx-disc-switch" @update:model-value="(v) => emit('discounts', v)" />
 			<span v-if="!discounts" class="text-xs text-ink-gray-5">on a line or off the order</span>
 		</div>
 		<div v-if="editable && discounts && spec.order_discount" class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-outline-gray-1 pb-3">
@@ -90,6 +79,7 @@
 
 <script setup>
 import { computed, h, ref, watch } from "vue";
+import { Switch } from "frappe-ui";
 import { money } from "@/format";
 
 const props = defineProps({
@@ -155,3 +145,19 @@ const Row = (p) =>
 	]);
 Row.props = ["label", "value", "tone"];
 </script>
+
+<style scoped>
+/* frappe-ui's Switch, its off state made plain in both themes: a light grey track on the white
+   panel (or a dark one on the dark panel) is under 2:1 and hard to see, so off is drawn as an
+   outline with a grey thumb (ink-gray-5: 4:1 against the panel in light and dark); on stays
+   frappe-ui's own (near-black / near-white track). */
+.rx-disc-switch :deep(button[role="switch"][data-state="unchecked"]) {
+	background-color: var(--surface-base);
+	box-shadow: inset 0 0 0 1.5px var(--ink-gray-5);
+}
+.rx-disc-switch :deep(button[role="switch"][data-state="unchecked"] > span) {
+	background-color: var(--ink-gray-5);
+	box-shadow: none;
+}
+</style>
+
