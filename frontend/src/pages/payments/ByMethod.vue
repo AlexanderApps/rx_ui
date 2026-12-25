@@ -10,31 +10,28 @@
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
-		<!-- filters -->
+		<!-- filters: filled (frappe-ui's subtle) and the period as a segmented control, as on the other reports -->
 		<div class="mb-4 grid grid-cols-2 gap-2 @2xl:grid-cols-5">
 			<!-- the lists arrive with the first figures: drawn then, so a choice from the address shows -->
 			<template v-if="methods">
-				<Choice v-model="f.method" :options="[{ value: '', label: 'Every way to pay' }, ...methods]" label="Way to pay" height="8" />
-				<Choice v-model="f.branch" :options="[{ value: '', label: allBranches ? 'Every branch' : 'All my branches' }, ...(branches || [])]" label="Branch" height="8" />
+				<Choice variant="subtle" v-model="f.method" :options="[{ value: '', label: 'Every way to pay' }, ...methods]" label="Way to pay" height="8" />
+				<Choice variant="subtle" v-model="f.branch" :options="[{ value: '', label: allBranches ? 'Every branch' : 'All my branches' }, ...(branches || [])]" label="Branch" height="8" />
 			</template>
 			<template v-else><div class="h-8 rounded bg-surface-gray-2" /><div class="h-8 rounded bg-surface-gray-2" /></template>
-			<DateField v-model="f.from_date" height="8" placeholder="From" />
-			<DateField v-model="f.to_date" height="8" placeholder="To" />
-			<Choice v-if="cashiers" v-model="f.cashier" :options="[{ value: '', label: 'Every cashier' }, ...cashiers]" label="Cashier" height="8" class="col-span-2 @2xl:col-span-1" />
+			<DateField variant="subtle" v-model="f.from_date" height="8" placeholder="From" />
+			<DateField variant="subtle" v-model="f.to_date" height="8" placeholder="To" />
+			<Choice v-if="cashiers" variant="subtle" v-model="f.cashier" :options="[{ value: '', label: 'Every cashier' }, ...cashiers]" label="Cashier" height="8" class="col-span-2 @2xl:col-span-1" />
 		</div>
-		<div class="-mt-2 mb-4 flex flex-wrap gap-1.5">
-			<button v-for="p in PERIODS" :key="p.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="period === p.k ? 'border-outline-gray-4 bg-surface-gray-3 text-ink-gray-9' : 'border-outline-gray-1 text-ink-gray-6 hover:bg-surface-gray-1'" @click="pick(p.k)">{{ p.l }}</button>
+		<div class="-mt-2 mb-4 flex w-fit flex-wrap rounded-4 bg-surface-gray-2 p-0.5 text-xs" role="tablist" aria-label="Period">
+			<button v-for="p in PERIODS" :key="p.k" type="button" role="tab" :aria-selected="period === p.k" class="rounded-3 px-2.5 py-1.5" :class="period === p.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="pick(p.k)">{{ p.l }}</button>
 		</div>
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<TableSkeleton v-if="!d && !error" :cols="4" />
 		<template v-else-if="d">
 			<p v-if="!d.manager" class="mb-3 text-sm text-ink-gray-6">Your own takings only.</p>
-			<!-- totals -->
-			<div class="mb-4 grid grid-cols-2 gap-2 @xl:grid-cols-4">
-				<div v-for="s in tiles" :key="s.l" class="rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5">
-					<div class="text-xs text-ink-gray-5">{{ s.l }}</div>
-					<div class="mt-0.5 text-lg font-semibold tabular-nums" :class="s.tone">{{ s.v }}</div>
-				</div>
+			<!-- totals: frappe-ui number cards, as on the other reports -->
+			<div class="mb-4 grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+				<NumberCard v-for="s in tiles" :key="s.l" class="h-full" :class="s.tone" :title="s.l" :value="s.v" :format="s.f" />
 			</div>
 
 			<div :class="{ 'opacity-60': loading }">
@@ -121,6 +118,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Button } from "frappe-ui";
+import { NumberCard } from "frappe-ui/charts";
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -234,11 +232,13 @@ const tiles = computed(() => {
 	const t = d.value?.totals;
 	if (!t) return [];
 	const c = d.value.currency;
+	const m = (v) => money(v, c);
+	const RED = "[&_.tabular-nums]:!text-ink-red-7"; // money paid out
 	return [
-		{ l: "In", v: money(t.amount_in, c), tone: "text-ink-gray-9" },
-		{ l: "Out", v: money(t.amount_out, c), tone: t.amount_out ? "text-ink-red-7" : "text-ink-gray-9" },
-		{ l: "Net", v: money(t.net, c), tone: "text-ink-gray-9" },
-		{ l: "Payments", v: t.count, tone: "text-ink-gray-9" },
+		{ l: "In", v: t.amount_in, f: m },
+		{ l: "Out", v: t.amount_out, f: m, tone: t.amount_out ? RED : "" },
+		{ l: "Net", v: t.net, f: m },
+		{ l: "Payments", v: t.count, f: (v) => String(v ?? 0) },
 	];
 });
 const link = (r) => (DOCS[r.voucher_type] ? `/doc/${DOCS[r.voucher_type]}/${encodeURIComponent(r.voucher)}` : null);
