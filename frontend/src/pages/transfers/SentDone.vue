@@ -11,7 +11,7 @@
 		<p v-if="done.delivery" class="mt-1 text-sm text-ink-gray-6">Delivery {{ done.delivery }} made for a rider.</p>
 		<div class="mt-6 flex flex-col gap-2">
 			<RouterLink to="/transfers?tab=sent"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to transfers</Button></RouterLink>
-			<RouterLink :to="`/doc/stock-entry/${encodeURIComponent(done.name)}`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-file-text size-4" />View {{ done.name }}</RouterLink>
+			<RouterLink :to="`/transfers/arrive/${encodeURIComponent(done.name)}?from=sent`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-route size-4" />See where {{ done.name }} is</RouterLink>
 		</div>
 	</section>
 </template>

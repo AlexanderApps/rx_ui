@@ -86,7 +86,7 @@
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink :to="link(r)" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
 						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2">
-							<span :class="[tab === 'to_send' ? 'lucide-package' : tab === 'arriving' ? 'lucide-package-open' : 'lucide-truck', 'size-4 text-ink-gray-7']" />
+							<span :class="[tab === 'to_send' ? 'lucide-package' : tab === 'arriving' ? 'lucide-package-open' : r.transit ? 'lucide-truck' : 'lucide-arrow-right-left', 'size-4 text-ink-gray-7']" />
 						</div>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium text-ink-gray-9">
@@ -106,12 +106,12 @@
 							<template v-if="tab === 'to_send'">{{ r.needed_by ? when(r.needed_by) : "—" }}</template>
 							<template v-else>{{ r.days === 0 ? "today" : `${r.days} d ago` }}</template>
 						</span>
-						<span class="hidden w-40 shrink-0 truncate text-sm text-ink-gray-7 @3xl:block">{{ tab === "to_send" ? r.asked_by : r.delivery || "—" }}</span>
+						<span class="hidden w-40 shrink-0 truncate text-sm text-ink-gray-7 @3xl:block">{{ tab === "to_send" ? r.asked_by : r.delivery || (r.transit === false ? "Straight in" : "—") }}</span>
 						<span class="hidden w-44 shrink-0 truncate text-xs text-ink-gray-5 @3xl:block">{{ r.name }}</span>
 						<span class="flex shrink-0 items-center justify-end gap-3 @3xl:w-32">
 							<Badge v-if="r.overdue" theme="red" :label="tab === 'to_send' ? late(r) : 'Overdue'" />
 							<Badge v-else-if="r.part_sent" theme="amber" label="Part sent" />
-							<Badge v-else-if="tab === 'arriving' && !r.can_receive" theme="gray" label="View" />
+							<Badge v-else-if="r.state" :theme="r.theme" :label="r.state" />
 							<span class="lucide-chevron-right size-4 text-ink-gray-4" />
 						</span>
 					</RouterLink>
@@ -120,7 +120,7 @@
 			<div class="mt-3 flex flex-wrap justify-between gap-2 text-sm">
 				<span v-if="tab === 'asked'" class="text-ink-gray-5">Open requests, and those finished in the last 30 days.</span>
 				<span v-else-if="tab === 'to_send' && o.approval" class="text-ink-gray-5">Approved requests. New ones wait under To approve.</span>
-				<span v-else-if="tab === 'sent'" class="text-ink-gray-5">Open one to recall it before it's received.</span>
+				<span v-else-if="tab === 'sent'" class="text-ink-gray-5">On its way, and the rest of the last 30 days. Open one to see where it is.</span>
 				<span v-else />
 				<span class="flex gap-4">
 					<RouterLink v-if="canRegister" to="/transfer-register" class="text-ink-gray-6 hover:text-ink-gray-9">Transfer register →</RouterLink>
@@ -178,7 +178,7 @@ const tabs = computed(() =>
 		(o.value?.to_approve?.length || (o.value?.approval && o.value?.can_decide_any)) && { k: "to_approve", l: "To approve", n: o.value.to_approve.length, tone: amber },
 		{ k: "to_send", l: "To send", n: o.value?.to_send?.length },
 		{ k: "arriving", l: "Arriving", n: o.value?.arriving?.length },
-		{ k: "sent", l: "Sent", n: o.value?.sent?.length },
+		{ k: "sent", l: "Sent", n: o.value?.sent?.filter((r) => r.open).length },
 		// while loading too, so ?tab=drafts holds until the overview says whether there are any
 		(!o.value || o.value.drafts?.length || o.value.can_push) && { k: "drafts", l: "Drafts", n: o.value?.drafts?.length },
 		{ k: "asked", l: "My requests", n: o.value?.asked?.filter((r) => r.state === "Waiting for Approval" || r.state === "To Send").length },
@@ -188,7 +188,7 @@ const empty = {
 	to_approve: "No request is waiting for your approval.",
 	to_send: "No branch is waiting for stock from you.",
 	arriving: "Nothing is on its way to your branch.",
-	sent: "Nothing you sent is still on its way.",
+	sent: "Nothing sent in the last 30 days.",
 	drafts: "No draft transfer. On Send stock, Save draft keeps one to finish later.",
 	asked: "Your branch hasn't asked for stock lately.",
 };
@@ -211,7 +211,7 @@ function late(r) {
 	return d > 0 ? `${d} ${d === 1 ? "day" : "days"} late` : "Late";
 }
 const canRegister = (bootNow()?.actions || []).some((a) => a.key === "transfer-register");
-const link = (r) => (tab.value === "to_send" ? `/transfers/send/${encodeURIComponent(r.name)}` : `/transfers/arrive/${encodeURIComponent(r.name)}`);
+const link = (r) => (tab.value === "to_send" ? `/transfers/send/${encodeURIComponent(r.name)}` : `/transfers/arrive/${encodeURIComponent(r.name)}?from=${tab.value}`);
 
 async function load() {
 	try {

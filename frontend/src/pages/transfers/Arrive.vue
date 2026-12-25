@@ -1,7 +1,8 @@
-<!-- A transfer on its way: what arrived in good condition, what's damaged (to the branch's
-     Expired-Damaged), the rest stays on its way. A manager can mark the rest lost. -->
+<!-- A transfer: where it stands (TransferSteps) and what was sent. On its way: what arrived in
+     good condition, what's damaged (to the branch's Expired-Damaged), the rest stays on its
+     way; a manager can mark the rest lost. A straight move (Moved) is only to look at. -->
 <template>
-	<PageTop :desk="a?.desk_url || ''" :title="a ? `From ${a.from_label}` : 'Transfer'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=arriving' }]">
+	<PageTop :desk="a?.desk_url || ''" :title="title" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: listUrl }]">
 		<template v-if="a?.lines.length && a.can_receive && !finished" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ totals.received }} in · {{ totals.damaged }} damaged · {{ totals.missing }} missing</div>
@@ -21,16 +22,17 @@
 			<h2 class="text-lg font-semibold text-ink-gray-9">{{ finished.title }}</h2>
 			<p class="mt-1 text-sm text-ink-gray-6">{{ finished.text }}</p>
 			<div class="mt-6 flex flex-col gap-2">
-				<RouterLink to="/transfers?tab=arriving"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to transfers</Button></RouterLink>
+				<RouterLink :to="listUrl"><Button variant="solid" size="md" class="w-full" icon-left="lucide-arrow-left">Back to transfers</Button></RouterLink>
 				<RouterLink v-if="finished.entry" :to="`/doc/stock-entry/${encodeURIComponent(finished.entry)}`" class="inline-flex items-center justify-center gap-1.5 py-2 text-sm text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-file-text size-4" />View {{ finished.entry }}</RouterLink>
 			</div>
 		</section>
 
 		<template v-else-if="a">
 			<p class="mb-3 text-sm text-ink-gray-6">
-				{{ a.from_label }} → {{ a.to_label }} · sent {{ date(a.sent_on) }} by {{ a.sent_by }}
-				<span v-if="a.delivery"> · delivery {{ a.delivery.name }} ({{ a.delivery.status }})</span>
+				{{ a.from_label }} → {{ a.to_label }}<template v-if="!a.transit"> · straight in, nothing to receive</template>
+				<span v-if="a.delivery"> · delivery {{ a.delivery.name }}</span>
 			</p>
+			<TransferSteps :status="a.status" />
 			<div v-if="!a.can_receive && a.lines.length" class="mb-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
 				{{ a.to_label }}'s staff receive this transfer. You can see what's on its way.
 			</div>
@@ -40,7 +42,19 @@
 					{{ date(n.on) }} · {{ n.name }}<span v-if="n.note" class="whitespace-pre-line text-ink-gray-5"> · {{ n.note }}</span>
 				</div>
 			</div>
-			<div v-if="!a.lines.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">Nothing of it is still on its way.</div>
+			<!-- nothing to receive (received, refused, recalled, moved straight in): what was sent -->
+			<section v-if="!a.lines.length" class="overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<div class="bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5">{{ a.transit ? "What was sent" : "What moved" }}</div>
+				<ul class="divide-y divide-outline-gray-1">
+					<li v-for="(l, i) in a.sent" :key="i" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+						<div class="min-w-0">
+							<div class="truncate font-medium text-ink-gray-9">{{ l.item_name }}</div>
+							<div class="truncate text-xs text-ink-gray-5">{{ l.item_code }}<span v-if="l.batch_no"> · batch {{ l.batch_no }}</span></div>
+						</div>
+						<span class="shrink-0 tabular-nums text-ink-gray-7">{{ qty(l.qty) }} {{ l.uom }}</span>
+					</li>
+				</ul>
+			</section>
 
 			<div class="grid items-start gap-2 @3xl:grid-cols-2">
 				<article v-for="row in rows" :key="row.ste_detail" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
@@ -110,6 +124,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import QtyStepper from "@/components/QtyStepper.vue";
 import ReasonDialog from "@/components/ReasonDialog.vue";
+import TransferSteps from "./TransferSteps.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { date, qty } from "@/format";
@@ -124,6 +139,9 @@ const error = ref("");
 const finished = ref(null);
 
 const sub = computed(() => (a.value ? `${name} · to ${a.value.to_label}` : name));
+const title = computed(() => (!a.value ? "Transfer" : a.value.transit ? `From ${a.value.from_label}` : `Moved to ${a.value.to_label}`));
+// back to the tab it was opened from (Sent or Arriving)
+const listUrl = `/transfers?tab=${route.query.from === "sent" ? "sent" : "arriving"}`;
 
 async function load() {
 	try {

@@ -152,3 +152,58 @@ class TestPushWithin(unittest.TestCase):
 		items = transfers.push_items(self.store, ITEM)
 		self.assertEqual([u["uom"] for u in items[0]["uoms"]], ["Nos", "Box"])
 
+
+
+class TestTransferStates(TestPushWithin):
+	"""Where a transfer stands (rx_setup.transfer_status) on the Sent list and its page."""
+
+	# the sending tests above run once, in TestPushWithin
+	test_context_lists_the_branchs_warehouses = test_store_to_shop = test_refused = None
+	test_another_branchs_store = test_draft_then_send = test_discard = test_in_boxes = None
+
+	def sent_row(self, name):
+		return next((r for r in transfers.overview()["sent"] if r["name"] == name), None)
+
+	def test_moved_straight(self):
+		name = self.send(self.shop)["name"]
+		row = self.sent_row(name)
+		self.assertEqual((row["state"], row["theme"], row["open"], row["transit"]), ("Moved", "green", False, False))
+		self.assertEqual(row["to_label"], transfers._wh_label(self.shop))
+		a = transfers.arrival(name)
+		self.assertEqual(a["status"]["state"], "Moved")
+		self.assertEqual([(s["label"], s["done"]) for s in a["status"]["steps"]], [("Moved", True)])
+		self.assertEqual([(l["item_code"], l["qty"], l["uom"]) for l in a["sent"]], [(ITEM, 4, "Nos")])
+		self.assertFalse(a["lines"] or a["can_receive"] or a["can_recall"] or a["can_refuse"])
+
+	def test_through_transit_then_received_in_two(self):
+		if not self.other:
+			self.skipTest("no other branch")
+		T = _rx()
+		name = self.send(self.other, through_transit=1)["name"]
+		row = self.sent_row(name)
+		self.assertEqual((row["state"], row["open"], row["transit"]), ("Sent", True, True))
+		self.assertEqual(transfers.arrival(name)["status"]["steps"][-1], {"label": "Received", "done": False, "on": None, "by": None, "note": None, "bad": False})
+		line = T.in_transit(name)["lines"][0]
+		with patch("rx_setup.chat._on", return_value=True), patch("rx_setup.chat.post") as chat:
+			T.receive(name, [{"ste_detail": line["ste_detail"], "received": 1, "damaged": 0}])
+		self.assertIn("received part of", chat.call_args.args[1])
+		st = T.status(name)
+		self.assertEqual(st["state"], "Partly received")
+		self.assertTrue(st["open"])
+		self.assertEqual(st["steps"][-1]["label"], "Partly received")
+		T.receive(name, [{"ste_detail": line["ste_detail"], "received": 3, "damaged": 0}])
+		self.assertEqual(T.statuses([name])[name], {"state": "Received", "theme": "green", "open": False})
+		self.assertTrue(all(s["done"] for s in T.status(name)["steps"]))
+		self.assertEqual(self.sent_row(name)["state"], "Received")  # still listed, finished
+		self.assertTrue(transfers.arrival(name)["sent"])
+
+	def test_recalled(self):
+		if not self.other:
+			self.skipTest("no other branch")
+		name = self.send(self.other, through_transit=1)["name"]
+		from rx_setup.ui_api.transfer_requests import recall
+
+		recall(name)
+		row = self.sent_row(name)
+		self.assertEqual((row["state"], row["open"]), ("Recalled", False))
+		self.assertEqual([s["label"] for s in transfers.arrival(name)["status"]["steps"]], ["Sent", "Recalled"])

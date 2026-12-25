@@ -241,6 +241,72 @@ def _transit() -> tuple[list[dict], list[dict]]:
 	return arriving, sent
 
 
+def _with_states(rows: list[dict]) -> list[dict]:
+	st = _rx().statuses([r["name"] for r in rows])
+	for r in rows:
+		r.update(st.get(r["name"]) or {})
+	return rows
+
+
+SENT_DAYS = 30  # finished transfers stay listed under Sent this long
+
+
+def _sent(on_the_way: list[dict]) -> list[dict]:
+	"""Stock sent from my warehouses: what's still on its way, then the rest of the last 30 days
+	(received, refused, recalled, moved straight in), the newest first. Write-offs into an
+	Expired-Damaged warehouse aren't transfers and stay out."""
+	T = _rx()
+	mine = _my_warehouses()
+	if mine is not None and not mine:
+		return []
+	open_by = {e["name"]: e for e in on_the_way}
+	entries = frappe.get_all(
+		SE,
+		filters=[["purpose", "=", "Material Transfer"], ["docstatus", "in", [1, 2]], ["outgoing_stock_entry", "is", "not set"]],
+		or_filters=[["posting_date", ">=", frappe.utils.add_days(nowdate(), -SENT_DAYS)], ["name", "in", list(open_by) or [""]]],
+		fields=["name", "docstatus", "add_to_transit", "posting_date", "owner"],
+		order_by="posting_date desc, creation desc",
+		limit=300,
+	)
+	entries = [e for e in entries if e.docstatus == 1 or e.add_to_transit]  # a cancelled straight move never happened
+	rows: dict[str, list] = {}
+	if entries:
+		for d in frappe.get_all(
+			"Stock Entry Detail",
+			{"parent": ("in", [e.name for e in entries]), "parenttype": SE},
+			["parent", "s_warehouse", "t_warehouse", "rx_final_warehouse"],
+			order_by="idx asc",
+		):
+			rows.setdefault(d.parent, []).append(d)
+	today = getdate(nowdate())
+	out = []
+	for e in entries:
+		lines = rows.get(e.name) or []
+		src = next((r.s_warehouse for r in lines if r.s_warehouse), None)
+		final = next((r.rx_final_warehouse or r.t_warehouse for r in lines if r.rx_final_warehouse or r.t_warehouse), None)
+		if not src or not final or (mine is not None and src not in mine) or T.is_transit(src):
+			continue
+		if T.not_for_sale(final) or (T.is_transit(final) and not e.add_to_transit):
+			continue  # a write-off, or stuck in a transit warehouse without being sent
+		fb, tb = T.branch_of(src), T.branch_of(final)
+		row = open_by.get(e.name) or {
+			"name": e.name,
+			"sent_on": str(e.posting_date),
+			"days": (today - getdate(e.posting_date)).days,
+			"overdue": False,
+			"from_branch": fb,
+			"from_label": _label(fb) or _wh_label(src),
+			"to_branch": tb,
+			"delivery": None,
+			"lines": len(lines),
+		}
+		# where it went: the branch, or the warehouse when it moved straight in
+		row["to_label"] = _label(tb) if e.add_to_transit and tb != fb else _wh_label(final)
+		row["transit"] = bool(e.add_to_transit)
+		out.append(row)
+	return _with_states(out)
+
+
 def counts() -> dict:
 	"""For the boot (the sidebar's badge): requests to send and transfers I can receive."""
 	if not can_use():
@@ -272,8 +338,8 @@ def overview() -> dict:
 		"asked": _asked(),
 		"approval": bool(TR and TR.approval_on()),
 		"can_decide_any": bool(TR) and any(T.can(b, TR.APPROVE) for b in (mine or branches)),
-		"arriving": arriving,
-		"sent": sent,
+		"arriving": _with_states(arriving),
+		"sent": _sent(sent),
 		"drafts": _drafts(),
 		"can_push": bool(push_from) and bool(frappe.has_permission(SE, "create")),
 		"has_transit": bool(T.transit_kind()),
@@ -775,36 +841,65 @@ def _within(T, from_warehouse: str, to_warehouse: str) -> str:
 # ---- receiving ------------------------------------------------------------------------------------------
 @frappe.whitelist()
 def arrival(name: str) -> dict:
-	"""A transfer on its way: what's still to come, who sent it, whether I may receive it."""
+	"""A transfer: where it stands and its steps, what was sent, and, while it's on its way,
+	what's still to come and whether I may receive it."""
 	_check()
 	T = _rx()
-	info = T.in_transit(name)
 	se = frappe.get_doc(SE, name)
+	se.check_permission("read")
+	if se.purpose != "Material Transfer" or se.get("outgoing_stock_entry"):
+		frappe.throw(_("{0} isn't stock sent between warehouses.").format(name))
 	fb = T.branch_from(se)
-	notes = frappe.get_all(SE, {"outgoing_stock_entry": name, "docstatus": 1}, ["name", "posting_date", "rx_receipt_note"], order_by="creation")
-	delivery = None
-	if frappe.db.exists("DocType", "Rx Delivery"):
-		delivery = frappe.db.get_value("Rx Delivery", {"source_type": SE, "source": name, "status": ("!=", "Cancelled")}, ["name", "status"], as_dict=True)
-	return {
+	src = next((r.s_warehouse for r in se.items if r.s_warehouse), None)
+	final = next((r.get("rx_final_warehouse") or r.t_warehouse for r in se.items if r.get("rx_final_warehouse") or r.t_warehouse), None)
+	tb = T.branch_of(final) if final else None
+	straight = not se.add_to_transit
+	out = {
 		"name": name,
 		"sent_on": str(se.posting_date),
 		"sent_by": frappe.utils.get_fullname(se.owner),
 		"from_branch": fb,
-		"from_label": _label(fb) or _wh_label(next((r.s_warehouse for r in se.items if r.s_warehouse), None)),
-		"to_branch": info["branch"],
-		"to_label": _label(info["branch"]),
-		"lines": info["lines"],
-		"can_receive": info["can_receive"],
-		"can_write_off": info["can_write_off"],
-		# take it back (the sender, before any of it is received) or send it back (the receiver)
-		"can_recall": bool(info.get("can_recall")) and bool(info["lines"]),
-		"recall_why": info.get("recall_why"),
-		"can_refuse": bool(_tr()) and info["can_receive"] and bool(info["lines"]),
-		"damaged_warehouse": info["damaged_warehouse"],
-		"received_before": [{"name": n.name, "on": str(n.posting_date), "note": n.get("rx_receipt_note")} for n in notes],
-		"delivery": delivery,
+		"from_label": _label(fb) or _wh_label(src),
+		"to_branch": tb,
+		"to_label": _wh_label(final) if straight or tb == fb else _label(tb),
+		"to_warehouse": _wh_label(final),
+		"transit": not straight,
+		"status": T.status(name),
+		"sent": [
+			{"item_code": r.item_code, "item_name": r.item_name, "batch_no": r.get("batch_no"), "qty": flt(r.qty), "uom": r.uom}
+			for r in se.items
+		],
+		"lines": [],
+		"can_receive": False,
+		"can_write_off": False,
+		"can_recall": False,
+		"recall_why": None,
+		"can_refuse": False,
+		"damaged_warehouse": None,
+		"received_before": [],
+		"delivery": None,
 		"desk_url": f"/app/stock-entry/{name}",
 	}
+	if straight or se.docstatus != 1:
+		return out
+	info = T.in_transit(name)
+	notes = frappe.get_all(SE, {"outgoing_stock_entry": name, "docstatus": 1}, ["name", "posting_date", "rx_receipt_note"], order_by="creation")
+	if frappe.db.exists("DocType", "Rx Delivery"):
+		out["delivery"] = frappe.db.get_value("Rx Delivery", {"source_type": SE, "source": name, "status": ("!=", "Cancelled")}, ["name", "status"], as_dict=True)
+	out.update(
+		to_branch=info["branch"],
+		to_label=_label(info["branch"]),
+		lines=info["lines"],
+		can_receive=info["can_receive"],
+		can_write_off=info["can_write_off"],
+		# take it back (the sender, before any of it is received) or send it back (the receiver)
+		can_recall=bool(info.get("can_recall")) and bool(info["lines"]),
+		recall_why=info.get("recall_why"),
+		can_refuse=bool(_tr()) and info["can_receive"] and bool(info["lines"]),
+		damaged_warehouse=info["damaged_warehouse"],
+		received_before=[{"name": n.name, "on": str(n.posting_date), "note": n.get("rx_receipt_note")} for n in notes],
+	)
+	return out
 
 
 @frappe.whitelist(methods=["POST"])
