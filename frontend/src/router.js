@@ -23,6 +23,7 @@ const routes = [
 	{ path: "/pick-lists/:name", name: "pick-list", component: () => import("./pages/stock/PickList.vue"), props: true, meta: { action: "pick-lists" } },
 	{ path: "/transfer-register", name: "transfer-register", component: () => import("./pages/transfers/Register.vue"), meta: { action: "transfer-register" } },
 	{ path: "/transfers/push", name: "transfer-push", component: () => import("./pages/transfers/Push.vue"), meta: { action: "transfers" } },
+	{ path: "/transfers/push/:name", name: "transfer-push-draft", component: () => import("./pages/transfers/Push.vue"), meta: { action: "transfers" } },
 	{ path: "/items", name: "items", component: () => import("./pages/items/Items.vue"), meta: { action: "lookup" } },
 	{ path: "/lookup", name: "lookup", component: () => import("./pages/stock/Lookup.vue"), meta: { action: "lookup", tab: true } },
 	{ path: "/count", name: "count", component: () => import("./pages/stock/CountSessions.vue"), meta: { action: "count" } },

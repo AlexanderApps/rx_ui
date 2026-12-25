@@ -1,10 +1,19 @@
 <!-- Send stock straight to another branch (no request): from one of my warehouses, through
      the branch's transit unless told otherwise, into its shop or its store (a branch with both
      shows each). For managers of both branches (rx_setup). Or within the branch: to another of
-     its warehouses for sale (Stores to Retail), straight. -->
+     its warehouses for sale (Stores to Retail), straight. A line in any of the item's units. Save
+     it as a draft (nothing moves, nobody's told) and finish it later (Transfers → Drafts). -->
 <template>
-	<PageTop desk="/app/stock-entry?purpose=Material%20Transfer" title="Send stock" subtitle="To another branch or within this one, without a request" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
-		<template v-if="ctx && !done" #actions><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" /></template>
+	<PageTop
+		:desk="name ? `/app/stock-entry/${encodeURIComponent(name)}` : '/app/stock-entry?purpose=Material%20Transfer'"
+		title="Send stock"
+		:subtitle="name ? `Draft ${name}` : 'To another branch or within this one, without a request'"
+		:crumbs="[{ label: 'Transfers', to: name ? '/transfers?tab=drafts' : '/transfers?tab=sent' }]"
+	>
+		<template v-if="ctx && !done" #actions>
+			<Button v-if="name" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
+			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" />
+		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
@@ -57,9 +66,19 @@
 						<div class="flex items-start gap-3">
 							<div class="min-w-0 flex-1">
 								<div class="text-sm font-medium text-ink-gray-9">{{ row.item_name }}</div>
-								<div class="text-xs text-ink-gray-5">{{ row.item_code }} · {{ qty(row.in_stock) }} {{ row.uom }} in stock</div>
+								<div class="text-xs text-ink-gray-5">{{ row.item_code }} · {{ qty(inUnit(row, row.in_stock)) }} {{ row.uom }} in stock</div>
 							</div>
 							<QtyStepper v-model="row.qty" :label="`Quantity of ${row.item_name}`" />
+							<!-- the unit: only when the item has more than one (Tablet, Box of 10…) -->
+							<select
+								v-if="(row.uoms?.length || 0) > 1"
+								:value="row.uom"
+								class="h-8 rounded-4 border border-outline-gray-2 bg-surface-base py-0 pe-7 ps-2 text-sm text-ink-gray-8 focus:border-outline-gray-4 focus:outline-none focus:ring-0"
+								:aria-label="`Unit of ${row.item_name}`"
+								@change="setUnit(row, $event.target.value)"
+							>
+								<option v-for="u in row.uoms" :key="u.uom" :value="u.uom">{{ unitLabel(u, row.uoms) }}</option>
+							</select>
 							<button class="size-8 grid place-items-center rounded-4 text-ink-gray-4 hover:text-ink-red-7" aria-label="Remove" @click="lines.splice(lines.indexOf(row), 1)">
 								<span class="lucide-trash-2 size-4" />
 							</button>
@@ -71,14 +90,15 @@
 			</template>
 		</template>
 	</div>
-	<ActionBar v-if="ctx?.warehouses.length && !done"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide @go="send" /></ActionBar>
+	<ActionBar v-if="ctx?.warehouses.length && !done"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" /></ActionBar>
 </template>
 
 <script setup>
 import Choice from "@/components/Choice.vue";
 import LinesSkeleton from "@/components/skeletons/LinesSkeleton.vue";
 import { computed, onMounted, ref, watch } from "vue";
-import { Checkbox, toast } from "frappe-ui";
+import { useRoute, useRouter } from "vue-router";
+import { Button, Checkbox, toast } from "frappe-ui";
 import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
@@ -87,7 +107,7 @@ import QtyStepper from "@/components/QtyStepper.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { qty } from "@/format";
-import { useLeaveGuard } from "@/leave";
+import { confirmAction, useLeaveGuard } from "@/leave";
 import SendBar from "./SendBar.vue";
 import SentDone from "./SentDone.vue";
 
@@ -106,14 +126,95 @@ let seq = 0;
 let n = 0;
 let timer = null;
 
+const route = useRoute();
+const router = useRouter();
+const name = ref(route.params.name || null); // a draft being finished
+const saving = ref(false);
+let saved = ""; // what was last saved (or loaded): leaving with changes asks first
+
 onMounted(async () => {
 	try {
 		ctx.value = await api("rx_ui.api.transfers.push_context");
 		from.value = ctx.value.warehouses[0]?.name || null;
+		if (name.value) await loadDraft(name.value);
+		saved = sig();
 	} catch (e) {
 		error.value = errorText(e);
 	}
 });
+
+async function loadDraft(n) {
+	const d = await api("rx_ui.api.transfers.push_draft", { name: n });
+	from.value = d.from_warehouse;
+	transit.value = d.through_transit;
+	lines.value = d.lines.map((l) => ({ ...l, key: ++seq }));
+	// the destination as the list offers it: a warehouse ("wh:…"), or a branch by its name
+	const asWh = WH + d.to_warehouse;
+	to.value = targets.value.some((t) => t.value === asWh) ? asWh : d.to_branch;
+}
+
+// the draft's content, to tell whether it changed since saved
+const sig = () => JSON.stringify([from.value, to.value, transit.value, lines.value.map((l) => [l.item_code, Number(l.qty) || 0, l.uom, l.batch_no])]);
+const canDraft = computed(() => !!from.value && !!to.value && lines.value.length > 0 && !busy.value);
+
+function payload() {
+	const picked = (to.value || "").startsWith(WH); // a warehouse (this branch's, or another's shop or store)
+	return {
+		from_warehouse: from.value,
+		to_branch: picked ? null : to.value,
+		to_warehouse: picked ? to.value.slice(WH.length) : null,
+		lines: sending.value.map((l) => ({ item_code: l.item_code, qty: Number(l.qty), uom: l.uom, batch_no: l.batch_no })),
+		through_transit: transit.value && target.value?.transit ? 1 : 0,
+		name: name.value,
+	};
+}
+
+async function saveDraft() {
+	if (!canDraft.value) return;
+	saving.value = true;
+	error.value = "";
+	try {
+		const got = await api("rx_ui.api.transfers.push", { ...payload(), draft: 1 });
+		saved = sig();
+		if (name.value !== got.name) {
+			name.value = got.name;
+			router.replace(`/transfers/push/${encodeURIComponent(got.name)}`);
+		}
+		toast.success(`Draft ${got.name} saved`);
+		refreshCounts();
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		saving.value = false;
+	}
+}
+
+async function discard() {
+	if (!name.value || !(await confirmAction("Discard this draft?", `${name.value} is deleted. Nothing had moved.`, "Discard"))) return;
+	try {
+		await api("rx_ui.api.transfers.discard_push", { name: name.value });
+		saved = sig();
+		lines.value = [];
+		toast.success("Draft discarded");
+		router.push("/transfers?tab=drafts");
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+
+// units: quantities shown and checked in the line's unit (stock is counted in the stock unit)
+const factor = (row) => Number(row.conversion_factor) || 1;
+const inUnit = (row, stockQty) => (Number(stockQty) || 0) / factor(row);
+function setUnit(row, uom) {
+	const u = (row.uoms || []).find((x) => x.uom === uom);
+	if (!u) return;
+	row.uom = u.uom;
+	row.conversion_factor = u.factor;
+}
+function unitLabel(u, all) {
+	const f = Number(u.factor) || 1;
+	return f === 1 ? u.uom : `${u.uom} (${Number(f.toFixed(3))} ${all[0]?.uom || ""})`;
+}
 
 const fromBranch = computed(() => ctx.value?.warehouses.find((w) => w.name === from.value)?.branch);
 // within the branch first (another of its warehouses for sale: "wh:" + name), then the other branches
@@ -150,7 +251,7 @@ function lookup(now) {
 }
 
 function add(it) {
-	const same = lines.value.find((l) => l.item_code === it.item_code);
+	const same = lines.value.find((l) => l.item_code === it.item_code && l.uom === it.uom);
 	if (same) same.qty = (Number(same.qty) || 0) + 1;
 	else lines.value.push({ ...it, key: ++seq, qty: 1, batch_no: it.batches[0]?.batch_no || null });
 	find.value = "";
@@ -159,14 +260,14 @@ function add(it) {
 
 const sending = computed(() => lines.value.filter((l) => Number(l.qty) > 0));
 function problem(row) {
-	const q = Number(row.qty) || 0;
+	const q = (Number(row.qty) || 0) * factor(row); // in the stock unit, as stock is counted
 	if (!q) return "";
 	if (row.has_batch_no) {
 		if (!row.batch_no) return "Choose the batch";
 		const b = row.batches.find((x) => x.batch_no === row.batch_no);
-		if (b && q > b.qty + 1e-9) return `Only ${qty(b.qty)} in batch ${b.batch_no}`;
+		if (b && q > b.qty + 1e-9) return `Only ${qty(inUnit(row, b.qty))} ${row.uom} in batch ${b.batch_no}`;
 	}
-	if (q > row.in_stock + 1e-9) return `Only ${qty(row.in_stock)} in stock`;
+	if (q > row.in_stock + 1e-9) return `Only ${qty(inUnit(row, row.in_stock))} ${row.uom} in stock`;
 	return "";
 }
 const issues = computed(() => lines.value.map(problem).filter(Boolean));
@@ -177,15 +278,8 @@ async function send() {
 	busy.value = true;
 	error.value = "";
 	try {
-		const picked = to.value.startsWith(WH); // a warehouse (this branch's, or another's shop or store)
-		done.value = await api("rx_ui.api.transfers.push", {
-			from_warehouse: from.value,
-			to_branch: picked ? null : to.value,
-			to_warehouse: picked ? to.value.slice(WH.length) : null,
-			lines: sending.value.map((l) => ({ item_code: l.item_code, qty: Number(l.qty), batch_no: l.batch_no })),
-			through_transit: transit.value && target.value?.transit ? 1 : 0,
-			rider: rider.value ? 1 : 0,
-		});
+		done.value = await api("rx_ui.api.transfers.push", { ...payload(), rider: rider.value ? 1 : 0 });
+		saved = sig();
 		toast.success(`${done.value.name} sent`);
 		refreshCounts();
 	} catch (e) {
@@ -195,5 +289,5 @@ async function send() {
 	}
 }
 
-useLeaveGuard(() => lines.value.length > 0 && !done.value);
+useLeaveGuard(() => !done.value && sig() !== saved && lines.value.length > 0);
 </script>

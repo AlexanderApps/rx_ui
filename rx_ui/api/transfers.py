@@ -274,6 +274,7 @@ def overview() -> dict:
 		"can_decide_any": bool(TR) and any(T.can(b, TR.APPROVE) for b in (mine or branches)),
 		"arriving": arriving,
 		"sent": sent,
+		"drafts": _drafts(),
 		"can_push": bool(push_from) and bool(frappe.has_permission(SE, "create")),
 		"has_transit": bool(T.transit_kind()),
 		"my_branches": mine,
@@ -563,6 +564,9 @@ def push_items(warehouse: str, txt: str = "") -> list[dict]:
 			"Item", filters=f, or_filters=[["name", "like", f"%{txt}%"], ["item_name", "like", f"%{txt}%"]],
 			fields=["name", "item_name", "stock_uom", "has_batch_no"], order_by="item_name asc", limit_page_length=20,
 		)
+	from rx_ui.forms.base import units_of
+
+	units = units_of([i.name for i in items])
 	out = []
 	for i in items:
 		st = _stock(i.name, warehouse)
@@ -573,6 +577,9 @@ def push_items(warehouse: str, txt: str = "") -> list[dict]:
 				"item_code": i.name,
 				"item_name": i.item_name,
 				"uom": i.stock_uom,
+				"stock_uom": i.stock_uom,
+				"conversion_factor": 1,
+				"uoms": units.get(i.name) or [{"uom": i.stock_uom, "factor": 1.0}],
 				"in_stock": st,
 				"has_batch_no": cint(i.has_batch_no),
 				"batches": batches(i.name, warehouse) if i.has_batch_no else [],
@@ -582,11 +589,22 @@ def push_items(warehouse: str, txt: str = "") -> list[dict]:
 
 
 @frappe.whitelist(methods=["POST"])
-def push(from_warehouse: str, to_branch: str | None = None, lines=None, through_transit: int = 1, rider: int = 0, to_warehouse: str | None = None) -> dict:
-	"""Send stock straight to another branch: lines = [{item_code, qty, batch_no}]. Into the
-	branch's shelf warehouse, through its transit warehouse when asked (rx_setup.route).
-	to_warehouse: within the branch instead (its store to its shop): straight into that
-	warehouse, no transit, no rider (nothing leaves the branch)."""
+def push(
+	from_warehouse: str,
+	to_branch: str | None = None,
+	lines=None,
+	through_transit: int = 1,
+	rider: int = 0,
+	to_warehouse: str | None = None,
+	name: str | None = None,
+	draft: int = 0,
+) -> dict:
+	"""Send stock straight to another branch: lines = [{item_code, qty, uom, batch_no}] (uom:
+	one of the item's units, its stock unit when none). Into the branch's shelf warehouse, or
+	the warehouse chosen, through its transit warehouse when asked (rx_setup.route).
+	to_warehouse within the branch: its store to its shop, straight, no transit, no rider.
+	draft: saved, not sent (nothing moves, nobody's told); name: a draft saved before, sent or
+	saved again with these lines."""
 	_check()
 	T = _rx()
 	lines = _lines(lines)
@@ -607,31 +625,131 @@ def push(from_warehouse: str, to_branch: str | None = None, lines=None, through_
 		if T.branch_of(from_warehouse) == to_branch:
 			frappe.throw(_("That's the same branch: choose which of its warehouses."))
 	company = frappe.db.get_value("Warehouse", from_warehouse, "company")
-	se = frappe.new_doc(SE)
+	se = _draft_doc(name) if name else frappe.new_doc(SE)
 	se.stock_entry_type = "Material Transfer"
 	se.purpose = "Material Transfer"
 	se.company = company
 	se.from_warehouse = from_warehouse
 	se.to_warehouse = to
 	se.add_to_transit = 1 if cint(through_transit) and T.transit_of(to_branch) else 0
+	se.set("items", [])
+	from rx_ui.forms.base import units_of
+
 	flags = {r.name: r for r in frappe.get_all("Item", {"name": ("in", [l.item_code for l in lines])}, ["name", "item_name", "stock_uom", "has_batch_no"])}
+	units = units_of([l.item_code for l in lines])
 	for l in lines:
 		f = flags.get(l.item_code)
 		if not f:
 			frappe.throw(_("Unknown item {0}.").format(l.item_code))
+		unit = next((u for u in units.get(l.item_code) or [] if u["uom"] == (l.get("uom") or f.stock_uom)), None)
+		if not unit:
+			frappe.throw(_("{0} isn't one of {1}'s units.").format(l.get("uom"), f.item_name or l.item_code))
 		row = frappe._dict(
-			item_code=l.item_code, qty=flt(l.qty), uom=f.stock_uom, stock_uom=f.stock_uom, conversion_factor=1,
-			transfer_qty=flt(l.qty), s_warehouse=from_warehouse, t_warehouse=to,
+			item_code=l.item_code, qty=flt(l.qty), uom=unit["uom"], stock_uom=f.stock_uom, conversion_factor=unit["factor"],
+			transfer_qty=flt(l.qty) * unit["factor"], s_warehouse=from_warehouse, t_warehouse=to,
 		)
 		_set_batch(row, l.get("batch_no"), cint(f.has_batch_no), f.item_name or l.item_code)
 		se.append("items", row)
 	se.set_missing_values()
-	se.insert()
+	se.save() if name else se.insert()
+	if cint(draft):
+		return {"name": se.name, "draft": True}
 	se.submit()
 	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None}
 	if cint(rider) and se.add_to_transit and _rider_ok():
 		out["delivery"] = _rider(se.name)
 	return out
+
+
+# ---- drafts of stock sent without a request --------------------------------------------------------------
+def _draft_doc(name: str):
+	"""A draft transfer of stock sent without a request, that the person may change."""
+	doc = frappe.get_doc(SE, name)
+	if doc.docstatus != 0 or doc.purpose != "Material Transfer" or any(r.get("material_request") for r in doc.items):
+		frappe.throw(_("{0} isn't a draft transfer.").format(name))
+	doc.check_permission("write")
+	src = doc.get("from_warehouse") or next((r.s_warehouse for r in doc.items if r.s_warehouse), None)
+	mine = _my_warehouses()
+	if mine is not None and src and src not in mine:
+		frappe.throw(_("{0} leaves from {1}, not one of your warehouses.").format(name, src), frappe.PermissionError)
+	return doc
+
+
+def _drafts() -> list[dict]:
+	"""Drafts of stock sent without a request, leaving from my warehouses: the newest first."""
+	mine = _my_warehouses()
+	f = {"docstatus": 0, "purpose": "Material Transfer", "outgoing_stock_entry": ("is", "not set")}
+	if mine is not None:
+		if not mine:
+			return []
+		f["from_warehouse"] = ("in", list(mine))
+	out = []
+	T = _rx()
+	for d in frappe.get_all(SE, f, ["name", "from_warehouse", "to_warehouse", "add_to_transit", "modified", "owner"], order_by="modified desc", limit=100):
+		rows = frappe.get_all("Stock Entry Detail", {"parent": d.name}, ["material_request", "t_warehouse", "rx_final_warehouse"], limit=200)
+		if any(r.material_request for r in rows):
+			continue  # sent for a request: finished from the request
+		to = next((r.rx_final_warehouse or r.t_warehouse for r in rows if r.rx_final_warehouse or r.t_warehouse), None) or d.to_warehouse
+		tb = T.branch_of(to) if to else None
+		out.append(
+			{
+				"name": d.name,
+				"from_label": _wh_label(d.from_warehouse),
+				"to_label": _wh_label(to) if to else "",
+				"to_branch": tb,
+				"lines": len(rows),
+				"transit": bool(d.add_to_transit),
+				"modified": str(d.modified),
+				"by": frappe.utils.get_fullname(d.owner),
+			}
+		)
+	return out
+
+
+@frappe.whitelist()
+def push_draft(name: str) -> dict:
+	"""A draft to finish on Send stock: where from and to, and its lines as they were saved."""
+	_check()
+	doc = _draft_doc(name)
+	from rx_ui.forms.base import units_of
+
+	rows = doc.items
+	units = units_of([r.item_code for r in rows])
+	src = doc.get("from_warehouse") or next((r.s_warehouse for r in rows if r.s_warehouse), None)
+	to = next((r.get("rx_final_warehouse") or r.t_warehouse for r in rows if r.get("rx_final_warehouse") or r.t_warehouse), None) or doc.get("to_warehouse")
+	batch = {r.name: cint(r.has_batch_no) for r in frappe.get_all("Item", {"name": ("in", [r.item_code for r in rows] or [""])}, ["name", "has_batch_no"])}
+	return {
+		"name": doc.name,
+		"from_warehouse": src,
+		"to_warehouse": to,
+		"to_branch": _rx().branch_of(to) if to else None,
+		"through_transit": bool(doc.add_to_transit),
+		"modified": str(doc.modified),
+		"lines": [
+			{
+				"item_code": r.item_code,
+				"item_name": r.item_name,
+				"qty": flt(r.qty),
+				"uom": r.uom or r.stock_uom,
+				"stock_uom": r.stock_uom,
+				"conversion_factor": flt(r.conversion_factor) or 1,
+				"uoms": units.get(r.item_code) or [{"uom": r.stock_uom, "factor": 1.0}],
+				"batch_no": r.get("batch_no"),
+				"has_batch_no": batch.get(r.item_code, 0),
+				"in_stock": _stock(r.item_code, src) if src else 0,
+				"batches": batches(r.item_code, src) if src and batch.get(r.item_code) else [],
+			}
+			for r in rows
+		],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def discard_push(name: str) -> None:
+	"""Throw a draft away (nothing had moved)."""
+	_check()
+	doc = _draft_doc(name)
+	frappe.delete_doc(SE, doc.name, ignore_permissions=True)
 
 
 def _for_sale(T, branch: str) -> list[dict]:

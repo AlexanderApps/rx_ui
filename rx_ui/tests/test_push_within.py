@@ -7,6 +7,7 @@ bench --site <test-site> run-tests --module rx_ui.tests.test_push_within
 
 import json
 import unittest
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import flt
@@ -37,7 +38,16 @@ class TestPushWithin(unittest.TestCase):
 			self.skipTest("no branch with two warehouses for sale")
 		self.other = next((T.shelf_of(b) for b in frappe.get_all("Rx Branch", pluck="name") if b != self.branch and T.shelf_of(b)), None)
 		if not frappe.db.exists("Item", ITEM):
-			frappe.get_doc({"doctype": "Item", "item_code": ITEM, "item_name": "Push within test", "item_group": "All Item Groups", "stock_uom": "Nos", "is_stock_item": 1}).insert()
+			if not frappe.db.exists("UOM", "Box"):
+				frappe.get_doc({"doctype": "UOM", "uom_name": "Box"}).insert()
+			frappe.get_doc(
+				{"doctype": "Item", "item_code": ITEM, "item_name": "Push within test", "item_group": "All Item Groups", "stock_uom": "Nos", "is_stock_item": 1,
+				 "uoms": [{"uom": "Nos", "conversion_factor": 1}, {"uom": "Box", "conversion_factor": 5}]}
+			).insert()
+		item = frappe.get_doc("Item", ITEM)
+		if not any(u.uom == "Box" for u in item.uoms):
+			item.append("uoms", {"uom": "Box", "conversion_factor": 5})
+			item.save()
 		# rx_setup batch-tracks new medicines: this test is about where stock goes, not batches
 		frappe.db.set_value("Item", ITEM, {"has_batch_no": 0, "has_expiry_date": 0, "create_new_batch": 0})
 		company = frappe.db.get_value("Warehouse", self.store, "company")
@@ -103,4 +113,42 @@ class TestPushWithin(unittest.TestCase):
 		# not a warehouse for sale there: refused
 		with self.assertRaises(frappe.ValidationError):
 			self.send(T.damaged_of(branch))
+
+	def test_draft_then_send(self):
+		"""A draft moves nothing and tells nobody; it opens again, and is sent under its name."""
+		with patch("rx_setup.chat.post") as chat:
+			got = self.send(self.shop, qty=2, draft=1)
+			chat.assert_not_called()
+		name = got["name"]
+		self.assertTrue(got["draft"])
+		self.assertEqual(frappe.db.get_value("Stock Entry", name, "docstatus"), 0)
+		self.assertFalse(frappe.db.get_value("Bin", {"item_code": ITEM, "warehouse": self.shop}, "actual_qty"))
+		self.assertIn(name, [d["name"] for d in transfers.overview()["drafts"]])
+		d = transfers.push_draft(name)
+		self.assertEqual((d["from_warehouse"], d["to_warehouse"], d["lines"][0]["qty"], d["lines"][0]["uom"]), (self.store, self.shop, 2, "Nos"))
+		self.assertEqual([u["uom"] for u in d["lines"][0]["uoms"]], ["Nos", "Box"])
+		# saved again with another line count, then sent: the same transfer
+		again = transfers.push(self.store, lines=json.dumps([{"item_code": ITEM, "qty": 3}]), to_warehouse=self.shop, name=name, draft=1)
+		self.assertEqual(again["name"], name)
+		sent = transfers.push(self.store, lines=json.dumps([{"item_code": ITEM, "qty": 3}]), to_warehouse=self.shop, name=name)
+		self.assertEqual(sent["name"], name)
+		self.assertEqual(frappe.db.get_value("Stock Entry", name, "docstatus"), 1)
+		self.assertNotIn(name, [d["name"] for d in transfers.overview()["drafts"]])
+		with self.assertRaises(frappe.ValidationError):
+			transfers.push_draft(name)  # sent: no longer a draft
+
+	def test_discard(self):
+		name = self.send(self.shop, qty=1, draft=1)["name"]
+		transfers.discard_push(name)
+		self.assertFalse(frappe.db.exists("Stock Entry", name))
+
+	def test_in_boxes(self):
+		got = transfers.push(self.store, lines=json.dumps([{"item_code": ITEM, "qty": 1, "uom": "Box"}]), to_warehouse=self.shop)
+		row = frappe.get_doc("Stock Entry", got["name"]).items[0]
+		self.assertEqual((row.uom, flt(row.conversion_factor), flt(row.qty), flt(row.transfer_qty)), ("Box", 5, 1, 5))
+		self.assertEqual(flt(frappe.db.get_value("Bin", {"item_code": ITEM, "warehouse": self.shop}, "actual_qty")), 5)
+		with self.assertRaises(frappe.ValidationError):
+			transfers.push(self.store, lines=json.dumps([{"item_code": ITEM, "qty": 1, "uom": "Kg"}]), to_warehouse=self.shop)
+		items = transfers.push_items(self.store, ITEM)
+		self.assertEqual([u["uom"] for u in items[0]["uoms"]], ["Nos", "Box"])
 

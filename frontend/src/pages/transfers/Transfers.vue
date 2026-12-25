@@ -41,6 +41,20 @@
 				</li>
 			</ul>
 
+			<!-- drafts of stock sent without a request: finished on Send stock -->
+			<ul v-else-if="tab === 'drafts'" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
+				<li v-for="r in rows" :key="r.name">
+					<RouterLink :to="`/transfers/push/${encodeURIComponent(r.name)}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
+						<div class="size-9 shrink-0 grid place-items-center rounded-4 bg-surface-gray-2"><span class="lucide-file-pen-line size-4 text-ink-gray-7" /></div>
+						<div class="min-w-0 flex-1">
+							<div class="truncate text-sm font-medium text-ink-gray-9">To {{ r.to_label || "—" }} <span class="font-normal text-ink-gray-5">from {{ r.from_label }}</span></div>
+							<div class="truncate text-xs text-ink-gray-5">{{ r.lines }} {{ r.lines === 1 ? "line" : "lines" }}<span v-if="r.transit"> · through transit</span> · saved {{ when(r.modified.slice(0, 10)) }} by {{ r.by }} · {{ r.name }}</div>
+						</div>
+						<Badge theme="gray" label="Draft" />
+					</RouterLink>
+				</li>
+			</ul>
+
 			<!-- my branches' own requests -->
 			<ul v-else-if="tab === 'asked'" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name" class="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -141,7 +155,7 @@ import { bootNow, refreshCounts } from "@/boot";
 import { confirmAction } from "@/leave";
 import { date } from "@/format";
 
-const KEYS = ["to_approve", "to_send", "arriving", "sent", "asked"];
+const KEYS = ["to_approve", "to_send", "arriving", "sent", "drafts", "asked"];
 const STATES = {
 	"Waiting for Approval": { label: "Waiting for approval", theme: "orange" },
 	"To Send": { label: "To send", theme: "blue" },
@@ -165,6 +179,8 @@ const tabs = computed(() =>
 		{ k: "to_send", l: "To send", n: o.value?.to_send?.length },
 		{ k: "arriving", l: "Arriving", n: o.value?.arriving?.length },
 		{ k: "sent", l: "Sent", n: o.value?.sent?.length },
+		// while loading too, so ?tab=drafts holds until the overview says whether there are any
+		(!o.value || o.value.drafts?.length || o.value.can_push) && { k: "drafts", l: "Drafts", n: o.value?.drafts?.length },
 		{ k: "asked", l: "My requests", n: o.value?.asked?.filter((r) => r.state === "Waiting for Approval" || r.state === "To Send").length },
 	].filter(Boolean)
 );
@@ -173,6 +189,7 @@ const empty = {
 	to_send: "No branch is waiting for stock from you.",
 	arriving: "Nothing is on its way to your branch.",
 	sent: "Nothing you sent is still on its way.",
+	drafts: "No draft transfer. On Send stock, Save draft keeps one to finish later.",
 	asked: "Your branch hasn't asked for stock lately.",
 };
 // requests by when they're needed: the most overdue first, those with no date last
