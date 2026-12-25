@@ -6,8 +6,10 @@ Three kinds, in one list for the visible dates:
   refill    active chronic medication on its next refill date, as Rx Care lets the person
             see it (rx_care.ui_api.refills_due). Opens the medication.
   event     Frappe Events: the person's own and everyone's Public ones, repeats laid out
-            (frappe's own get_events). Made, moved and deleted here: Public is "Everyone",
-            Private "Just me". Whoever made an event changes it; a System Manager any.
+            (frappe's own get_events), less other branches' (rx_setup.ui_api.events.visible).
+            Made, moved and deleted here, for Everyone (Public), My branch (Public with a
+            branch: rx_setup's Event Branch, held by rx_setup) or Just me (Private). Whoever made
+            an event changes it; a System Manager any.
 
 A request's or a refill's date belongs to its record: the calendar shows it, it doesn't move it.
 """
@@ -69,7 +71,29 @@ def get(start: str, end: str) -> dict:
 		out += _refills(a, b)
 	kinds.append("event")
 	out += _events(a, b)
-	return {"items": out, "kinds": kinds, "today": nowdate(), "can_add": bool(frappe.has_permission("Event", "create"))}
+	return {"items": out, "kinds": kinds, "today": nowdate(), "can_add": bool(frappe.has_permission("Event", "create")), **_branches()}
+
+
+def _branches() -> dict:
+	"""The branches an event can be for (the person's own) and the one they're working at."""
+	from rx_ui import scope
+
+	if not _branch_field():
+		return {"branches": [], "my_branch": None}
+	mine = scope.my_branches()
+	if mine is None:
+		mine = frappe.get_all("Rx Branch", pluck="name", order_by="name")
+	here = scope.my_branch()
+	return {"branches": mine, "my_branch": here if here in mine else (mine[0] if mine else None)}
+
+
+def _branch_field() -> str | None:
+	"""Event's Branch (rx_setup.ui_api.events), when rx_setup has it."""
+	try:
+		from rx_setup.ui_api.events import BRANCH_FIELD
+	except ImportError:
+		return None
+	return BRANCH_FIELD if frappe.get_meta("Event").has_field(BRANCH_FIELD) else None
 
 
 def _requests(a, b) -> list[dict]:
@@ -133,8 +157,16 @@ def _events(a, b) -> list[dict]:
 
 	me = frappe.session.user
 	boss = "System Manager" in frappe.get_roles()
+	rows = get_events(a, b)
+	field = _branch_field()
+	where = {}
+	if field and rows:
+		from rx_setup.ui_api.events import visible
+
+		rows = visible(rows)
+		where = dict(frappe.get_all("Event", {"name": ("in", list({e.name for e in rows}))}, ["name", field], as_list=True))
 	out = []
-	for e in get_events(a, b):
+	for e in rows:
 		s = get_datetime(e.starts_on)
 		f = get_datetime(e.ends_on) if e.ends_on else s
 		out.append(
@@ -150,6 +182,7 @@ def _events(a, b) -> list[dict]:
 				"all_day": cint(e.all_day),
 				"colour": _colour(e.color),
 				"everyone": e.event_type == "Public",
+				"branch": where.get(e.name) if e.event_type == "Public" else None,
 				"repeats": cint(e.repeat_this_event),
 				"description": e.description,
 				"mine": e.owner == me,
@@ -181,6 +214,7 @@ def event(name: str) -> dict:
 		"to_time": f.strftime("%H:%M") if f else "",
 		"all_day": cint(doc.all_day),
 		"everyone": doc.event_type == "Public",
+		"branch": doc.get(_branch_field()) if _branch_field() and doc.event_type == "Public" else None,
 		"colour": _colour(doc.color),
 		"description": frappe.utils.strip_html(doc.description or "").strip(),
 		"repeats": cint(doc.repeat_this_event),
@@ -209,12 +243,21 @@ def _when(v: dict) -> tuple[str, str | None]:
 @frappe.whitelist(methods=["POST"])
 def save_event(values) -> dict:
 	"""Make an event (no name) or change one: subject, day(s), times or all day, who sees it
-	(everyone or just me), colour, a note."""
+	(who: everyone, branch (+ branch) or me), colour, a note."""
 	v = frappe.parse_json(values)
 	subject = (v.get("subject") or "").strip()
 	if not subject:
 		frappe.throw(_("What is it? Give the event a title."))
 	starts, ends = _when(v)
+	who = v.get("who") or ("everyone" if cint(v.get("everyone", 1)) else "me")
+	field = _branch_field()
+	branch = None
+	if who == "branch":
+		if not field:
+			frappe.throw(_("Events for one branch need RxPharm Setup's Event Branch: run bench migrate."))
+		branch = v.get("branch") or _branches()["my_branch"]
+		if not branch:
+			frappe.throw(_("Pick the branch."))
 	doc = _editable(v["name"]) if v.get("name") else frappe.new_doc("Event")
 	doc.update(
 		{
@@ -222,11 +265,13 @@ def save_event(values) -> dict:
 			"starts_on": starts,
 			"ends_on": ends,
 			"all_day": cint(v.get("all_day")),
-			"event_type": "Public" if cint(v.get("everyone", 1)) else "Private",
+			"event_type": "Private" if who == "me" else "Public",
 			"color": COLOURS.get(v.get("colour") or "blue", COLOURS["blue"]),
 			"description": v.get("description") or None,
 		}
 	)
+	if field:
+		doc.set(field, branch)  # rx_setup checks it's one of the maker's
 	doc.save()
 	return {"name": doc.name}
 

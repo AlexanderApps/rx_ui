@@ -5,6 +5,7 @@ bench --site <test-site> run-tests --module rx_ui.tests.test_calendar
 """
 
 import unittest
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, nowdate
@@ -73,3 +74,31 @@ class TestCalendar(unittest.TestCase):
 			C.move_event(n, add_days(nowdate(), 1))
 		with self.assertRaises(frappe.PermissionError):
 			C.delete_event(n)
+
+	def test_branch_events(self):
+		got = C.get(nowdate(), nowdate())
+		if not got["branches"] or len(frappe.get_all("Rx Branch", limit=2)) < 2:
+			self.skipTest("needs rx_setup's Event Branch and two branches")
+		b, other = frappe.get_all("Rx Branch", pluck="name", limit=2)
+		n = C.save_event({"subject": f"{TAG} branch", "date": nowdate(), "all_day": 1, "who": "branch", "branch": other})["name"]
+		e = frappe.get_doc("Event", n)
+		self.assertEqual((e.event_type, e.get(C._branch_field())), ("Public", other))
+		item = next(x for x in C.get(nowdate(), nowdate())["items"] if x["name"] == n)
+		self.assertEqual(item["branch"], other)
+		self.assertEqual(C.event(n)["branch"], other)
+		frappe.db.commit()
+		# someone at the other branch only: not on their calendar
+		clerk = "rxui-cal-other@example.com"
+		if not frappe.db.exists("User", clerk):
+			frappe.get_doc({"doctype": "User", "email": clerk, "first_name": "Cal", "send_welcome_email": 0, "roles": [{"role": "Desk User"}]}).insert(ignore_permissions=True)
+		frappe.set_user(clerk)
+		import rx_setup.events as RE
+
+		with patch.object(RE, "branches", return_value=[b]):
+			self.assertFalse([x for x in C.get(nowdate(), nowdate())["items"] if x["name"] == n])
+		with patch.object(RE, "branches", return_value=[other]):
+			self.assertTrue([x for x in C.get(nowdate(), nowdate())["items"] if x["name"] == n])
+		frappe.set_user("Administrator")
+		# just me drops the branch
+		C.save_event({"name": n, "subject": f"{TAG} branch", "date": nowdate(), "all_day": 1, "who": "me"})
+		self.assertIsNone(frappe.db.get_value("Event", n, C._branch_field()))

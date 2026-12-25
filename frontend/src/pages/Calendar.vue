@@ -4,7 +4,8 @@
        customer requests  still open, on their needed-by day (amber; late ones orange) → the request
        refills            active medication on its next refill day (violet; overdue orange) → the medication
        events             made here: click a day (or a time in Week / Day) to add one, click one to
-                          change it, drag to move it. Everyone or just me (Frappe's Public / Private).
+                          change it, drag to move it. Everyone, a branch (its staff only: rx_setup
+                          holds it) or just me (Frappe's Public / Private).
      Chips above show or hide each kind (kept on this device). A request's or a refill's day is
      its record's: dragging one puts it back. -->
 <template>
@@ -69,7 +70,7 @@
 		<div v-if="v.name && !v.can_edit" class="space-y-2 text-sm text-ink-gray-8">
 			<p>{{ when(v) }}</p>
 			<p v-if="v.description" class="whitespace-pre-line text-ink-gray-7">{{ v.description }}</p>
-			<p class="text-xs text-ink-gray-5">{{ v.everyone ? "Everyone sees it" : "Only its maker sees it" }}. Only whoever made it can change it.</p>
+			<p class="text-xs text-ink-gray-5">{{ v.branch ? `For ${v.branch}` : v.everyone ? "Everyone sees it" : "Only its maker sees it" }}. Only whoever made it can change it.</p>
 		</div>
 		<div v-else class="space-y-3">
 			<label class="block">
@@ -78,9 +79,14 @@
 			</label>
 			<div>
 				<span class="mb-1 block text-xs font-medium text-ink-gray-6">Who sees it</span>
-				<div class="flex w-fit rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="radiogroup" aria-label="Who sees it">
-					<button v-for="o in [{ k: 1, l: 'Everyone' }, { k: 0, l: 'Just me' }]" :key="o.k" type="button" role="radio" :aria-checked="v.everyone === o.k" class="rounded-3 px-3 py-1" :class="v.everyone === o.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="v.everyone = o.k">{{ o.l }}</button>
+				<div class="flex flex-wrap items-center gap-2">
+					<div class="flex w-fit rounded-4 bg-surface-gray-2 p-0.5 text-sm" role="radiogroup" aria-label="Who sees it">
+						<button v-for="o in whoOptions" :key="o.k" type="button" role="radio" :aria-checked="v.who === o.k" class="rounded-3 px-3 py-1" :class="v.who === o.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="pickWho(o.k)">{{ o.l }}</button>
+					</div>
+					<!-- the branch: a choice when the person has more than one -->
+					<Choice v-if="v.who === 'branch' && branches.length > 1" v-model="v.branch" :options="branches" label="Branch" class="min-w-40 flex-1" />
 				</div>
+				<p class="mt-1 text-xs text-ink-gray-5">{{ v.who === "branch" ? `Only ${v.branch || "the branch"}'s staff see it.` : v.who === "me" ? "Only you see it." : "Everyone sees it." }}</p>
 			</div>
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block">
@@ -134,6 +140,7 @@ import { computed, nextTick, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Button, Checkbox, Dialog, toast } from "frappe-ui";
 import { Calendar } from "frappe-ui/experimental";
+import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
@@ -184,7 +191,7 @@ const shown = computed(() =>
 			toTime: x.all_day ? "23:59" : x.to_time,
 			isFullDay: !!x.all_day,
 			color: x.colour,
-			participant: x.kind === "request" ? x.status : x.kind === "refill" ? (x.late ? "Overdue" : "Refill") : x.everyone ? "Everyone" : "Just me",
+			participant: x.kind === "request" ? x.status : x.kind === "refill" ? (x.late ? "Overdue" : "Refill") : x.branch || (x.everyone ? "Everyone" : "Just me"),
 			item: x,
 		})),
 );
@@ -224,7 +231,7 @@ async function open({ calendarEvent }) {
 	if (x.kind !== "event") return router.push(x.to);
 	try {
 		const e = await api("rx_ui.api.calendar.event", { name: x.name });
-		fill({ ...e, everyone: e.everyone ? 1 : 0, all_day: !!e.all_day, to_date: e.to_date === e.date ? null : e.to_date });
+		fill({ ...e, who: !e.everyone ? "me" : e.branch ? "branch" : "everyone", all_day: !!e.all_day, to_date: e.to_date === e.date ? null : e.to_date });
 		dlg.value = true;
 	} catch (e) {
 		toast.error(errorText(e));
@@ -280,16 +287,23 @@ function fill(x) {
 function add(day = null, time = null) {
 	const h = time ? Number(time.slice(0, 2)) : 9;
 	const pad = (n) => String(Math.min(n, 23)).padStart(2, "0");
-	fill({ subject: "", date: day || d.value?.today || iso(new Date()), to_date: null, all_day: false, from_time: `${pad(h)}:${time ? time.slice(3, 5) : "00"}`, to_time: `${pad(h + 1)}:${time ? time.slice(3, 5) : "00"}`, everyone: 1, colour: "blue", description: "", can_edit: true });
+	fill({ subject: "", date: day || d.value?.today || iso(new Date()), to_date: null, all_day: false, from_time: `${pad(h)}:${time ? time.slice(3, 5) : "00"}`, to_time: `${pad(h + 1)}:${time ? time.slice(3, 5) : "00"}`, who: "everyone", branch: d.value?.my_branch || null, colour: "blue", description: "", can_edit: true });
 	dlg.value = true;
 	nextTick(() => titleRef.value?.focus());
+}
+// who sees it: everyone, one branch (when the person has branches: rx_setup's Event Branch), just me
+const branches = computed(() => d.value?.branches || []);
+const whoOptions = computed(() => [{ k: "everyone", l: "Everyone" }, ...(branches.value.length ? [{ k: "branch", l: "My branch" }] : []), { k: "me", l: "Just me" }]);
+function pickWho(k) {
+	v.who = k;
+	if (k === "branch" && !v.branch) v.branch = d.value?.my_branch || branches.value[0] || null;
 }
 const when = (x) => `${fmtDate(x.date)}${x.to_date && x.to_date !== x.date ? ` – ${fmtDate(x.to_date)}` : ""}${x.all_day ? " · all day" : x.from_time ? ` · ${x.from_time}${x.to_time ? `–${x.to_time}` : ""}` : ""}`;
 async function save() {
 	busy.value = "save";
 	dlgError.value = "";
 	try {
-		await api("rx_ui.api.calendar.save_event", { values: JSON.stringify({ ...v, all_day: v.all_day ? 1 : 0 }) });
+		await api("rx_ui.api.calendar.save_event", { values: JSON.stringify({ ...v, all_day: v.all_day ? 1 : 0, branch: v.who === "branch" ? v.branch : null }) });
 		toast.success(v.name ? "Saved" : "Event added");
 		dlg.value = false;
 		load();
