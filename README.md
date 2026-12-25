@@ -10,8 +10,10 @@ for it, RxPharm Plus, right after Print label; its other cards stay on the desk.
 have a back button and a bottom action bar); from 768px, `DesktopShell` with the sidebar
 (Home, Drafts, then the person's screens by area, from the boot), collapsed to icons
 below 1280px. From 1280px a simple form shows its list and the open document side by
-side. Each form's typed state lives in `src/stores/` (not the page), so a change of
-frame or pane keeps it; leaving with unsaved changes asks Save draft / Leave / Stay.
+side. The page itself is drawn once, outside both frames, and moved into the one showing
+(`App.vue`'s Teleport, `src/pageView.js`): crossing 768px swaps the frame, not the page, so
+what's typed on any screen stays (a form's typed state also lives in `src/stores/`, so a
+change of pane keeps it); leaving with unsaved changes asks Save draft / Leave / Stay.
 
 **Theme.** Light, dark or system, the same setting as the desk's (User → Desk Theme,
 which the POS follows too): read at page load (set on `<html>` before the first

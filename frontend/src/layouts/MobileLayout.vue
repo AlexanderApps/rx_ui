@@ -4,7 +4,8 @@
        · To do (work waiting, with its count; drafts are in it) · Me -->
 <template>
 	<MobileShell>
-		<RouterView :key="`${viewKey}:${fresh}`" />
+		<!-- the page: drawn by App.vue and moved in here (swapping frames keeps it) -->
+		<div :ref="pageSlot" class="contents" />
 		<template #nav>
 			<MobileNav v-if="route.meta.tab">
 				<MobileNavItem label="Home" :icon="ICONS.house" :route="{ name: 'home' }" />
@@ -51,17 +52,16 @@ import { useLongPressLabels } from "@/longPress";
 import { usePullRefresh } from "@/pullRefresh";
 import { ICONS } from "@/icons";
 import { followRoute } from "@/workspace";
+import { fresh, pageSlot } from "@/pageView";
 
 const route = useRoute();
 followRoute(route);
-const viewKey = computed(() => route.params.key || route.name);
 const b = computed(() => bootNow());
 const canScan = computed(() => (b.value?.actions || []).some((a) => a.key === "lookup"));
 const sheet = ref(false);
 useLongPressLabels();
 useComeBack(route, () => fresh.value++);
 // pull to refresh: the page drawn afresh (its own loading), the counts fetched again
-const fresh = ref(0);
 const { pull, busy, READY } = usePullRefresh(
 	() => document.querySelector('[data-slot="mobile-shell-scroll"]'),
 	async () => {

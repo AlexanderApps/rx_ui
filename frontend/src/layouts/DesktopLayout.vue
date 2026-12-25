@@ -1,16 +1,16 @@
-<!-- Desktop frame (768px and wider): the sidebar, a pinned page header, the page.
-     Pages with panes that scroll on their own (list and document side by side)
-     turn the page scroll off. -->
+<!-- Desktop frame (768px and wider): the sidebar, a pinned page header, the page (drawn by
+     App.vue and moved in here, so swapping frames keeps it). Pages with panes that scroll on
+     their own (list and document side by side) turn the page scroll off. -->
 <template>
 	<DesktopShell :scroll="!split">
 		<template #sidebar><AppSidebar /></template>
-		<RouterView :key="`${viewKey}:${fresh}`" />
+		<div :ref="pageSlot" class="contents" />
 	</DesktopShell>
 	<SearchDialog v-model:open="searchOpen" />
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { DesktopShell } from "frappe-ui";
 import AppSidebar from "@/components/AppSidebar.vue";
@@ -20,6 +20,7 @@ import { isWide } from "@/screen";
 import { useComeBack } from "@/comeBack";
 import { listKeys } from "@/listKeys";
 import { followRoute, workspaceKeys } from "@/workspace";
+import { fresh, pageSlot } from "@/pageView";
 
 const route = useRoute();
 followRoute(route);
@@ -39,9 +40,6 @@ function key(e) {
 onMounted(() => window.addEventListener("keydown", key));
 onBeforeUnmount(() => window.removeEventListener("keydown", key));
 
-// one view for a list and its documents: choosing another keeps the list as it was
-const viewKey = computed(() => route.meta.view || route.params.key || route.name);
 // back after a while in another tab (the till, the desk): a list drawn afresh (comeBack)
-const fresh = ref(0);
 useComeBack(route, () => fresh.value++);
 </script>
