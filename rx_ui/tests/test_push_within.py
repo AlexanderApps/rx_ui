@@ -242,3 +242,74 @@ class TestTransferPrints(TestPushWithin):
 		self.assertIn("Pick Sheet", sheet)
 		self.assertIn("Box", sheet)
 		self.assertIn("Through transit", sheet)
+
+
+class TestTransferPickLists(TestPushWithin):
+	"""A draft sent without a request: pick list made, locks the lines, sent exactly as picked."""
+
+	test_context_lists_the_branchs_warehouses = test_store_to_shop = test_refused = None
+	test_another_branchs_store = test_draft_then_send = test_discard = test_in_boxes = None
+
+	def draft(self, qty=4):
+		if not self.other:
+			self.skipTest("no other branch")
+		return transfers.push(self.store, lines=[{"item_code": ITEM, "qty": qty}], through_transit=1, to_warehouse=self.other, draft=1)["name"]
+
+	def test_next_step_of_a_draft(self):
+		name = self.draft()
+		step = transfers.next_step("draft", name)
+		self.assertEqual((step["state"], [a["key"] for a in step["actions"]]), ("Draft", ["send", "make_pick"]))
+		self.assertEqual([p["label"] for p in step["progress"]], ["Draft", "Sent", "Received"])
+
+	def test_pick_list_decides_what_is_sent(self):
+		name = self.draft()
+		pick = transfers.pick_draft(name)
+		self.assertEqual(frappe.db.get_value("Pick List", pick, "rx_transfer"), name)
+		self.assertEqual(transfers.push_draft(name)["pick_list"], pick)
+		self.assertEqual(transfers.next_step("draft", name)["actions"][0]["key"], "send_picked")
+		with self.assertRaises(frappe.ValidationError):  # the lines can't change while it's open
+			transfers.push(self.store, lines=[{"item_code": ITEM, "qty": 1}], through_transit=1, to_warehouse=self.other, name=name, draft=1)
+		pl = frappe.get_doc("Pick List", pick)
+		pl.locations[0].picked_qty = 3  # found 3 of 4
+		pl.save()
+		out = transfers.send_picked(pick)
+		self.assertEqual(out["name"], name)
+		self.assertEqual([(r.qty, r.pick_list_item) for r in frappe.get_doc("Stock Entry", name).items], [(3, pl.locations[0].name)])
+		self.assertEqual(frappe.db.get_value("Pick List", pick, ["docstatus", "status"]), (1, "Completed"))
+		self.assertIn("Picked", [p["label"] for p in transfers.next_step("transfer", name)["progress"]])
+
+	def test_discarding_the_draft_takes_its_pick_list(self):
+		name = self.draft()
+		pick = transfers.pick_draft(name)
+		transfers.discard_push(name)
+		self.assertFalse(frappe.db.exists("Pick List", pick))
+
+	def test_changed_from_suggested(self):
+		from types import SimpleNamespace
+
+		se = SimpleNamespace(items=[frappe._dict(item_code="X", s_warehouse="W", batch_no="B2", transfer_qty=2)])
+		with patch.object(transfers, "batches", return_value=[{"batch_no": "B1", "qty": 5}, {"batch_no": "B2", "qty": 5}]), patch.object(transfers, "_area_field", return_value="area"):
+			self.assertTrue(transfers._changed(se))  # B1 expires first and holds it all
+			se.items[0].batch_no = "B1"
+			self.assertFalse(transfers._changed(se))
+			se.items[0].transfer_qty = 7
+			se.items.append(frappe._dict(item_code="X", s_warehouse="W", batch_no="B2", transfer_qty=0))
+			self.assertFalse(transfers._changed(se))  # 7 needs both
+			se.items[0].area = "Shelf 2"
+			self.assertTrue(transfers._changed(se))  # an area chosen
+
+	def test_assign_rider(self):
+		courier = frappe.db.get_value("Rx Courier", {"disabled": 0}, "name") if frappe.db.exists("DocType", "Rx Courier") else None
+		if not courier:
+			self.skipTest("no rider")
+		name = self.send(self.other, through_transit=1)["name"]
+		step = transfers.next_step("transfer", name)
+		rider = next((a for a in step["actions"] if a["key"] == "rider"), None)
+		if not rider:  # the tester can receive it too: receiving comes first then
+			self.assertEqual(step["actions"][0]["key"], "receive")
+		got = transfers.assign_rider(name, courier)
+		self.assertTrue(got["delivery"])
+		labels = [p["label"] for p in transfers.next_step("transfer", name)["progress"]]
+		self.assertEqual(labels[-3:], ["Out for delivery", "Delivered", "Received"])
+		with self.assertRaises(frappe.ValidationError):
+			transfers.assign_rider(name, courier)  # it has one

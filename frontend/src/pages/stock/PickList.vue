@@ -1,8 +1,9 @@
 <!-- /pick-lists/<name> (rx_ui.api.pick_lists): one pick list. Each line: the item, where it
      is (warehouse, areas), the batch and how much was asked. A draft is changed as the picker
      found the shelf: the quantity picked (0 takes the line off: delivered short) and the
-     batch taken; then Save, Print, Confirm picked (a sales order's) or Discard. A sales
-     order's is also confirmed by its next step (the order's page). -->
+     batch taken; then Save, Print, Confirm picked (a sales order's), Confirm picked & send (a
+     transfer's: sends exactly what was picked) or Discard. Either is also confirmed by the
+     next step on its order or transfer. -->
 <template>
 	<PageTop :title="d ? d.source.who || d.name : 'Pick list'" :subtitle="d ? `${d.name} · ${d.source.kind}${d.source.names.length ? ` ${d.source.names.join(', ')}` : ''}` : ''" :crumbs="[{ label: 'Pick lists', to: '/pick-lists' }]">
 		<template v-if="d" #actions>
@@ -20,7 +21,7 @@
 			<section class="mb-3 flex flex-wrap items-center gap-2 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 				<Badge :theme="d.state === 'Draft' ? 'amber' : d.state === 'Completed' ? 'green' : 'blue'" :label="d.state === 'Draft' ? 'To pick' : d.state === 'Open' ? 'Picked' : d.state" />
 				<span class="min-w-0 flex-1 text-ink-gray-6">
-					<template v-if="d.state === 'Draft'">Change what was picked, then save. {{ d.purpose === "Delivery" ? "It's confirmed here or by the order's next step." : "It's sent from its transfer request." }}</template>
+					<template v-if="d.state === 'Draft'">Change what was picked, then save. {{ d.purpose === "Delivery" ? "It's confirmed here or by the order's next step." : "Then confirm and send: exactly what's picked is sent." }}</template>
 					<template v-else-if="d.state === 'Open'">Picked: waiting to be delivered.</template>
 					<template v-else>{{ d.state }}.</template>
 				</span>
@@ -52,9 +53,10 @@
 				</li>
 			</ul>
 
-			<div v-if="d.can_edit || d.can_confirm || d.can_discard" class="mt-4 flex flex-wrap items-center gap-2">
+			<div v-if="d.can_edit || d.can_confirm || d.can_send || d.can_discard" class="mt-4 flex flex-wrap items-center gap-2">
 				<Button v-if="d.can_edit" variant="solid" size="md" icon-left="lucide-save" :loading="busy === 'save'" :disabled="!dirty || !!busy" @click="save">Save picks</Button>
 				<Button v-if="d.can_confirm" :variant="dirty ? 'subtle' : 'solid'" size="md" icon-left="lucide-check" :loading="busy === 'confirm'" :disabled="dirty || !!busy" :title="dirty ? 'Save the picks first' : ''" @click="confirm">Confirm picked</Button>
+				<Button v-if="d.can_send" :variant="dirty ? 'subtle' : 'solid'" size="md" icon-left="lucide-send" :loading="busy === 'send'" :disabled="dirty || !!busy" :title="dirty ? 'Save the picks first' : 'Sends exactly what was picked'" @click="send">Confirm picked &amp; send</Button>
 				<Button v-if="d.can_discard" variant="ghost" size="md" icon-left="lucide-trash-2" class="ms-auto text-ink-red-7" :loading="busy === 'discard'" :disabled="!!busy" @click="discard">Discard</Button>
 			</div>
 		</template>
@@ -69,6 +71,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { api, errorText } from "@/api";
+import { refreshCounts } from "@/boot";
 import { useLeaveGuard } from "@/leave";
 import { date, qty } from "@/format";
 
@@ -121,6 +124,14 @@ const confirm = () =>
 	act("confirm", async () => {
 		show(await api("rx_ui.api.pick_lists.confirm", { name, modified: d.value.modified }));
 		toast.success(`${name} confirmed`);
+	});
+const send = () =>
+	act("send", async () => {
+		const r = await api("rx_ui.api.transfers.send_picked", { pick_list: name });
+		dirty.value = false;
+		toast.success(`${r.name} sent`);
+		refreshCounts();
+		router.replace(`/transfers/arrive/${encodeURIComponent(r.name)}?from=sent`);
 	});
 const discard = () =>
 	act("discard", async () => {

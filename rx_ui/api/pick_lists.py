@@ -10,7 +10,8 @@ A draft can be changed here as the picker found the shelf, without the desk:
 then printed (Rx Pick List), confirmed (a sales order's: the step that moves the stock does
 it too, rx_setup.sell_steps), or discarded. Lines changed here keep their place: the pick
 list is marked "pick manually", so ERPNext doesn't lay the locations out again on save.
-A transfer request's pick list is sent from the request (Transfers), not confirmed here.
+A transfer's pick list (a request's, or a draft's sent without one) is confirmed here or on the
+transfer: "Confirm picked & send" sends exactly what was picked (rx_ui.api.transfers.send_picked).
 """
 
 from __future__ import annotations
@@ -75,6 +76,10 @@ def _source(doc) -> dict:
 		return {"kind": "Sales order", "names": sos, "who": cust, "to": f"/f/sales_order/{frappe.utils.quote(sos[0])}" if len(sos) == 1 else None}
 	if mrs:
 		return {"kind": "Transfer request", "names": mrs, "who": None, "to": f"/transfers/send/{frappe.utils.quote(mrs[0])}" if len(mrs) == 1 else None}
+	if doc.get("rx_transfer"):
+		draft = frappe.db.get_value("Stock Entry", doc.rx_transfer, "docstatus") == 0
+		to = f"/transfers/push/{frappe.utils.quote(doc.rx_transfer)}" if draft else f"/transfers/arrive/{frappe.utils.quote(doc.rx_transfer)}?from=sent"
+		return {"kind": "Transfer", "names": [doc.rx_transfer], "who": None, "to": to}
 	return {"kind": PURPOSES.get(doc.purpose, doc.purpose), "names": [], "who": None, "to": None}
 
 
@@ -155,8 +160,10 @@ def _view(doc) -> dict:
 		"source": src,
 		"lines": lines,
 		"can_edit": can_edit,
-		# a sales order's pick list may be confirmed here; a transfer's is sent from its request
+		# a sales order's pick list is confirmed here (its order delivers from it); a transfer's
+		# is confirmed and sent at once
 		"can_confirm": draft and doc.purpose == "Delivery" and bool(frappe.has_permission(PL, "submit", doc=doc)),
+		"can_send": draft and doc.purpose == "Material Transfer" and bool(doc.get("material_request") or doc.get("rx_transfer")) and bool(frappe.has_permission(PL, "submit", doc=doc)),
 		"can_discard": draft and bool(frappe.has_permission(PL, "delete", doc=doc)),
 		"print_url": f"/printview?{q}&format=Rx%20Pick%20List&no_letterhead=1&trigger_print=1",
 		"desk_url": f"/app/pick-list/{frappe.utils.quote(doc.name)}",

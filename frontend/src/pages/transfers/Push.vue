@@ -1,8 +1,10 @@
 <!-- Send stock straight to another branch (no request): from one of my warehouses, through
      the branch's transit unless told otherwise, into its shop or its store (a branch with both
      shows each). For managers of both branches (rx_setup). Or within the branch: to another of
-     its warehouses for sale (Stores to Retail), straight. A line in any of the item's units. Save
-     it as a draft (nothing moves, nobody's told) and finish it later (Transfers → Drafts). -->
+     its warehouses for sale (Stores to Retail), straight. A line in any of the item's units, from
+     an area (Auto, or one chosen). Save it as a draft (nothing moves, nobody's told) and finish it
+     later (Transfers → Drafts). A saved draft has the Next step card: Send, or Make pick list;
+     a batch or area other than suggested makes one too. While it's open it decides what's sent. -->
 <template>
 	<PageTop
 		:desk="name ? `/app/stock-entry/${encodeURIComponent(name)}` : '/app/stock-entry?purpose=Material%20Transfer'"
@@ -12,8 +14,7 @@
 	>
 		<template v-if="ctx && !done" #actions>
 			<Button v-if="name" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
-			<Button v-if="name" variant="subtle" size="sm" icon-left="lucide-printer" :disabled="busy || saving" title="What to take from the shelves, in walking order" @click="printPick">Pick sheet</Button>
-			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" />
+			<SendBar v-if="!locked" :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -38,8 +39,10 @@
 					<Checkbox v-if="target?.transit" v-model="transit" size="md" label="Through their transit (they receive it)" />
 					<Checkbox v-if="ctx.rider && transit && target?.transit" v-model="rider" size="md" label="A rider takes it" />
 				</section>
+				<TransferNext v-if="name" kind="draft" :name="name" :rider="rider" :disabled="!ok || saving" :reload="nk" class="mt-3" @send="send" @make-pick="makePick" @sent="sentPicked" @changed="reloadDraft" />
+				<p v-if="locked" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-gray-1 px-3 py-2.5 text-sm text-ink-gray-6">The lines are on pick list {{ pickList }}: record there what was found on the shelves. To change them here, discard the pick list.</p>
 
-				<div class="relative mt-3">
+				<div v-if="!locked" class="relative mt-3">
 					<div class="flex h-10 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
 						<span class="lucide-scan-barcode size-4 text-ink-gray-5" />
 						<input
@@ -61,8 +64,8 @@
 					</ul>
 				</div>
 
-				<div v-if="!lines.length" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan or search what you're sending.</div>
-				<div class="mt-2 grid items-start gap-2 @3xl:grid-cols-2">
+				<div v-if="!lines.length && !locked" class="mt-3 rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">Scan or search what you're sending.</div>
+				<div v-if="!locked" class="mt-2 grid items-start gap-2 @3xl:grid-cols-2">
 					<article v-for="row in lines" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
 						<div class="flex items-start gap-3">
 							<div class="min-w-0 flex-1">
@@ -85,13 +88,17 @@
 							</button>
 						</div>
 						<BatchSelect v-if="row.has_batch_no" v-model="row.batch_no" class="mt-2" :batches="row.batches" :label="`Batch of ${row.item_name}`" :invalid="!row.batch_no" />
+						<div v-if="row.areas && row.qty > 0" class="mt-2 flex items-center gap-2">
+							<span class="lucide-map-pin size-4 shrink-0 text-ink-gray-5" />
+							<Choice v-model="row.area" :options="areaOptions(row)" :label="`Area of ${row.item_name}`" height="8" class="flex-1" />
+						</div>
 						<div v-if="problem(row)" class="mt-1.5 text-xs text-ink-red-7">{{ problem(row) }}</div>
 					</article>
 				</div>
 			</template>
 		</template>
 	</div>
-	<ActionBar v-if="ctx?.warehouses.length && !done"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" /></ActionBar>
+	<ActionBar v-if="ctx?.warehouses.length && !done && !locked"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide draftable :can-draft="canDraft" :saving="saving" @go="send" @draft="saveDraft" /></ActionBar>
 </template>
 
 <script setup>
@@ -104,7 +111,6 @@ import ActionBar from "@/components/ActionBar.vue";
 import BatchSelect from "@/components/BatchSelect.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
-import { pickSheet } from "./prints.js";
 import QtyStepper from "@/components/QtyStepper.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
@@ -112,6 +118,8 @@ import { qty } from "@/format";
 import { confirmAction, useLeaveGuard } from "@/leave";
 import SendBar from "./SendBar.vue";
 import SentDone from "./SentDone.vue";
+import TransferNext from "./TransferNext.vue";
+import { AUTO, areaOf, areaOptions, areaProblem } from "./areas.js";
 
 const ctx = ref(null);
 const from = ref(null);
@@ -149,14 +157,15 @@ async function loadDraft(n) {
 	const d = await api("rx_ui.api.transfers.push_draft", { name: n });
 	from.value = d.from_warehouse;
 	transit.value = d.through_transit;
-	lines.value = d.lines.map((l) => ({ ...l, key: ++seq }));
+	lines.value = d.lines.map((l) => ({ ...l, key: ++seq, area: l.area || AUTO }));
+	pickList.value = d.pick_list;
 	// the destination as the list offers it: a warehouse ("wh:…"), or a branch by its name
 	const asWh = WH + d.to_warehouse;
 	to.value = targets.value.some((t) => t.value === asWh) ? asWh : d.to_branch;
 }
 
 // the draft's content, to tell whether it changed since saved
-const sig = () => JSON.stringify([from.value, to.value, transit.value, lines.value.map((l) => [l.item_code, Number(l.qty) || 0, l.uom, l.batch_no])]);
+const sig = () => JSON.stringify([from.value, to.value, transit.value, lines.value.map((l) => [l.item_code, Number(l.qty) || 0, l.uom, l.batch_no, areaOf(l)])]);
 const canDraft = computed(() => !!from.value && !!to.value && lines.value.length > 0 && !busy.value);
 
 function payload() {
@@ -165,17 +174,38 @@ function payload() {
 		from_warehouse: from.value,
 		to_branch: picked ? null : to.value,
 		to_warehouse: picked ? to.value.slice(WH.length) : null,
-		lines: sending.value.map((l) => ({ item_code: l.item_code, qty: Number(l.qty), uom: l.uom, batch_no: l.batch_no })),
+		lines: sending.value.map((l) => ({ item_code: l.item_code, qty: Number(l.qty), uom: l.uom, batch_no: l.batch_no, area: areaOf(l) })),
 		through_transit: transit.value && target.value?.transit ? 1 : 0,
 		name: name.value,
 	};
 }
 
-// the pick sheet prints what's saved: changes are saved first
-async function printPick() {
-	const w = window.open("", "_blank");
-	if (sig() !== saved) await saveDraft();
-	if (w) w.location.href = pickSheet(name.value);
+// a pick list (Stock → Pick lists) of what's saved: changes are saved first. While it's open
+// it decides what's sent: the lines here give way to it (the Next step card)
+const pickList = ref(null);
+const nk = ref(0); // bumps the Next step card
+const locked = computed(() => !!pickList.value);
+async function makePick() {
+	if (!name.value || sig() !== saved) await saveDraft();
+	if (!name.value || pickList.value) return; // saving made one (a batch or area changed)
+	try {
+		pickList.value = await api("rx_ui.api.transfers.pick_draft", { name: name.value });
+		toast.success(`Pick list ${pickList.value} made`);
+		refreshCounts();
+		nk.value++;
+	} catch (e) {
+		error.value = errorText(e);
+	}
+}
+async function reloadDraft() {
+	await loadDraft(name.value);
+	saved = sig();
+	nk.value++;
+}
+function sentPicked(got) {
+	done.value = got;
+	saved = sig();
+	toast.success(`${got.name} sent`);
 }
 
 async function saveDraft() {
@@ -189,7 +219,11 @@ async function saveDraft() {
 			name.value = got.name;
 			router.replace(`/transfers/push/${encodeURIComponent(got.name)}`);
 		}
-		toast.success(`Draft ${got.name} saved`);
+		if (got.pick_list) {
+			pickList.value = got.pick_list;
+			toast.success(`Draft ${got.name} saved, with pick list ${got.pick_list}: a batch or area isn't the suggested one`);
+		} else toast.success(`Draft ${got.name} saved`);
+		nk.value++;
 		refreshCounts();
 	} catch (e) {
 		error.value = errorText(e);
@@ -262,7 +296,7 @@ function lookup(now) {
 function add(it) {
 	const same = lines.value.find((l) => l.item_code === it.item_code && l.uom === it.uom);
 	if (same) same.qty = (Number(same.qty) || 0) + 1;
-	else lines.value.push({ ...it, key: ++seq, qty: 1, batch_no: it.batches[0]?.batch_no || null });
+	else lines.value.push({ ...it, key: ++seq, qty: 1, batch_no: it.batches[0]?.batch_no || null, area: AUTO });
 	find.value = "";
 	found.value = [];
 }
@@ -277,7 +311,7 @@ function problem(row) {
 		if (b && q > b.qty + 1e-9) return `Only ${qty(inUnit(row, b.qty))} ${row.uom} in batch ${b.batch_no}`;
 	}
 	if (q > row.in_stock + 1e-9) return `Only ${qty(inUnit(row, row.in_stock))} ${row.uom} in stock`;
-	return "";
+	return areaProblem(row, lines.value);
 }
 const issues = computed(() => lines.value.map(problem).filter(Boolean));
 const ok = computed(() => !!to.value && sending.value.length > 0 && !issues.value.length && !busy.value);
@@ -298,5 +332,5 @@ async function send() {
 	}
 }
 
-useLeaveGuard(() => !done.value && sig() !== saved && lines.value.length > 0);
+useLeaveGuard(() => !done.value && !locked.value && sig() !== saved && lines.value.length > 0);
 </script>

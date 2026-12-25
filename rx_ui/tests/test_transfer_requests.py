@@ -124,3 +124,31 @@ class TestFromAStoreWithoutABranch(TestRequests):
 	test_waits_for_the_sending_branchs_manager = None
 	test_approved_then_to_send_declined_then_listed_with_why = None
 	test_waiting_note_on_the_request = None
+
+	def test_pick_list_then_confirm_picked_and_send(self):
+		"""Request → pick list (it decides what's sent) → confirm picked & send → recall takes it back."""
+		from rx_setup import transfer_requests as TR
+
+		frappe.set_user(APPROVER)
+		TR.approve(self.name)
+		frappe.set_user(SENDER)
+		if not frappe.has_permission("Pick List", "create"):
+			self.skipTest("the sender can't make pick lists")
+		self.assertEqual([a["key"] for a in UT.next_step("request", self.name)["actions"]], ["send", "make_pick"])
+		l = UT.request(self.name)["lines"][0]
+		line = {"mr_item": l["mr_item"], "qty": 1, "batch_no": l["batches"][0]["batch_no"] if l["has_batch_no"] else None}
+		pick = UT.pick_list(self.name, [line])
+		step = UT.next_step("request", self.name)
+		self.assertEqual((step["state"], step["actions"][0]["key"]), ("Picking", "send_picked"))
+		self.assertIn("Picked", [p["label"] for p in step["progress"]])
+		with self.assertRaises(frappe.ValidationError):  # while it's open, only the pick list sends
+			UT.send(self.name, [line])
+		out = UT.send_picked(pick)
+		self.assertEqual(out["pick_list"], pick)
+		self.assertEqual(frappe.db.get_value("Pick List", pick, "status"), "Completed")
+		after = UT.next_step("transfer", out["name"])
+		self.assertEqual([d["label"] for d in after["docs"]][:2], ["Request", "Pick list"])
+		self.assertEqual([p["label"] for p in after["progress"]][:3], ["Request", "Picked", "Sent"])
+		frappe.set_user("Administrator")
+		TR.recall(out["name"], "test")
+		self.assertEqual(frappe.db.get_value("Pick List", pick, "docstatus"), 2)  # it goes with its transfer

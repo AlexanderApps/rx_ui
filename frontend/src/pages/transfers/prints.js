@@ -4,5 +4,3 @@ const url = (name, format) =>
 
 // travels with the stock: from/to, lines, Issued / Carried / Received by
 export const transferNote = (name) => url(name, "Rx Transfer Note");
-// for whoever picks a draft from the shelves, in walking order
-export const pickSheet = (name) => url(name, "Rx Transfer Pick Sheet");

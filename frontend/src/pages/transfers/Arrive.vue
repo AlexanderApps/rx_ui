@@ -1,10 +1,10 @@
-<!-- A transfer: where it stands (TransferSteps) and what was sent. On its way: what arrived in
+<!-- A transfer: its Next step (TransferNext: how far it is, receive, assign a rider, print the
+     transfer note, refuse or recall) and what was sent. On its way: what arrived in
      good condition, what's damaged (to the branch's Expired-Damaged), the rest stays on its
      way; a manager can mark the rest lost. A straight move (Moved) is only to look at. -->
 <template>
 	<PageTop :desk="a?.desk_url || ''" :title="title" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: listUrl }]">
 		<template v-if="a" #actions>
-			<a v-if="printable" :href="transferNote(a.name)" target="_blank"><Button :variant="receiving ? 'ghost' : 'subtle'" size="sm" icon-left="lucide-printer">Transfer note</Button></a>
 			<template v-if="receiving">
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ totals.received }} in · {{ totals.damaged }} damaged · {{ totals.missing }} missing</div>
@@ -35,7 +35,7 @@
 				{{ a.from_label }} → {{ a.to_label }}<template v-if="!a.transit"> · straight in, nothing to receive</template>
 				<span v-if="a.delivery"> · delivery {{ a.delivery.name }}</span>
 			</p>
-			<TransferSteps :status="a.status" />
+			<TransferNext kind="transfer" :name="name" :reload="nk" class="mb-3" @receive="receive" @refuse="back = 'refuse'" @recall="back = 'recall'" @changed="load" />
 			<div v-if="!a.can_receive && a.lines.length" class="mb-3 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-3 py-2.5 text-sm text-ink-amber-7">
 				{{ a.to_label }}'s staff receive this transfer. You can see what's on its way.
 			</div>
@@ -82,15 +82,7 @@
 				Never coming? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="writeOff">Mark what's still on its way lost</button>
 				<span class="text-ink-gray-5"> (to {{ a.to_label }}'s Expired-Damaged, for writing off)</span>
 			</div>
-			<div v-if="a.can_refuse" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
-				Don't want it? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="back = 'refuse'">Refuse it and send it all back</button>
-				<span class="text-ink-gray-5"> to {{ a.from_label }}</span>
-			</div>
-			<div v-if="a.can_recall" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-3 py-2.5 text-sm text-ink-gray-7">
-				Sent by mistake? <button class="font-medium text-ink-red-7 underline" :disabled="busy" @click="back = 'recall'">Recall it</button>
-				<span class="text-ink-gray-5"> before {{ a.to_label }} receives it: the stock comes back to you{{ a.delivery ? " and the delivery is cancelled" : "" }}.</span>
-			</div>
-			<div v-else-if="a.recall_why && a.lines.length" class="mt-4 text-sm text-ink-gray-5">Can't recall it: {{ a.recall_why }}</div>
+			<div v-if="!a.can_recall && a.recall_why && a.lines.length" class="mt-4 text-sm text-ink-gray-5">Can't recall it: {{ a.recall_why }}</div>
 			<a :href="a.desk_url" class="mt-4 block text-sm text-ink-gray-6 hover:text-ink-gray-9">Open {{ a.name }} in the desk →</a>
 		</template>
 	</div>
@@ -127,8 +119,7 @@ import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
 import QtyStepper from "@/components/QtyStepper.vue";
 import ReasonDialog from "@/components/ReasonDialog.vue";
-import TransferSteps from "./TransferSteps.vue";
-import { transferNote } from "./prints.js";
+import TransferNext from "./TransferNext.vue";
 import { api, errorText } from "@/api";
 import { refreshCounts } from "@/boot";
 import { date, qty } from "@/format";
@@ -141,11 +132,10 @@ const rows = ref([]);
 const busy = ref(false);
 const error = ref("");
 const finished = ref(null);
+const nk = ref(0); // bumps the Next step card
 
 const sub = computed(() => (a.value ? `${name} · to ${a.value.to_label}` : name));
 const receiving = computed(() => !!(a.value?.lines.length && a.value.can_receive && !finished.value));
-// the desk doesn't print a cancelled (recalled) entry
-const printable = computed(() => a.value && !["Recalled", "Cancelled", "Draft"].includes(a.value.status?.state));
 const title = computed(() => (!a.value ? "Transfer" : a.value.transit ? `From ${a.value.from_label}` : `Moved to ${a.value.to_label}`));
 // back to the tab it was opened from (Sent or Arriving)
 const listUrl = `/transfers?tab=${route.query.from === "sent" ? "sent" : "arriving"}`;
@@ -153,6 +143,7 @@ const listUrl = `/transfers?tab=${route.query.from === "sent" ? "sent" : "arrivi
 async function load() {
 	try {
 		a.value = await api("rx_ui.api.transfers.arrival", { name });
+		nk.value++;
 		// everything arrived fine, unless the person says otherwise
 		rows.value = a.value.lines.map((l) => ({ ...l, received: l.remaining, damaged: 0 }));
 	} catch (e) {

@@ -498,7 +498,7 @@ def _set_batch(row, batch_no: str | None, has_batch: bool, label: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def send(name: str, lines, rider: int = 0) -> dict:
+def send(name: str, lines, rider: int = 0, _pick: str | None = None) -> dict:
 	"""Send for a request: lines = [{mr_item, qty, batch_no, area}] (a request line can come
 	twice, in two batches or areas). area: where in the warehouse it's taken from; empty:
 	rx_setup picks the area(s) holding it. Submitted at once: the stock leaves now."""
@@ -508,6 +508,7 @@ def send(name: str, lines, rider: int = 0) -> dict:
 	lines = _lines(lines)
 	mr = frappe.get_doc(MR, name)
 	mr.check_permission("read")
+	_unlocked(_draft_pick(mr=name), _pick)
 	se = make_stock_entry(name)
 	mapped = {r.material_request_item: r.as_dict() for r in se.items}
 	left = {i.name: flt(i.qty) - flt(i.ordered_qty) for i in mr.items}
@@ -523,16 +524,17 @@ def send(name: str, lines, rider: int = 0) -> dict:
 			frappe.throw(_("{0}: only {1} left to send.").format(src.get("item_name"), frappe.format(left[l.mr_item])))
 		row = {k: v for k, v in src.items() if k not in ("name", "idx", "parent", "creation", "modified", "serial_and_batch_bundle")}
 		cf = flt(row.get("conversion_factor")) or 1
-		row.update(qty=flt(l.qty), transfer_qty=flt(l.qty) * cf)
+		row.update(qty=flt(l.qty), transfer_qty=flt(l.qty) * cf, pick_list_item=l.get("pick_list_item"))
 		row = frappe._dict(row)
 		_set_batch(row, l.get("batch_no"), has_batch.get(row.item_code), row.get("item_name") or row.item_code)
 		if area := _check_area(l.get("area"), row.s_warehouse, row.get("item_name") or row.item_code):
 			row[_la().fields()[0]] = area
 		rows.append(row)
 	se.set("items", rows)
+	se.pick_list = _pick or _record_pick(se, mr=name)
 	se.insert()
 	se.submit()
-	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None}
+	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None, "pick_list": se.pick_list}
 	if cint(rider) and se.add_to_transit and _rider_ok():
 		out["delivery"] = _rider(se.name)
 	return out
@@ -549,12 +551,7 @@ def pick_list(name: str, lines) -> str:
 	mr.check_permission("read")
 	items = {i.name: i for i in mr.items}
 	has_batch = {r.name: cint(r.has_batch_no) for r in frappe.get_all("Item", {"name": ("in", [i.item_code for i in mr.items])}, ["name", "has_batch_no"])}
-	existing = frappe.db.get_value("Pick List", {"material_request": name, "docstatus": 0}, "name")
-	pl = frappe.get_doc("Pick List", existing) if existing else frappe.new_doc("Pick List")
-	if not existing:
-		pl.update({"company": mr.company, "purpose": "Material Transfer", "material_request": name, "pick_manually": 1})
-	pl.pick_manually = 1
-	pl.set("locations", [])
+	rows = []
 	for l in lines:
 		i = items.get(l.mr_item)
 		if not i:
@@ -562,27 +559,179 @@ def pick_list(name: str, lines) -> str:
 		src = i.from_warehouse or mr.set_from_warehouse
 		if has_batch.get(i.item_code) and not l.get("batch_no"):
 			frappe.throw(_("{0}: choose the batch.").format(i.item_name))
-		cf = flt(i.conversion_factor) or 1
+		rows.append(
+			frappe._dict(
+				item_code=i.item_code, item_name=i.item_name, warehouse=src, qty=flt(l.qty), uom=i.uom, stock_uom=i.stock_uom,
+				conversion_factor=flt(i.conversion_factor) or 1, batch_no=l.get("batch_no") if has_batch.get(i.item_code) else None,
+				area=_check_area(l.get("area"), src, i.item_name), material_request_item=i.name,
+			)
+		)
+	return _save_pick(mr.company, rows, mr=name).name
+
+
+# ---- pick lists of transfers ----------------------------------------------------------------------------
+# A transfer (a request, or a draft sent without one) may get a Pick List: when asked for, or
+# when a line's batch or area isn't the one suggested (earliest expiry first; the area rx_setup
+# would take it from), so where it was really taken from is on record. While a draft pick
+# list is open it decides what's sent: its lines are picked (Stock → Pick lists), then
+# "Confirm picked & send" sends exactly that, and the pick list closes (Completed).
+PL = "Pick List"
+
+
+def _draft_pick(mr: str | None = None, se: str | None = None) -> str | None:
+	if mr:
+		return frappe.db.get_value(PL, {"material_request": mr, "docstatus": 0}, "name")
+	if se and frappe.get_meta(PL).has_field("rx_transfer"):
+		return frappe.db.get_value(PL, {"rx_transfer": se, "docstatus": 0}, "name")
+	return None
+
+
+def _unlocked(pick: str | None, sending_from: str | None) -> None:
+	"""While a draft pick list is open, only it sends (or changes) the transfer."""
+	if pick and pick != sending_from:
+		frappe.throw(
+			_("Pick list {0} decides what's sent: confirm it was picked and send from it, or discard it to change the lines.").format(pick),
+			title=_("Pick list open"),
+		)
+
+
+def _save_pick(company: str, rows: list, mr: str | None = None, transfer: str | None = None, existing: str | None = None):
+	"""The transfer's draft pick list with these rows (each: item_code, item_name, warehouse,
+	qty in its uom, uom, stock_uom, conversion_factor, batch_no, area, material_request_item)."""
+	existing = existing or _draft_pick(mr=mr, se=transfer)
+	pl = frappe.get_doc(PL, existing) if existing else frappe.new_doc(PL)
+	pl.update({"company": company, "purpose": "Material Transfer", "pick_manually": 1})
+	if mr:
+		pl.material_request = mr
+	if transfer:
+		pl.rx_transfer = transfer
+	pl.set("locations", [])
+	for r in rows:
+		cf = flt(r.conversion_factor) or 1
 		pl.append(
 			"locations",
 			{
-				"item_code": i.item_code,
-				"item_name": i.item_name,
-				"warehouse": src,
-				"qty": flt(l.qty),
-				"uom": i.uom,
-				"stock_uom": i.stock_uom,
+				"item_code": r.item_code,
+				"item_name": r.item_name,
+				"warehouse": r.warehouse,
+				"qty": flt(r.qty),
+				"uom": r.uom or r.stock_uom,
+				"stock_uom": r.stock_uom,
 				"conversion_factor": cf,
-				"stock_qty": flt(l.qty) * cf,
-				"batch_no": l.get("batch_no") if has_batch.get(i.item_code) else None,
+				"stock_qty": flt(r.qty) * cf,
+				"batch_no": r.batch_no or None,
 				"use_serial_batch_fields": 1,
-				"material_request": name,
-				"material_request_item": i.name,
-				"rx_area": _check_area(l.get("area"), src, i.item_name),
+				"material_request": mr,
+				"material_request_item": r.get("material_request_item"),
+				"rx_area": r.area or None,
 			},
 		)
 	pl.save()
+	return pl
+
+
+def _fefo(item: str, warehouse: str, stock_qty: float) -> list[str]:
+	"""The batches the suggestion takes the quantity from: earliest expiry first."""
+	out, need = [], stock_qty
+	for b in batches(item, warehouse):
+		if need <= 1e-9:
+			break
+		out.append(b["batch_no"])
+		need -= flt(b["qty"])
+	return out
+
+
+def _area_field() -> str | None:
+	LA = _la()
+	return LA.fields()[0] if LA else None
+
+
+def _changed(se) -> bool:
+	"""A line's batch or area isn't the suggested one (worth a pick list on record)."""
+	af = _area_field()
+	need: dict[tuple, float] = {}
+	for r in se.items:
+		if af and r.get(af):
+			return True
+		if r.get("batch_no"):
+			need[(r.item_code, r.s_warehouse)] = need.get((r.item_code, r.s_warehouse), 0) + flt(r.transfer_qty)
+	for (item, wh), q in need.items():
+		fefo = set(_fefo(item, wh, q))
+		if any(r.batch_no not in fefo for r in se.items if r.item_code == item and r.s_warehouse == wh and r.get("batch_no")):
+			return True
+	return False
+
+
+def _rows_of(se) -> list:
+	af = _area_field()
+	return [
+		frappe._dict(
+			item_code=r.item_code, item_name=r.item_name, warehouse=r.s_warehouse, qty=r.qty, uom=r.uom, stock_uom=r.stock_uom,
+			conversion_factor=r.conversion_factor, batch_no=r.get("batch_no"), area=r.get(af) if af else None,
+			material_request_item=r.get("material_request_item"),
+		)
+		for r in se.items
+	]
+
+
+def _record_pick(se, mr: str | None = None) -> str | None:
+	"""Sent with a batch or area other than suggested: a pick list of it, picked as sent
+	(submitted with the transfer, which completes it)."""
+	if not frappe.has_permission(PL, "create") or not _changed(se):
+		return None
+	pl = _save_pick(se.company, _rows_of(se), mr=mr, transfer=None if mr else se.name if not se.is_new() else None)
+	for r in pl.locations:
+		r.picked_qty = flt(r.stock_qty)
+	pl.submit()
+	for row, loc in zip(se.items, pl.locations, strict=True):  # same lines, same order
+		row.pick_list_item = loc.name
 	return pl.name
+
+
+@frappe.whitelist(methods=["POST"])
+def pick_draft(name: str) -> str:
+	"""A pick list for a saved draft sent without a request (made, or made again)."""
+	_check()
+	se = _draft_doc(name)
+	frappe.has_permission(PL, "create", throw=True)
+	return _save_pick(se.company, _rows_of(se), transfer=se.name).name
+
+
+def _picked(pl) -> list:
+	"""What was picked on a pick list: each line in its unit (untouched lines: as listed)."""
+	out = []
+	for r in pl.locations:
+		picked = flt(r.picked_qty) or flt(r.stock_qty)
+		if picked <= 0:
+			continue
+		r.picked_qty = picked
+		out.append((r, picked / (flt(r.conversion_factor) or 1)))
+	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def send_picked(pick_list: str, rider: int = 0) -> dict:
+	"""Confirm a transfer's pick list was picked, and send exactly that: the pick list is
+	submitted, the transfer made (a request's) or the draft sent, and the pick list completes."""
+	_check()
+	pl = frappe.get_doc(PL, pick_list)
+	if pl.docstatus != 0 or pl.purpose != "Material Transfer":
+		frappe.throw(_("{0} isn't an open pick list of a transfer.").format(pick_list))
+	pl.check_permission("submit")
+	picked = _picked(pl)
+	if not picked:
+		frappe.throw(_("Nothing on {0} was picked.").format(pick_list))
+	pl.submit()
+	if pl.material_request:
+		lines = [{"mr_item": r.material_request_item, "qty": q, "batch_no": r.batch_no, "area": r.get("rx_area"), "pick_list_item": r.name} for r, q in picked]
+		return send(pl.material_request, lines, rider=rider, _pick=pl.name)
+	if not pl.get("rx_transfer"):
+		frappe.throw(_("{0} isn't for a transfer.").format(pick_list))
+	se = _draft_doc(pl.rx_transfer)
+	final = next((r.get("rx_final_warehouse") or r.t_warehouse for r in se.items if r.get("rx_final_warehouse") or r.t_warehouse), None) or se.to_warehouse
+	src = se.get("from_warehouse") or next((r.s_warehouse for r in se.items if r.s_warehouse), None)
+	lines = [{"item_code": r.item_code, "qty": q, "uom": r.uom, "batch_no": r.batch_no, "area": r.get("rx_area"), "pick_list_item": r.name} for r, q in picked]
+	return push(src, lines=lines, through_transit=se.add_to_transit, rider=rider, to_warehouse=final, name=se.name, _pick=pl.name)
 
 
 # ---- pushing stock ------------------------------------------------------------------------------------
@@ -649,6 +798,7 @@ def push_items(warehouse: str, txt: str = "") -> list[dict]:
 				"in_stock": st,
 				"has_batch_no": cint(i.has_batch_no),
 				"batches": batches(i.name, warehouse) if i.has_batch_no else [],
+				"areas": _holdings(i.name, warehouse, bool(i.has_batch_no)),
 			}
 		)
 	return out
@@ -664,6 +814,7 @@ def push(
 	to_warehouse: str | None = None,
 	name: str | None = None,
 	draft: int = 0,
+	_pick: str | None = None,
 ) -> dict:
 	"""Send stock straight to another branch: lines = [{item_code, qty, uom, batch_no}] (uom:
 	one of the item's units, its stock unit when none). Into the branch's shelf warehouse, or
@@ -692,6 +843,8 @@ def push(
 			frappe.throw(_("That's the same branch: choose which of its warehouses."))
 	company = frappe.db.get_value("Warehouse", from_warehouse, "company")
 	se = _draft_doc(name) if name else frappe.new_doc(SE)
+	_unlocked(_draft_pick(se=name) if name else None, _pick)
+	af = _area_field()
 	se.stock_entry_type = "Material Transfer"
 	se.purpose = "Material Transfer"
 	se.company = company
@@ -712,16 +865,24 @@ def push(
 			frappe.throw(_("{0} isn't one of {1}'s units.").format(l.get("uom"), f.item_name or l.item_code))
 		row = frappe._dict(
 			item_code=l.item_code, qty=flt(l.qty), uom=unit["uom"], stock_uom=f.stock_uom, conversion_factor=unit["factor"],
-			transfer_qty=flt(l.qty) * unit["factor"], s_warehouse=from_warehouse, t_warehouse=to,
+			transfer_qty=flt(l.qty) * unit["factor"], s_warehouse=from_warehouse, t_warehouse=to, pick_list_item=l.get("pick_list_item"),
 		)
 		_set_batch(row, l.get("batch_no"), cint(f.has_batch_no), f.item_name or l.item_code)
+		if area := _check_area(l.get("area"), from_warehouse, f.item_name or l.item_code):
+			row[af] = area
 		se.append("items", row)
 	se.set_missing_values()
 	se.save() if name else se.insert()
 	if cint(draft):
-		return {"name": se.name, "draft": True}
+		# a batch or area other than suggested: a pick list for whoever picks it
+		pick = _save_pick(se.company, _rows_of(se), transfer=se.name).name if frappe.has_permission(PL, "create") and _changed(se) else None
+		return {"name": se.name, "draft": True, "pick_list": pick}
+	if not _pick:
+		se.pick_list = _record_pick(se)
+	else:
+		se.pick_list = _pick
 	se.submit()
-	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None}
+	out = {"name": se.name, "through_transit": bool(se.add_to_transit), "delivery": None, "pick_list": se.pick_list}
 	if cint(rider) and se.add_to_transit and _rider_ok():
 		out["delivery"] = _rider(se.name)
 	return out
@@ -784,6 +945,7 @@ def push_draft(name: str) -> dict:
 	src = doc.get("from_warehouse") or next((r.s_warehouse for r in rows if r.s_warehouse), None)
 	to = next((r.get("rx_final_warehouse") or r.t_warehouse for r in rows if r.get("rx_final_warehouse") or r.t_warehouse), None) or doc.get("to_warehouse")
 	batch = {r.name: cint(r.has_batch_no) for r in frappe.get_all("Item", {"name": ("in", [r.item_code for r in rows] or [""])}, ["name", "has_batch_no"])}
+	af = _area_field()
 	return {
 		"name": doc.name,
 		"from_warehouse": src,
@@ -804,9 +966,12 @@ def push_draft(name: str) -> dict:
 				"has_batch_no": batch.get(r.item_code, 0),
 				"in_stock": _stock(r.item_code, src) if src else 0,
 				"batches": batches(r.item_code, src) if src and batch.get(r.item_code) else [],
+				"areas": _holdings(r.item_code, src, bool(batch.get(r.item_code))) if src else None,
+				"area": r.get(af) if af else None,
 			}
 			for r in rows
 		],
+		"pick_list": _draft_pick(se=doc.name),
 	}
 
 
@@ -815,6 +980,8 @@ def discard_push(name: str) -> None:
 	"""Throw a draft away (nothing had moved)."""
 	_check()
 	doc = _draft_doc(name)
+	if pick := _draft_pick(se=doc.name):
+		frappe.delete_doc(PL, pick, ignore_permissions=True)
 	frappe.delete_doc(SE, doc.name, ignore_permissions=True)
 
 
@@ -919,3 +1086,155 @@ def write_off(name: str) -> dict:
 	_check()
 	got = _rx().write_off_lost(name)
 	return {"entry": got}
+
+
+# ---- the next step (request, draft, transfer) ----------------------------------------------------------
+# One card on each: how far it is (Request or Draft → Picked → Sent → Out for delivery →
+# Delivered → Received; only the steps that apply), the step to do and the others, and the
+# documents made. Picked: when it has a pick list. The delivery steps: when a rider takes it.
+# Received: through transit. A straight move: Moved.
+def _p(label: str, done: bool = False, current: bool = False, bad: bool = False, on=None, by=None) -> dict:
+	return {"label": label, "done": done, "current": current, "bad": bad, "on": str(on)[:10] if on else None, "by": by}
+
+
+def _a(key: str, label: str, icon: str, hint: str = "", **kw) -> dict:
+	return {"key": key, "label": label, "icon": icon, "hint": hint, **kw}
+
+
+def _pick_doc(name: str | None) -> dict | None:
+	if not name:
+		return None
+	p = frappe.db.get_value(PL, name, ["name", "docstatus", "status", "creation"], as_dict=True)
+	return p and {"label": _("Pick list"), "name": p.name, "to": f"/pick-lists/{frappe.utils.quote(p.name)}", "status": _("Draft") if p.docstatus == 0 else p.status}
+
+
+def _pick_actions(pick: str, can_send: bool) -> list[dict]:
+	acts = []
+	if can_send and frappe.has_permission(PL, "submit"):
+		acts.append(_a("send_picked", _("Confirm picked & send"), "send", _("Sends exactly what's recorded as picked on {0}.").format(pick), pick_list=pick))
+	acts.append(_a("open_pick", _("Record what's picked"), "list-checks", _("On the pick list: what was found, batch by batch."), to=f"/pick-lists/{frappe.utils.quote(pick)}"))
+	acts.append(_a("print_pick", _("Print pick list"), "printer", "", href=f"/printview?doctype=Pick%20List&name={frappe.utils.quote(pick)}&format=Rx%20Pick%20List&no_letterhead=1&trigger_print=1"))
+	if frappe.has_permission(PL, "delete"):
+		acts.append(_a("discard_pick", _("Discard pick list"), "trash-2", _("The lines can be changed again here."), pick_list=pick))
+	return acts
+
+
+def _before_sent(first: str, pick: str | None, transit: bool, can_send: bool, rider: bool) -> dict:
+	progress = [_p(first, done=True)]
+	if pick:
+		progress.append(_p(_("Picked"), current=True))
+	progress.append(_p(_("Sent") if transit else _("Moved"), current=not pick))
+	if rider:
+		progress += [_p(_("Out for delivery")), _p(_("Delivered"))]
+	if transit:
+		progress.append(_p(_("Received")))
+	if pick:
+		note = _("Pick list {0} decides what's sent. Record what was picked on it, then confirm and send.").format(pick)
+		actions = _pick_actions(pick, can_send)
+	else:
+		note = _("Send now, or make a pick list for whoever takes it from the shelves first.")
+		actions = []
+		if can_send:
+			actions.append(_a("send", _("Send"), "send", _("The stock leaves now: the transfer note is made.")))
+		if frappe.has_permission(PL, "create"):
+			actions.append(_a("make_pick", _("Make pick list"), "list-checks", _("A pick list of these lines, to pick and print; sent from it once picked.")))
+	state, theme = (_("Picking"), "amber") if pick else ((_("To send"), "blue") if first == _("Request") else (_("Draft"), "gray"))
+	return {"state": state, "theme": theme, "progress": progress, "actions": actions, "note": note, "docs": [d for d in [_pick_doc(pick)] if d], "finished": False}
+
+
+@frappe.whitelist()
+def next_step(kind: str, name: str) -> dict:
+	"""The Next step card: kind request (a Material Request), draft (a draft sent without a
+	request) or transfer (a Stock Entry sent)."""
+	_check()
+	T = _rx()
+	if kind == "request":
+		r = request(name)
+		return _before_sent(_("Request"), r["pick_list"], r["through_transit"], r["can_send"], False)
+	if kind == "draft":
+		d = _draft_doc(name)
+		final = next((x.get("rx_final_warehouse") or x.t_warehouse for x in d.items if x.get("rx_final_warehouse") or x.t_warehouse), None)
+		transit = bool(d.add_to_transit) and T.branch_of(final) != T.branch_of(d.get("from_warehouse"))
+		return _before_sent(_("Draft"), _draft_pick(se=name), transit, bool(frappe.has_permission(SE, "submit")), False)
+	return _after_sent(name)
+
+
+def _after_sent(name: str) -> dict:
+	a = arrival(name)
+	st = a["status"]
+	se = frappe.db.get_value(SE, name, ["pick_list", "docstatus", "add_to_transit"], as_dict=True)
+	mrs = sorted({r for r in frappe.get_all("Stock Entry Detail", {"parent": name}, pluck="material_request") if r})
+	progress = [_p(_("Request") if mrs else _("Draft"), done=True)]
+	if se.pick_list:
+		progress.append(_p(_("Picked"), done=True))
+	progress += [_p(s["label"], done=s["done"], bad=s["bad"], current=not s["done"] and not s["bad"], on=s["on"], by=s["by"]) for s in st["steps"]]
+	first_open = next((i for i, p in enumerate(progress) if not p["done"] and not p["bad"]), None)
+	for i, p in enumerate(progress):
+		p["current"] = i == first_open
+	docs = [{"label": _("Request"), "name": m, "to": f"/transfers/send/{frappe.utils.quote(m)}", "status": frappe.db.get_value(MR, m, "status")} for m in mrs]
+	if pd := _pick_doc(se.pick_list):
+		docs.append(pd)
+	docs.append({"label": _("Transfer"), "name": name, "href": f"/app/stock-entry/{frappe.utils.quote(name)}", "status": st["state"]})
+	actions, note = [], None
+	delivery = a.get("delivery")
+	if delivery:
+		docs.append({"label": _("Delivery"), "name": delivery["name"], "href": f"/app/rx-delivery/{frappe.utils.quote(delivery['name'])}", "status": delivery["status"]})
+	printable = st["state"] not in ("Recalled", "Cancelled")
+	mine_sent = a["can_recall"] or _mine(a["from_branch"], _my_branches())
+	if a["can_receive"] and a["lines"]:
+		note = _("Count what arrived below, then Receive. What's missing stays on its way.")
+		actions.append(_a("receive", _("Receive"), "package-check", _("Count it below first.")))
+		if a["can_refuse"]:
+			actions.append(_a("refuse", _("Refuse"), "undo-2", _("Send it all back, with a reason.")))
+	elif st["open"] and a["transit"] and mine_sent and _rider_ok() and _can_assign(delivery):
+		note = _("A rider can take it: they'll show as out for delivery, then delivered.")
+		actions.append(_a("rider", _("Assign rider"), "bike", _("Pick who takes it: it goes out for delivery."), couriers=_courier_list()))
+	elif st["open"]:
+		note = {"Out for delivery": _("With the rider."), "Delivered": _("Delivered: waiting for them to count and receive it.")}.get(st["state"], _("On its way until they receive it."))
+	if printable:
+		actions.append(_a("print_note", _("Print transfer note"), "printer", "", href=None))
+	if a["can_recall"]:
+		actions.append(_a("recall", _("Recall"), "undo-2", _("It comes back to your stock.")))
+	return {"state": st["state"], "theme": st["theme"], "progress": progress, "actions": actions, "note": note, "docs": docs, "finished": not st["open"]}
+
+
+def _my_branches() -> list[str] | None:
+	T = _rx()
+	return [b for b in frappe.get_all("Rx Branch", pluck="name") if T.can(b)]
+
+
+def _can_assign(delivery) -> bool:
+	"""No rider yet: no delivery, or one still waiting (not out, delivered or failed)."""
+	if not frappe.has_permission("Rx Delivery", "create"):
+		return False
+	if not delivery:
+		return True
+	return delivery.get("status") in ("Pending", "Packed") and not frappe.db.get_value("Rx Delivery", delivery.get("name"), "trip")
+
+
+def _courier_list() -> list[dict]:
+	return [
+		{"value": c.name, "label": c.courier_name or c.name, "kind": c.kind}
+		for c in frappe.get_all("Rx Courier", {"disabled": 0}, ["name", "courier_name", "kind"], order_by="courier_name")
+	]
+
+
+@frappe.whitelist(methods=["POST"])
+def assign_rider(name: str, courier: str) -> dict:
+	"""A rider takes a transfer: its delivery (made when there's none yet) goes on a trip for
+	the courier, sent out (Out for delivery) when the person may."""
+	_check()
+	se = frappe.get_doc(SE, name)
+	se.check_permission("read")
+	if se.docstatus != 1 or not se.add_to_transit:
+		frappe.throw(_("{0} isn't on its way through transit.").format(name))
+	if not _rider_ok():
+		frappe.throw(_("You can't arrange deliveries."), frappe.PermissionError)
+	d = frappe.db.get_value("Rx Delivery", {"source_type": SE, "source": name, "status": ("!=", "Cancelled")}, ["name", "status"], as_dict=True)
+	if d and not _can_assign(d):
+		frappe.throw(_("{0} already has a rider ({1}).").format(name, d.status))
+	delivery = d.name if d else _rider(name)
+	from rx_ui.api.deliveries import send as send_trip
+
+	out = send_trip([delivery], courier)
+	return {"delivery": delivery, **out}

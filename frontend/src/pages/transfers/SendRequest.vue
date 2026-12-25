@@ -1,15 +1,12 @@
 <!-- Send for a request from another branch: quantities and batches (earliest expiry first,
      split over batches when one isn't enough), the logistic area each is taken from (where
-     the warehouse has areas: Auto, or one chosen), then send; or print a pick list of it
-     first. The stock leaves at once and goes through the receiving branch's transit warehouse. -->
+     the warehouse has areas: Auto, or one chosen), then send; or make a pick list first (the
+     Next step card): while it's open it decides what's sent (picked on it, then Confirm picked
+     & send). The stock leaves at once and goes through the receiving branch's transit warehouse. -->
 <template>
 	<PageTop :desk="r ? `/app/material-request/${encodeURIComponent(r.name)}` : ''" :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
-		<template v-if="r && !done" #actions>
-			<Button v-if="r.can_pick" variant="subtle" size="sm" icon-left="lucide-printer" :loading="picking" :disabled="!sending.length || !!issues.length" @click="pickList">Pick list</Button>
+		<template v-if="r && !done && !locked" #actions>
 			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" @go="send" />
-		</template>
-		<template v-if="r && !done && r.can_pick" #mobile>
-			<Button variant="ghost" size="md" icon="lucide-printer" label="Pick list" :loading="picking" :disabled="!sending.length || !!issues.length" @click="pickList" />
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
@@ -33,8 +30,9 @@
 				{{ r.from_label }} → {{ r.to_label }}<span v-if="r.needed_by"> · needed by {{ date(r.needed_by) }}</span> · asked by {{ r.asked_by }}.
 				<span v-if="r.through_transit">It goes into {{ r.to_label }}'s transit until they receive it.</span>
 			</p>
+			<TransferNext kind="request" :name="name" :rider="rider" :disabled="!ok || picking" :reload="nk" class="mb-3" @send="send" @make-pick="pickList" @sent="sentPicked" @changed="load" />
 
-			<div class="grid items-start gap-2 @3xl:grid-cols-2">
+			<div v-if="!locked" class="grid items-start gap-2 @3xl:grid-cols-2">
 				<article v-for="row in rows" :key="row.key" class="rounded-6 border bg-surface-base p-3" :class="problem(row) ? 'border-outline-red-3' : 'border-outline-gray-1'">
 					<div class="flex items-start gap-3">
 						<div class="min-w-0 flex-1">
@@ -62,6 +60,7 @@
 				</article>
 			</div>
 
+			<p v-if="locked" class="rounded-6 border border-outline-gray-1 bg-surface-gray-1 px-3 py-2.5 text-sm text-ink-gray-6">The lines are on pick list {{ r.pick_list }}: record there what was found on the shelves. To change them here, discard the pick list.</p>
 			<Checkbox v-if="r.rider && r.through_transit" v-model="rider" size="md" class="mt-3" label="A rider takes it (makes a delivery)" />
 			<div v-if="r.can_decide && r.state === 'To Send'" class="mt-4 text-sm text-ink-gray-7">
 				Can't send it? <button class="font-medium text-ink-red-7 underline" @click="declining = true">Decline {{ r.lines.length < r.asked_lines ? "the rest" : "it" }}</button>
@@ -69,7 +68,6 @@
 			</div>
 			<div class="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm">
 				<a :href="`/app/material-request/${encodeURIComponent(r.name)}`" class="text-ink-gray-6 hover:text-ink-gray-9">Open {{ r.name }} in the desk →</a>
-				<RouterLink v-if="pickName" :to="`/pick-lists/${encodeURIComponent(pickName)}`" class="text-ink-gray-6 hover:text-ink-gray-9">Pick list {{ pickName }} →</RouterLink>
 			</div>
 		</template>
 	</div>
@@ -83,7 +81,7 @@
 		:args="{ name }"
 		@done="decided('declined')"
 	/>
-	<ActionBar v-if="r && !done"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide @go="send" /></ActionBar>
+	<ActionBar v-if="r && !done && !locked"><SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" wide @go="send" /></ActionBar>
 </template>
 
 <script setup>
@@ -103,8 +101,10 @@ import { refreshCounts } from "@/boot";
 import { date, qty } from "@/format";
 import { useLeaveGuard } from "@/leave";
 import { fefo } from "./fefo";
+import { AUTO, areaOf, areaOptions, areaProblem } from "./areas.js";
 import SendBar from "./SendBar.vue";
 import SentDone from "./SentDone.vue";
+import TransferNext from "./TransferNext.vue";
 
 const route = useRoute();
 const name = decodeURIComponent(route.params.name);
@@ -122,9 +122,9 @@ const sub = computed(() => (r.value ? `${name} · from ${r.value.from_label}` : 
 async function load() {
 	try {
 		r.value = await api("rx_ui.api.transfers.request", { name });
-		pickName.value = r.value.pick_list;
 		rows.value = r.value.lines.flatMap(start);
 		initial = snap();
+		nk.value++;
 	} catch (e) {
 		error.value = errorText(e);
 	}
@@ -173,30 +173,6 @@ function split(row) {
 	rows.value.splice(i + 1, 0, { ...row, key: ++seq, qty: Math.max(0, row.left - sent), batch_no: next?.batch_no || null, area: AUTO, first: false });
 }
 
-// ---- logistic areas: Auto (rx_setup takes it from the areas holding it, in walking order) or one
-const AUTO = "auto";
-const held = (row) => (row.areas || []).filter((a) => !row.has_batch_no || a.batch_no === row.batch_no);
-function plan(row) {
-	let left = (Number(row.qty) || 0) * (row.conversion_factor || 1);
-	const out = [];
-	for (const a of held(row)) {
-		if (left <= 1e-9) break;
-		const take = Math.min(a.qty, left);
-		out.push(`${a.label} ×${qty(take / (row.conversion_factor || 1))}`);
-		left -= take;
-	}
-	if (left > 1e-9) out.push(`${qty(left / (row.conversion_factor || 1))} in no area`);
-	return out.join(" · ");
-}
-function areaOptions(row) {
-	const cf = row.conversion_factor || 1;
-	return [
-		{ value: AUTO, label: `Auto: ${plan(row) || "no area holds it"}` },
-		...held(row).map((a) => ({ value: a.area, label: `${a.label} · ${qty(a.qty / cf)} ${row.uom}`, description: a.type })),
-	];
-}
-const areaOf = (row) => (row.area && row.area !== AUTO ? row.area : null);
-
 function remove(row) {
 	rows.value.splice(rows.value.indexOf(row), 1);
 }
@@ -214,13 +190,7 @@ function problem(row) {
 		const onBatch = rows.value.filter((x) => x.batch_no === row.batch_no && x.item_code === row.item_code).reduce((a, x) => a + (Number(x.qty) || 0), 0);
 		if (b && onBatch > b.qty + 1e-9) return `Only ${qty(b.qty)} in batch ${b.batch_no}`;
 	} else if (line > row.in_stock + 1e-9) return `Only ${qty(row.in_stock)} in stock`;
-	if (areaOf(row)) {
-		const a = held(row).find((x) => x.area === row.area);
-		const cf = row.conversion_factor || 1;
-		const fromArea = rows.value.filter((x) => areaOf(x) === row.area && x.item_code === row.item_code && x.batch_no === row.batch_no).reduce((s, x) => s + (Number(x.qty) || 0), 0);
-		if (!a || fromArea * cf > a.qty + 1e-9) return `Only ${qty((a?.qty || 0) / cf)} ${row.uom} there`;
-	}
-	return "";
+	return areaProblem(row, rows.value);
 }
 
 const issues = computed(() => rows.value.map(problem).filter(Boolean));
@@ -247,28 +217,32 @@ async function send() {
 
 const payload = () => sending.value.map((x) => ({ mr_item: x.mr_item, qty: Number(x.qty), batch_no: x.batch_no, area: areaOf(x) }));
 
-// a pick list of what's on screen (an ERPNext Pick List, printed as Rx Pick List): the tab
-// opens at once (a tab opened after waiting is blocked) and loads the print when it's saved
+// a pick list of what's on screen (an ERPNext Pick List): while it's open it decides what's
+// sent, so the lines here give way to it (the Next step card: record, print, confirm & send)
 const picking = ref(false);
-const pickName = ref(null);
+const nk = ref(0); // bumps the Next step card
+const locked = computed(() => !!r.value?.pick_list);
 async function pickList() {
-	const tab = window.open("", "_blank");
+	if (!ok.value) return;
 	picking.value = true;
 	error.value = "";
 	try {
-		pickName.value = await api("rx_ui.api.transfers.pick_list", { name, lines: payload() });
-		const url = `/printview?doctype=Pick%20List&name=${encodeURIComponent(pickName.value)}&format=Rx%20Pick%20List&no_letterhead=1&trigger_print=1`;
-		if (tab) tab.location = url;
-		else window.location.href = url;
+		const pick = await api("rx_ui.api.transfers.pick_list", { name, lines: payload() });
+		toast.success(`Pick list ${pick} made`);
+		refreshCounts();
+		await load();
 	} catch (e) {
-		tab?.close();
 		error.value = errorText(e);
 	} finally {
 		picking.value = false;
 	}
 }
+function sentPicked(got) {
+	done.value = got;
+	toast.success(`${got.name} sent`);
+}
 
 // anything changed from what the screen proposed counts as unsaved
 const snap = () => JSON.stringify(rows.value.map((x) => [x.mr_item, Number(x.qty), x.batch_no, x.area]));
-useLeaveGuard(() => !done.value && !!initial && snap() !== initial);
+useLeaveGuard(() => !done.value && !locked.value && !!initial && snap() !== initial);
 </script>
