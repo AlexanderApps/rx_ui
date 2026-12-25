@@ -74,6 +74,7 @@
 				:currency="currency"
 				:search-items="f.searchItems"
 				:changing="f.s.changing"
+				:discounts="f.s.discounts"
 				@add="f.addItem"
 				@remove="f.removeLine"
 			/>
@@ -89,7 +90,9 @@
 				:editable="f.editable.value"
 				:currency="currency"
 				:fallback="f.total.value"
+				:discounts="f.s.discounts"
 				@set="(k, v) => f.set(k, v)"
+				@discounts="f.setDiscounts"
 			/>
 
 			<div v-if="f.editable.value && !(isMobile && mode === 'page') && (f.s.def.lines?.rate || f.missing.value.length)" class="mt-3 flex items-center justify-between rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">

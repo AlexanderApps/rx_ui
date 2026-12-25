@@ -25,6 +25,25 @@ export function shown(field, values) {
 
 const line = (l) => ({ key: ++seq, rate_locked: false, ...l });
 
+// the Discounts switch (forms with discounts): only what this browser last chose, per form
+const DISC = "rx_form_discounts";
+function discountsPref(key) {
+	try {
+		return !!JSON.parse(localStorage.getItem(DISC) || "{}")[key];
+	} catch {
+		return false;
+	}
+}
+function rememberDiscounts(key, on) {
+	try {
+		const all = JSON.parse(localStorage.getItem(DISC) || "{}");
+		all[key] = on;
+		localStorage.setItem(DISC, JSON.stringify(all));
+	} catch {
+		/* no storage: it's just not remembered */
+	}
+}
+
 export function useForm(key) {
 	const s = reactive({
 		def: null,
@@ -42,6 +61,7 @@ export function useForm(key) {
 		failed: false, // the last load failed: the next ensure() loads again (its error mustn't stay)
 		auto: [], // fields following the server's choice until the person picks (Field.auto: Taxes)
 		preview: null, // the totals as saving would make them (rx_ui.api.forms.preview): taxes, discounts
+		discounts: false, // the Discounts switch: off, the form stays simple (no discount boxes)
 	});
 
 	const editable = computed(() => !s.view || s.view.can_edit);
@@ -64,6 +84,7 @@ export function useForm(key) {
 				s.labels = {};
 				s.auto = s.def.fields.filter((f) => f.auto).map((f) => f.fieldname);
 				s.preview = null;
+				s.discounts = discountsPref(key);
 				s.lines = [];
 			}
 			s.dirty = false;
@@ -92,6 +113,8 @@ export function useForm(key) {
 		s.preview = null;
 		s.lines = (view.lines || []).map(line);
 		s.dirty = false;
+		// a discount there is always shows; otherwise as this browser last chose
+		s.discounts = hasDiscount() || discountsPref(key);
 		// a draft with taxes and discounts: its totals as saved, then the preview (the discount limit)
 		if (view.can_edit && s.def?.money) {
 			s.preview = view.totals ? { totals: view.totals } : null;
@@ -117,6 +140,7 @@ export function useForm(key) {
 			Object.assign(s.labels, v.labels || {});
 			if (s.def.money) for (const k of ["taxes_and_charges", "additional_discount_percentage", "discount_amount"]) s.values[k] = v.values[k] ?? s.values[k];
 			s.auto = s.auto.filter((k) => v.values[k] == null);
+			if (hasDiscount()) s.discounts = true;
 			s.dirty = true;
 		} catch (e) {
 			s.error = errorText(e);
@@ -171,6 +195,25 @@ export function useForm(key) {
 
 	function removeLine(l) {
 		s.lines.splice(s.lines.indexOf(l), 1);
+		s.dirty = true;
+	}
+
+	function hasDiscount() {
+		return !!(
+			s.lines.some((l) => Number(l.discount) > 0) ||
+			Number(s.values.additional_discount_percentage) > 0 ||
+			Number(s.values.discount_amount) > 0
+		);
+	}
+
+	// the Discounts switch: off clears the discounts typed, so nothing applies that isn't shown
+	function setDiscounts(on) {
+		s.discounts = !!on;
+		rememberDiscounts(key, s.discounts);
+		if (on || !hasDiscount()) return;
+		for (const l of s.lines) if (!l.rate_locked) l.discount = 0;
+		s.values.additional_discount_percentage = 0;
+		s.values.discount_amount = 0;
 		s.dirty = true;
 	}
 
@@ -285,5 +328,5 @@ export function useForm(key) {
 		ptimer = setTimeout(refreshPreview, 350);
 	});
 
-	return { s, editable, linesEditable, load, ensure, copyFrom, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
+	return { s, setDiscounts, editable, linesEditable, load, ensure, copyFrom, set, search, searchItems, addItem, removeLine, missing, total, save, toDesk, startChange, cancelChange, saveChange };
 }

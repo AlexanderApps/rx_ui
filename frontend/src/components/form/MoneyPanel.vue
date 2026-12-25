@@ -1,12 +1,29 @@
-<!-- The money of a form with taxes and discounts (rx_ui.forms.money): the order discount (a %
-     or an amount, on the total before tax) while it's edited, then the totals as saving makes
+<!-- The money of a form with taxes and discounts (rx_ui.forms.money): the Discounts switch
+     (the screen's own: off, the form stays simple), the order discount (a % or an amount, on the
+     total before tax) while it's edited, then the totals as saving makes
      them: the items, less the order discount, before tax, each tax, the total. While typing the
      totals come from the server (rx_ui.api.forms.preview), so taxes inside the price and ERPNext's
      rounding show as they'll be saved; until it answers, the lines' sum. A sales discount over
      the person's limit (rx_setup) is said here: confirming would be refused. -->
 <template>
 	<section class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
-		<div v-if="editable && spec.order_discount" class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-outline-gray-1 pb-3">
+		<!-- the Discounts switch: the screen's own (nothing saved); off, no discount boxes -->
+		<div v-if="editable && (spec.order_discount || spec.line_discount)" class="mb-3 flex items-center gap-2.5 border-b border-outline-gray-1 pb-3">
+			<button
+				type="button"
+				role="switch"
+				:aria-checked="discounts"
+				aria-label="Discounts"
+				class="relative h-5 w-9 shrink-0 rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-outline-gray-3"
+				:class="discounts ? 'bg-surface-gray-7' : 'bg-surface-gray-4'"
+				@click="emit('discounts', !discounts)"
+			>
+				<span class="absolute top-0.5 size-4 rounded-full bg-surface-white shadow-sm transition-all" :class="discounts ? 'left-[18px]' : 'left-0.5'" />
+			</button>
+			<span class="cursor-pointer select-none text-ink-gray-7" @click="emit('discounts', !discounts)">Discounts</span>
+			<span v-if="!discounts" class="text-xs text-ink-gray-5">on a line or off the order</span>
+		</div>
+		<div v-if="editable && discounts && spec.order_discount" class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-outline-gray-1 pb-3">
 			<span class="text-ink-gray-7">Order discount</span>
 			<div class="flex items-center gap-1.5">
 				<input
@@ -83,8 +100,9 @@ const props = defineProps({
 	editable: Boolean,
 	currency: String,
 	fallback: Number, // the lines' sum before the preview answers
+	discounts: Boolean, // the Discounts switch
 });
-const emit = defineEmits(["set"]);
+const emit = defineEmits(["set", "discounts"]);
 const t = computed(() => props.totals || null);
 const num = (v) => Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
 

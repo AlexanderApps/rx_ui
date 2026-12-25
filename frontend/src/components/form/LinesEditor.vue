@@ -1,5 +1,6 @@
 <!-- Item lines of a simple form: scan or search to add, quantity (and rate) per line, and a
-     discount % when the form has discounts (spec.discount: the rate is the price before it). A
+     discount % when the form has discounts and its Discounts switch is on (spec.discount,
+     discounts: the rate is the price before it). A
      line may say what's done with it (done: "30 received") and how low it may go (min_qty: it
      can't then be removed, nor its quantity go under it). -->
 <template>
@@ -67,7 +68,7 @@
 						/>
 						<span v-else class="w-20 text-right text-sm tabular-nums text-ink-gray-7" :title="l.done ? 'Billed: its price stays' : 'The delivery\'s price (Maintain Same Rate)'">{{ money(l.rate, currency) }}</span>
 					</div>
-					<label v-if="spec.discount && !l.rate_locked && !changing" class="flex items-center gap-1" :title="`Discount on ${l.item_name || l.item_code}`">
+					<label v-if="spec.discount && discounts && !l.rate_locked && !changing" class="flex items-center gap-1" :title="`Discount on ${l.item_name || l.item_code}`">
 						<span class="text-xs text-ink-gray-5">less</span>
 						<input
 							v-model.number="l.discount"
@@ -111,7 +112,7 @@
 import { ref } from "vue";
 import { money, qty } from "@/format";
 
-const props = defineProps({ lines: Array, spec: Object, editable: Boolean, currency: String, searchItems: Function, changing: Boolean });
+const props = defineProps({ lines: Array, spec: Object, editable: Boolean, currency: String, searchItems: Function, changing: Boolean, discounts: Boolean });
 const emit = defineEmits(["add", "remove"]);
 const find = ref("");
 const found = ref([]);
