@@ -41,6 +41,7 @@ class QuotationForm(Definition):
 	list_fields = (("valid_till", "Valid till", "date"), ("grand_total", "Total", "currency"), ("status", "Status", "data"))
 	lines = Lines(rate=True, priced=True, item_filters={"is_sales_item": 1}, empty_text="Scan or search the items to quote.", units=True, default_unit="sales_uom")
 	new_label = "New quotation"
+	screens = ("quotes",)  # Quote from a request: a customer's list read into a quotation
 	submit_label = "Confirm quotation"
 	money = Money("Sales Taxes and Charges Template", capped=True)  # within rx_setup's discount limit
 

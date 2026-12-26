@@ -4,6 +4,7 @@
 	<template v-if="split">
 		<PageTop :title="def?.label" :subtitle="def?.description" :crumbs="def?.parent ? [def.parent] : undefined">
 			<template #actions>
+				<RouterLink v-for="a in screens" :key="a.key" :to="`/${a.key}`" :title="a.description"><Button variant="subtle" size="sm" :icon-left="icon(a.icon)">{{ a.label }}<span v-if="badges[a.key]" class="ms-1.5 rounded-full bg-surface-gray-4 px-1.5 text-xs tabular-nums">{{ badges[a.key] }}</span></Button></RouterLink>
 				<RouterLink v-if="def" :to="`/f/${formKey}/new`"><Button variant="solid" size="sm" icon-left="lucide-plus">{{ def.new_label }}</Button></RouterLink>
 			</template>
 		</PageTop>
@@ -28,9 +29,11 @@
 	<template v-else>
 		<PageTop :title="def?.label" :subtitle="def?.description" :crumbs="def?.parent ? [def.parent] : undefined" back="/">
 			<template #actions>
+				<RouterLink v-for="a in screens" :key="a.key" :to="`/${a.key}`" :title="a.description"><Button variant="subtle" size="sm" :icon-left="icon(a.icon)">{{ a.label }}<span v-if="badges[a.key]" class="ms-1.5 rounded-full bg-surface-gray-4 px-1.5 text-xs tabular-nums">{{ badges[a.key] }}</span></Button></RouterLink>
 				<RouterLink v-if="def" :to="`/f/${formKey}/new`"><Button variant="solid" size="sm" icon-left="lucide-plus">{{ def.new_label }}</Button></RouterLink>
 			</template>
 			<template #mobile>
+				<RouterLink v-for="a in screens" :key="a.key" :to="`/${a.key}`"><Button variant="ghost" size="md" :icon="icon(a.icon)" :label="a.label" /></RouterLink>
 				<RouterLink v-if="def" :to="`/f/${formKey}/new`"><Button variant="ghost" size="md" icon="lucide-plus" :label="def.new_label" /></RouterLink>
 			</template>
 		</PageTop>
@@ -43,6 +46,8 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Button } from "frappe-ui";
 import PageTop from "@/components/PageTop.vue";
+import { bootNow } from "@/boot";
+import { icon } from "@/icons";
 import { isMobile, isWide } from "@/screen";
 import DetailPane from "./DetailPane.vue";
 import ListPane from "./ListPane.vue";
@@ -54,4 +59,10 @@ const name = computed(() => route.params.name || null);
 const split = computed(() => isWide.value && !isMobile.value);
 const def = ref(null);
 onMounted(async () => (def.value = await definitionOf(formKey)));
+// the form's linked screens (e.g. Quotation → Quote from a request), those the person may use
+const screens = computed(() => {
+	const by = Object.fromEntries((bootNow()?.actions || []).map((a) => [a.key, a]));
+	return (def.value?.screens || []).map((k) => by[k]).filter(Boolean);
+});
+const badges = computed(() => bootNow()?.badges || {});
 </script>

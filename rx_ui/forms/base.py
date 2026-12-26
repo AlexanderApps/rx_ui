@@ -118,6 +118,7 @@ class Definition:
 	listed: bool = True  # an action of its own (boot); False when another screen leads to it
 	disabled: bool = False  # switched off: not offered anywhere (rx_ui.api.boot, "Screens switched off")
 	parent: dict | None = None  # the page it sits under ({label, to}: breadcrumbs, the phone's back)
+	screens: tuple = ()  # other screens (boot action keys) linked from its header, where the person may use them
 	money: Money | None = None  # taxes and discounts (rx_ui.forms.money)
 
 	# ---- what the screen shows -----------------------------------------------------------
@@ -213,6 +214,7 @@ class Definition:
 			"new_label": _(self.new_label),
 			"can_submit": self.can_submit_new(),
 			"parent": self.parent,
+			"screens": list(self.screens),
 			"desk_new_url": f"/app/{slug}/new",
 			"desk_list_url": f"/app/{slug}",
 			"context": self.context(),
