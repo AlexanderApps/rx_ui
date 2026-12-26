@@ -73,7 +73,7 @@
 					<div class="flex items-start gap-2">
 						<div class="min-w-0 flex-1 text-xs text-ink-gray-5">
 							{{ l.idx }}. Their line <span class="text-ink-gray-8">“{{ l.description }}”</span>{{ l.supplier_code ? ` (their code ${l.supplier_code})` : "" }}{{ l.line_total ? ` · ${money(l.line_total, d.currency)} on the invoice` : "" }}
-							<span v-if="l.read_item && l.item_code === l.read_item" class="text-ink-gray-4"> · {{ matchedHow(l) }}</span>
+							<span v-if="l.read_item && l.item_code === l.read_item" :class="weak(l) ? 'font-medium text-ink-amber-7' : 'text-ink-gray-4'" :title="weak(l) ? 'A loose match: check it is the right item' : undefined"> · {{ matchedHow(l) }}</span>
 						</div>
 						<button v-if="d.editable" type="button" class="-me-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-red-7" :aria-label="`Leave line ${l.idx} out`" @click="dropLine(l)">
 							<span class="lucide-trash-2 size-4" />
@@ -94,7 +94,7 @@
 						<!-- no item yet: the ones it could be, or a new item -->
 						<div v-if="!l.item_code && (l.candidates.length || d.can_create_item)" class="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
 							<span v-if="l.candidates.length" class="text-ink-gray-5">Could be</span>
-							<button v-for="c in l.candidates" :key="c.value" type="button" class="rounded-full border border-outline-gray-2 px-2 py-0.5 text-ink-gray-7 hover:border-outline-gray-3 hover:text-ink-gray-9" :title="c.description" @click="(l.item_code = c.value), (l.item_name = c.label)">{{ c.label }}</button>
+							<button v-for="c in l.candidates" :key="c.value" type="button" class="rounded-full border border-outline-gray-2 px-2 py-0.5 text-ink-gray-7 hover:border-outline-gray-3 hover:text-ink-gray-9" :title="c.description" @click="(l.item_code = c.value), (l.item_name = c.label)">{{ c.label }}<span v-if="c.score" class="ms-1 tabular-nums text-ink-gray-5">{{ c.score }}</span></button>
 							<button v-if="d.can_create_item" type="button" class="font-medium text-ink-gray-7 underline underline-offset-2 hover:text-ink-gray-9" @click="newItem(l)">New item from this line</button>
 						</div>
 						<div class="mt-2 grid grid-cols-2 gap-2 @2xl:max-w-md">
@@ -225,12 +225,16 @@ const toReceive = computed(() => (d.value?.docs || []).find((x) => x.receive));
 const picks = () => JSON.stringify([head, dropped.value, lines.value.map((l) => [l.name, l.item_code, l.qty, l.uom, l.rate, l.batch_no, l.expiry_date])]);
 const dirty = computed(() => !!d.value?.editable && picks() !== saved.value);
 
-// how a line found its item, in words ("as last time": their wording was chosen before)
+// how a line found its item, in words: their code (the supplier's, or the item's supplier part
+// number), their wording chosen before (for this supplier, or for another and one item only),
+// else how alike their wording and the item's name are
+const HOW = { "supplier code": "by their code", code: "by their code", alias: "as last time", alias_shared: "as approved before" };
 function matchedHow(l) {
-	if (l.matched_by === "alias") return "as last time";
-	if (l.matched_by === "supplier code") return "by their code";
+	if (HOW[l.matched_by]) return HOW[l.matched_by];
 	return l.confidence && l.confidence < 100 ? `${Math.round(l.confidence)}% match` : "matched";
 }
+// a loose match (by wording, under 95%): said in amber, to be checked
+const weak = (l) => !HOW[l.matched_by] && !!l.confidence && l.confidence < 95;
 const findSupplier = (txt) => api(M + "suppliers", { txt });
 const findItem = (txt) => api(M + "items", { txt });
 

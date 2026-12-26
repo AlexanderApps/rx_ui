@@ -127,7 +127,7 @@ def _candidates(text: str | None) -> list[dict]:
 		if code:
 			out.append({"value": code, "score": rest.rstrip(")")})
 	names = dict(frappe.get_all("Item", {"name": ("in", [o["value"] for o in out] or [""])}, ["name", "item_name"], as_list=True))
-	return [{"value": o["value"], "label": names.get(o["value"]) or o["value"], "description": f"{o['value']} · {o['score']}"} for o in out if o["value"] in names]
+	return [{"value": o["value"], "label": names.get(o["value"]) or o["value"], "score": o["score"], "description": f"{o['value']} · {o['score']}"} for o in out if o["value"] in names]
 
 
 def _units(codes: list[str]) -> dict[str, list[str]]:
