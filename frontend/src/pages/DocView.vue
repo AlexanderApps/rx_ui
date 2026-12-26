@@ -32,7 +32,8 @@
 			</section>
 
 			<div class="grid items-start gap-5" :class="d.lines.length ? '@3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''">
-				<section v-if="d.lines.length">
+				<section v-if="d.lines.length" class="space-y-2">
+					<ItemCount :lines="d.lines" />
 					<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 						<li v-for="(l, i) in d.lines" :key="i" class="flex items-start gap-3 px-4 py-2.5">
 							<div class="min-w-0 flex-1">
@@ -74,6 +75,7 @@
 </template>
 
 <script setup>
+import ItemCount from "@/components/ItemCount.vue";
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

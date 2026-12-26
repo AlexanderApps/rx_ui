@@ -27,6 +27,7 @@
 			</ul>
 		</div>
 
+		<ItemCount v-if="lines.length" :lines="lines" />
 		<div v-if="!lines.length" class="rounded-6 border border-dashed border-outline-gray-3 px-4 py-6 text-center text-sm text-ink-gray-5">
 			{{ spec.empty_text }}
 		</div>
@@ -119,6 +120,7 @@
 </template>
 
 <script setup>
+import ItemCount from "@/components/ItemCount.vue";
 import { ref } from "vue";
 import { money, qty } from "@/format";
 
