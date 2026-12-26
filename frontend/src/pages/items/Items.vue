@@ -30,7 +30,7 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" class="mt-2" end="amount" />
 		<template v-else-if="o">
-			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No item matches.</div>
+			<EmptyState v-if="!o.rows.length" icon="lucide-package">No item matches.</EmptyState>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
 				<li v-for="r in o.rows" :key="r.item_code">
@@ -53,6 +53,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import ScreenLinks from "@/components/ScreenLinks.vue";

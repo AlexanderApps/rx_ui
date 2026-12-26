@@ -34,7 +34,7 @@
 					<Button v-if="b.can_send" variant="solid" size="sm" icon-left="lucide-send" :loading="busy === t.name" @click="sendTrip(t)">Send out</Button>
 				</section>
 
-				<Empty v-if="!b.waiting.length" icon="lucide-check" text="Nothing waiting for a courier" />
+				<EmptyState v-if="!b.waiting.length" icon="lucide-check" text="Nothing waiting for a courier" />
 				<div v-else class="grid items-start gap-4 @3xl:grid-cols-2">
 					<section v-for="z in zones" :key="z.zone" class="min-w-0">
 						<div class="mb-1.5 flex items-center gap-2">
@@ -42,7 +42,7 @@
 							<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ z.zone }} · {{ z.rows.length }}</h3>
 						</div>
 						<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
-							<li v-for="d in z.rows" :key="d.name" class="flex gap-3 px-3 py-2.5" :class="picked.has(d.name) ? 'bg-surface-gray-1' : ''">
+							<li v-for="d in z.rows" :key="d.name" class="flex gap-3 px-3 py-2.5" :class="[picked.has(d.name) ? 'bg-surface-gray-1' : '', (d.controlled && !d.checked_by) || !d.address ? 'rx-edge-amber' : '']">
 								<Checkbox :model-value="picked.has(d.name)" size="sm" class="mt-0.5" :aria-label="`Pick ${d.customer_name}`" :disabled="!sendable(d)" @update:model-value="(v) => pick(d, v)" />
 								<div class="min-w-0 flex-1">
 									<Who :d="d" />
@@ -69,7 +69,7 @@
 
 			<!-- OUT -->
 			<template v-else-if="tab === 'out'">
-				<Empty v-if="!b.out.length" icon="lucide-truck" text="No one is out delivering" />
+				<EmptyState v-if="!b.out.length" icon="lucide-truck" text="No one is out delivering" />
 				<section v-for="t in b.out" :key="t.name" class="mb-4 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 					<header class="flex flex-wrap items-center gap-2 border-b border-outline-gray-1 px-4 py-2.5">
 						<span class="lucide-bike size-4 text-ink-gray-5" />
@@ -93,9 +93,9 @@
 
 			<!-- NOT DELIVERED -->
 			<template v-else-if="tab === 'failed'">
-				<Empty v-if="!b.failed.length" icon="lucide-check" text="Nothing came back" />
+				<EmptyState v-if="!b.failed.length" icon="lucide-check" text="Nothing came back" />
 				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
-					<li v-for="d in b.failed" :key="d.name" class="px-4 py-2.5">
+					<li v-for="d in b.failed" :key="d.name" class="rx-edge-red px-4 py-2.5">
 						<Who :d="d" />
 						<div class="mt-1 text-xs text-ink-red-7">{{ d.failure_reason }}{{ d.failure_note ? `: ${d.failure_note}` : "" }}</div>
 						<div v-if="b.can_write" class="mt-2 flex flex-wrap gap-1.5">
@@ -109,7 +109,7 @@
 
 			<!-- DELIVERED TODAY -->
 			<template v-else>
-				<Empty v-if="!b.done.length" icon="lucide-package" text="Nothing delivered yet today" />
+				<EmptyState v-if="!b.done.length" icon="lucide-package" text="Nothing delivered yet today" />
 				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 					<li v-for="d in b.done" :key="d.name" class="flex items-center gap-3 px-4 py-2.5">
 						<span class="w-11 shrink-0 text-xs tabular-nums text-ink-gray-5">{{ time(d.delivered_at) }}</span>
@@ -190,6 +190,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import { bootNow } from "@/boot";
 import Choice from "@/components/Choice.vue";
@@ -226,12 +227,6 @@ const Who = (p) => {
 	]);
 };
 Who.props = ["d"];
-const Empty = (p) =>
-	h("div", { class: "rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center" }, [
-		h("div", { class: "mx-auto mb-3 size-12 grid place-items-center rounded-full bg-surface-gray-2" }, [h("span", { class: [p.icon, "size-6 text-ink-gray-6"] })]),
-		h("div", { class: "text-base font-medium text-ink-gray-9" }, p.text),
-	]);
-Empty.props = ["icon", "text"];
 
 const route = useRoute();
 const router = useRouter();

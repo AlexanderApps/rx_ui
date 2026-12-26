@@ -65,7 +65,7 @@
 
 			<!-- ORDERS -->
 			<template v-else>
-				<div v-if="!b.orders.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">No orders on their way.</div>
+				<EmptyState v-if="!b.orders.length" icon="lucide-truck">No orders on their way.</EmptyState>
 				<section v-for="grp in orderGroups" :key="grp.k" class="mb-4">
 					<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ grp.l }} · {{ grp.rows.length }}</h3>
 					<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -93,6 +93,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import PageTabs from "@/components/PageTabs.vue";
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

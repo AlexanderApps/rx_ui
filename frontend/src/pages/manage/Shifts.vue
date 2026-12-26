@@ -10,7 +10,7 @@
 		<ListSkeleton v-if="!data && !error" class="mt-2" end="amount" />
 		<template v-else-if="data">
 			<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Open now</h3>
-			<div v-if="!data.open.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-6">No till is open.</div>
+			<EmptyState v-if="!data.open.length" icon="lucide-calculator">No till is open.</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="o in data.open" :key="o.name" class="flex flex-wrap items-center gap-3 px-4 py-2.5">
 					<span class="lucide-monitor size-4 shrink-0 text-ink-gray-5" />
@@ -31,7 +31,7 @@
 					<button v-for="t in [{ k: 0, l: 'All' }, { k: 1, l: 'Short or over' }]" :key="t.k" role="tab" :aria-selected="only === t.k" class="rounded-3 px-2.5 py-1" :class="only === t.k ? 'bg-surface-base text-ink-gray-9 shadow-sm' : 'text-ink-gray-6'" @click="only = t.k; load()">{{ t.l }}</button>
 				</div>
 			</div>
-			<div v-if="!data.closings.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-6">{{ only ? "Every closing balanced." : "No closing yet." }}</div>
+			<EmptyState v-if="!data.closings.length" icon="lucide-calculator">{{ only ? "Every closing balanced." : "No closing yet." }}</EmptyState>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
 				<li v-for="c in data.closings" :key="c.name">
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

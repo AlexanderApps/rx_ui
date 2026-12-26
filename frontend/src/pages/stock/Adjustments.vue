@@ -20,9 +20,10 @@
 			<p class="mb-2 text-xs text-ink-gray-5">
 				{{ tab === "drafts" ? (d.can_post ? "Saved by staff: open one to check it and post it." : "Saved, waiting for a stock manager to post them.") : "Posted in the last 60 days." }}
 			</p>
-			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
+			<EmptyState v-if="!rows.length" icon="lucide-sliders-horizontal">
 				{{ tab === "drafts" ? "Nothing waiting to be posted." : "Nothing posted lately." }}
-			</div>
+				<template #actions><RouterLink to="/adjust/new"><Button variant="subtle" size="sm" icon-left="lucide-plus">New adjustment</Button></RouterLink></template>
+			</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in rows" :key="r.name">
 					<RouterLink :to="`/adjust/${encodeURIComponent(r.name)}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
@@ -43,6 +44,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

@@ -5,9 +5,7 @@
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="loading && !rows.length" :rows="6" />
-		<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
-			No drafts. Everything you started is done.
-		</div>
+		<EmptyState v-else-if="!rows.length" icon="lucide-check">No drafts. Everything you started is done.</EmptyState>
 		<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 			<li v-for="r in rows" :key="r.form + r.name">
 				<component
@@ -28,6 +26,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { onMounted, ref } from "vue";
 import ErrorNote from "@/components/ErrorNote.vue";

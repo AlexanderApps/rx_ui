@@ -42,12 +42,12 @@
 				<Stat label="Before returns" :value="m(data.gross)" :sub="`${data.last_week_sales} sales ${lastWeek}`" />
 			</div>
 
-			<div v-if="!data.sales && !data.returns.count" class="mt-4 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
-				No sales {{ date === data.today ? "yet today" : "that day" }}.
-				<div v-if="date === data.today && pos" class="mt-3">
+			<EmptyState v-if="!data.sales && !data.returns.count" class="mt-4" icon="lucide-receipt">
+No sales {{ date === data.today ? "yet today" : "that day" }}.
+<template v-if="date === data.today && pos" #actions>
 					<a :href="pos.url" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-shopping-cart">Open POS</Button></a>
-				</div>
-			</div>
+				</template>
+</EmptyState>
 
 			<div v-else class="mt-4 grid items-start gap-4 @3xl:grid-cols-2">
 				<!-- by hour -->
@@ -148,6 +148,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import Choice from "@/components/Choice.vue";
 import { computed, h, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

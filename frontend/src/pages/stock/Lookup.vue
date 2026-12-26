@@ -26,7 +26,7 @@
 				</button>
 			</li>
 		</ul>
-		<div v-else-if="searched && !it && !busy && !error" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing found.</div>
+		<EmptyState v-else-if="searched && !it && !busy && !error" class="mt-3" icon="lucide-search">Nothing found.</EmptyState>
 
 		<template v-if="it">
 			<!-- wide: the item, other branches and the desk link on the left; stock here on the right.
@@ -117,6 +117,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

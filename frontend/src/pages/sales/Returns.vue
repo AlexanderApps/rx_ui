@@ -30,7 +30,7 @@
 			<div v-if="o.totals.some((t) => t.count)" class="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
 				<span v-for="t in o.totals" :key="t.label" class="text-ink-gray-6">{{ t.label }}: <span class="font-medium tabular-nums text-ink-gray-9">{{ t.count }}</span> · <span class="tabular-nums text-ink-gray-9">{{ money(t.value, o.currency) }}</span></span>
 			</div>
-			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt ? "Nothing matches." : kind === "customers" ? "No customer returns in this period." : "Nothing returned to suppliers in this period." }}</div>
+			<EmptyState v-if="!o.rows.length" icon="lucide-undo-2">{{ txt ? "Nothing matches." : kind === "customers" ? "No customer returns in this period." : "Nothing returned to suppliers in this period." }}</EmptyState>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
 				<li class="hidden items-center gap-3 bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @3xl:flex" aria-hidden="true">
@@ -66,6 +66,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";

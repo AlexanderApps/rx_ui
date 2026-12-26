@@ -293,6 +293,8 @@ unsaved changes, a dialog open, or on a document).
 - **Rows that need an eye** get a strip down their left side (`rowEdge(status)`: `rx-edge-amber`, `rx-edge-red`); a card or line with something to fix: `rx-edge-red rx-tint-red` and `data-rx-problem`, which the header's **N to fix** badge (`FixBadge.vue`) jumps to.
 - **Buttons**: one solid button per view; destructive ones (Discard, Reject, Delete) are red ghost buttons, the dialog's confirm solid red; a button that can't be pressed says why on hover; buttons keep their icons. Ghost buttons have a plain hover in light and dark.
 - **Weight**: page title, totals and a line's item semibold; names and field values medium; codes, dates and labels small grey.
+- **Empty lists** (`EmptyState.vue`): a quiet icon, what it means, and the next thing to do where there is one (New adjustment, Start a new count, Add a customer, the form's New…); a search with no match says so instead. Lists that use it: the forms, sales, returns, customers, suppliers, drafts, transfers, pick lists, counts, adjustments, cheques, batches, shifts, asks, customer requests, orders on their way, referrals, medication, deliveries, imports and quote requests.
+- **More rows with an edge**: overdue suppliers and invoices to pay (red), bounced cheques (red) and cheques ready to bank (amber), deliveries that came back (red) and waiting ones without an address or a pharmacist's check (amber).
 - **Notes that need an eye** in a document's Next step: `note_tone` amber (soon: e.g. a quotation's last days) or red.
 
 ## Phones

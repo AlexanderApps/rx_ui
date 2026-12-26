@@ -13,7 +13,7 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!o && !error" :rows="8" end="badge" />
 		<template v-else-if="o">
-			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt ? "Nothing matches." : EMPTY[show] }}</div>
+			<EmptyState v-if="!o.rows.length" icon="lucide-package">{{ txt ? "Nothing matches." : EMPTY[show] }}</EmptyState>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
 				<li class="hidden items-center gap-3 bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @3xl:flex" aria-hidden="true">
@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge } from "frappe-ui";

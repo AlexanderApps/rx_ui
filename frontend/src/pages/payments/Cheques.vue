@@ -24,9 +24,9 @@
 			</StickyBar>
 
 			<div :class="{ 'opacity-60': loading }">
-				<div v-if="!d.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ EMPTY[tab] }}</div>
+				<EmptyState v-if="!d.rows.length" icon="lucide-banknote">{{ EMPTY[tab] }}</EmptyState>
 				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
-					<li v-for="r in d.rows" :key="r.name" class="flex items-center gap-3 px-4 py-3">
+					<li v-for="r in d.rows" :key="r.name" class="flex items-center gap-3 px-4 py-3" :class="r.status === 'Bounced' ? 'rx-edge-red' : r.status === 'In hand' && !(r.due_in > 0) ? 'rx-edge-amber' : ''">
 						<Checkbox v-if="tab === 'In hand'" :model-value="picked.has(r.name)" size="md" :disabled="r.due_in > 0" :aria-label="`Deposit cheque ${r.cheque_no}`" @update:model-value="toggle(r.name)" />
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-2">
@@ -106,6 +106,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { Badge, Button, Checkbox, Dialog, toast } from "frappe-ui";

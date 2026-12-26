@@ -87,7 +87,7 @@
 					<div v-if="!p.invoices.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-5">Nothing open: the payment stays on the account.</div>
 					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 						<li v-for="i in p.invoices" :key="i.name">
-							<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5">
+							<label class="flex cursor-pointer items-center gap-3 px-4 py-2.5" :class="i.days_overdue ? 'rx-edge-red' : ''">
 								<Checkbox v-model="i.ticked" size="md" :aria-label="`Pay ${i.name}`" />
 								<div class="min-w-0 flex-1">
 									<div class="truncate text-sm text-ink-gray-9">{{ i.bill_no ? `${i.bill_no} · ` : "" }}{{ i.name }}</div>

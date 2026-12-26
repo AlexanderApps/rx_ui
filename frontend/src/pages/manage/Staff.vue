@@ -29,7 +29,7 @@
 					<button v-for="s in SHOW" :key="s.k" type="button" class="rounded-full border px-2.5 py-0.5 text-xs" :class="show === s.k ? 'border-transparent bg-surface-gray-9 text-ink-gray-1' : 'border-outline-gray-2 text-ink-gray-7'" @click="show = s.k; load()">{{ s.l }}</button>
 				</div>
 			</StickyBar>
-			<div v-if="!o.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">{{ txt || branch || show ? "Nobody here." : "No staff you manage yet." }}</div>
+			<EmptyState v-if="!o.rows.length" icon="lucide-users">{{ txt || branch || show ? "Nobody here." : "No staff you manage yet." }}</EmptyState>
 			<ul v-else class="relative divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<RxLoader cover :show="loading" compact />
 				<li v-for="r in o.rows" :key="r.name" class="flex items-center gap-2 px-4 py-2.5" :class="r.enabled ? '' : 'opacity-60'">
@@ -71,6 +71,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { ref } from "vue";
 import { Badge, Button, Dialog, toast } from "frappe-ui";

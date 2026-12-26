@@ -34,7 +34,7 @@
 		<ListSkeleton v-if="!data && !error" class="mt-2" end="none" />
 		<template v-else-if="data">
 			<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Waiting</h3>
-			<div v-if="!data.waiting.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-6 text-center text-sm text-ink-gray-6">No request waiting to be quoted.</div>
+			<EmptyState v-if="!data.waiting.length" icon="lucide-file-search">No request waiting to be quoted.</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in data.waiting" :key="r.name"><Row :r="r" /></li>
 			</ul>
@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { rowEdge, statusTheme } from "@/status";
 import { h, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";

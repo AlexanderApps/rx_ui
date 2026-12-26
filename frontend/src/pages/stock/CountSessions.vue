@@ -18,13 +18,10 @@
 		<!-- TO COUNT -->
 		<template v-if="tab === 'count'">
 			<ListSkeleton v-if="loading" class="mt-2" end="badge" />
-			<div v-else-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
+			<EmptyState v-else-if="!rows.length" icon="lucide-clipboard-check" :hint="canManage ? undefined : 'A manager starts one.'">
 				No count is open for counting.
-				<template v-if="canManage">
-					<div class="mt-2"><button type="button" class="font-medium text-ink-gray-7 underline" @click="creating = true">Start a new count</button></div>
-				</template>
-				<template v-else><div class="mt-1">A manager starts one.</div></template>
-			</div>
+				<template v-if="canManage" #actions><Button variant="subtle" size="sm" icon-left="lucide-plus" @click="creating = true">Start a new count</Button></template>
+			</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<!-- wide: a table, each detail in its own column -->
 				<li class="hidden items-center gap-3 bg-surface-gray-1 px-4 py-2 text-xs font-medium text-ink-gray-5 @3xl:flex" aria-hidden="true">
@@ -69,10 +66,10 @@
 				</button>
 			</div>
 			<ListSkeleton v-if="all === null" end="badge" />
-			<div v-else-if="!all.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
-				{{ show === "open" ? "No count is open." : "Nothing here." }}
-				<div v-if="show === 'open'" class="mt-2"><button type="button" class="font-medium text-ink-gray-7 underline" @click="creating = true">Start a new count</button></div>
-			</div>
+			<EmptyState v-else-if="!all.length" icon="lucide-clipboard-check">
+{{ show === "open" ? "No count is open." : "Nothing here." }}
+<template v-if="show === 'open'" #actions><Button variant="subtle" size="sm" icon-left="lucide-plus" @click="creating = true">Start a new count</Button></template>
+</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in all" :key="r.name">
 					<RouterLink :to="`/counts/${encodeURIComponent(r.name)}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
@@ -97,6 +94,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import ListFoot from "@/components/ListFoot.vue";
 import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

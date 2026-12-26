@@ -20,10 +20,10 @@
 		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
 		<ListSkeleton v-if="loading && !rows.length" class="mt-2" avatar end="amount" dense :rows="8" />
-		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
-			{{ txt ? `No supplier matches “${txt}”.` : "No suppliers yet." }}
-			<div v-if="canAdd" class="mt-3"><Button variant="subtle" size="sm" icon-left="lucide-plus" @click="adding = true">Add {{ txt ? `“${txt}”` : "a supplier" }}</Button></div>
-		</div>
+		<EmptyState v-else-if="!rows.length" class="mt-3" icon="lucide-truck">
+{{ txt ? `No supplier matches “${txt}”.` : "No suppliers yet." }}
+<template v-if="canAdd" #actions><Button variant="subtle" size="sm" icon-left="lucide-plus" @click="adding = true">Add {{ txt ? `“${txt}”` : "a supplier" }}</Button></template>
+</EmptyState>
 		<div v-else class="relative mt-3">
 			<RxLoader cover :show="loading" compact />
 			<div class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ txt ? "Found" : "Recent" }}</div>
@@ -51,6 +51,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import RxLoader from "@/components/RxLoader.vue";

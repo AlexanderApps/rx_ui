@@ -17,9 +17,7 @@
 		</StickyBar>
 		<ErrorNote v-if="error" :text="error" class="mt-3" />
 		<ListSkeleton v-if="loading && !rows.length" class="mt-2" end="amount" />
-		<div v-else-if="!rows.length" class="mt-3 rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
-			{{ txt ? `Nobody called “${txt}” ${kind === "in" ? "owes anything" : "is owed anything"}.` : kind === "in" ? "No customer owes anything." : "No supplier is owed anything." }}
-		</div>
+		<EmptyState v-else-if="!rows.length" class="mt-3" icon="lucide-users">{{ txt ? `Nobody called “${txt}” ${kind === "in" ? "owes anything" : "is owed anything"}.` : kind === "in" ? "No customer owes anything." : "No supplier is owed anything." }}</EmptyState>
 		<div v-else class="relative mt-3">
 			<RxLoader cover :show="loading" compact />
 			<div class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">{{ kind === "in" ? "Owing" : "Owed" }}</div>
@@ -28,7 +26,7 @@
 					<RouterLink
 						:to="`/${base}/${encodeURIComponent(r.party)}`"
 						class="flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1"
-						:class="active === r.party ? 'bg-surface-gray-2' : ''"
+						:class="[active === r.party ? 'bg-surface-gray-2' : '', r.overdue ? 'rx-edge-red' : '']"
 						:aria-current="active === r.party ? 'page' : undefined"
 					>
 						<div class="min-w-0 flex-1">
@@ -47,6 +45,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import RxLoader from "@/components/RxLoader.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";

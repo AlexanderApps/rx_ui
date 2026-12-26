@@ -21,9 +21,7 @@
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
 		<ListSkeleton v-if="!d && !error" class="mt-2" />
 		<template v-else-if="d">
-			<div v-if="!d.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
-				{{ state === "open" ? "No pick list waiting to be picked." : state === "confirmed" ? "Nothing picked is waiting to be delivered." : "No pick lists." }}
-			</div>
+			<EmptyState v-if="!d.rows.length" icon="lucide-list-checks">{{ state === "open" ? "No pick list waiting to be picked." : state === "confirmed" ? "Nothing picked is waiting to be delivered." : "No pick lists." }}</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in d.rows" :key="r.name">
 					<RouterLink :to="`/pick-lists/${encodeURIComponent(r.name)}`" class="flex items-center gap-3 px-4 py-3 hover:bg-surface-gray-1">
@@ -41,6 +39,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

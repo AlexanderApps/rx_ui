@@ -57,7 +57,7 @@
 
 		<ListSkeleton v-if="!data && !error" class="mt-2" />
 		<template v-else-if="data">
-			<div v-if="!data.rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">No referrals yet.</div>
+			<EmptyState v-if="!data.rows.length" icon="lucide-send">No referrals yet.</EmptyState>
 			<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 				<li v-for="r in data.rows" :key="r.name" class="flex items-center gap-3 px-4 py-2.5">
 					<div class="min-w-0 flex-1">
@@ -75,6 +75,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import { reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 import { Badge, Button, Checkbox, toast } from "frappe-ui";

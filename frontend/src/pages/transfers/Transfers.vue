@@ -18,10 +18,10 @@
 
 		<ListSkeleton v-if="loading && !o" class="mt-2" />
 		<template v-else-if="o">
-			<div v-if="!rows.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-8 text-center text-sm text-ink-gray-5">
-				{{ empty[tab] }}
-				<div v-if="tab === 'to_send' || tab === 'asked'" class="mt-2"><RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer" class="font-medium text-ink-gray-7 underline">Ask another branch for stock</RouterLink></div>
-			</div>
+			<EmptyState v-if="!rows.length" icon="lucide-arrow-left-right">
+{{ empty[tab] }}
+<template v-if="tab === 'to_send' || tab === 'asked'" #actions><RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-list">Ask another branch for stock</Button></RouterLink></template>
+</EmptyState>
 
 			<!-- requests waiting for my branch's approval -->
 			<ul v-else-if="tab === 'to_approve'" class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -143,6 +143,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";

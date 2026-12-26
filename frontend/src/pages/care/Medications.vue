@@ -30,9 +30,7 @@
 
 		<ErrorNote v-if="error" :text="error" />
 		<ListSkeleton v-else-if="!data" class="mt-2" end="none" />
-		<div v-else-if="!data.patients.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-10 text-center text-sm text-ink-gray-5">
-			{{ txt ? `Nothing matches “${txt}”.` : `No ${status.toLowerCase()} medication.` }}
-		</div>
+		<EmptyState v-else-if="!data.patients.length" icon="lucide-pill">{{ txt ? `Nothing matches “${txt}”.` : `No ${status.toLowerCase()} medication.` }}</EmptyState>
 		<div v-else class="relative grid items-start gap-3 @3xl:grid-cols-2">
 			<RxLoader cover :show="loading" compact />
 			<article v-for="p in data.patients" :key="p.patient" class="rounded-6 border border-outline-gray-1 bg-surface-base">
@@ -58,6 +56,7 @@
 </template>
 
 <script setup>
+import EmptyState from "@/components/EmptyState.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
