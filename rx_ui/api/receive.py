@@ -162,6 +162,28 @@ def _item_flags(codes: list[str]) -> dict:
 	}
 
 
+def _batches(codes: list[str], per_item: int = 8) -> dict:
+	"""Each batched item's batches that haven't expired (newest first): what a delivery is
+	often more of, picked on the line to fill in its number and expiry."""
+	codes = list(set(codes))
+	if not codes:
+		return {}
+	rows = frappe.get_all(
+		"Batch",
+		filters={"item": ("in", codes), "disabled": 0},
+		or_filters=[["expiry_date", "is", "not set"], ["expiry_date", ">", nowdate()]],
+		fields=["name", "item", "expiry_date", "batch_qty"],
+		order_by="creation desc",
+		limit_page_length=per_item * len(codes) * 3,
+	)
+	out: dict = {}
+	for r in rows:
+		got = out.setdefault(r.item, [])
+		if len(got) < per_item:
+			got.append({"batch_no": r.name, "expiry_date": str(r.expiry_date) if r.expiry_date else None, "qty": flt(r.batch_qty)})
+	return out
+
+
 @frappe.whitelist()
 def order_lines(purchase_order: str) -> dict:
 	"""The order's lines with what is left to receive."""
@@ -171,6 +193,7 @@ def order_lines(purchase_order: str) -> dict:
 	if po.docstatus != 1:
 		frappe.throw(_("{0} isn't submitted.").format(purchase_order))
 	flags = _item_flags([i.item_code for i in po.items])
+	held = _batches([c for c, f in flags.items() if cint(f.get("has_batch_no"))])
 	lines = []
 	for i in po.items:
 		left = flt(i.qty) - flt(i.received_qty)
@@ -192,6 +215,7 @@ def order_lines(purchase_order: str) -> dict:
 				"has_batch_no": cint(f.get("has_batch_no")),
 				"has_expiry_date": cint(f.get("has_expiry_date")),
 				"create_new_batch": cint(f.get("create_new_batch")),
+				"batches": held.get(i.item_code, []),
 				"image": f.get("image"),
 			}
 		)
@@ -226,6 +250,7 @@ def items(txt: str = "") -> list[dict]:
 			limit_page_length=20,
 		)
 	flags = _item_flags([r.name for r in rows])
+	held = _batches([c for c, f in flags.items() if cint(f.get("has_batch_no"))])
 	out = []
 	for r in rows:
 		x = flags.get(r.name) or {}
@@ -239,6 +264,7 @@ def items(txt: str = "") -> list[dict]:
 				"has_batch_no": cint(x.get("has_batch_no")),
 				"has_expiry_date": cint(x.get("has_expiry_date")),
 				"create_new_batch": cint(x.get("create_new_batch")),
+				"batches": held.get(r.name, []),
 				"rate": flt(frappe.db.get_value("Item", r.name, "last_purchase_rate")),
 				"image": x.get("image"),
 			}
@@ -285,12 +311,15 @@ def _batch(item: str, line: dict, flags: dict) -> str | None:
 	if got:
 		if got.item != item:
 			frappe.throw(_("Batch {0} belongs to another item ({1}). Check the number on the pack.").format(no, got.item))
-		if expiry and got.expiry_date and getdate(got.expiry_date) != getdate(expiry):
-			frappe.throw(
-				_("{0}, batch {1}: this batch is recorded with expiry {2}, not {3}.").format(
-					name, no, frappe.format(got.expiry_date, "Date"), frappe.format(expiry, "Date")
-				)
-			)
+		if expiry and (not got.expiry_date or getdate(got.expiry_date) != getdate(expiry)):
+			# the pack says otherwise: the batch takes the expiry entered (one batch, one
+			# expiry), noted on the batch so the change can be traced
+			b = frappe.get_doc("Batch", no)
+			was = frappe.format(b.expiry_date, "Date") if b.expiry_date else _("none")
+			b.expiry_date = expiry
+			b.flags.ignore_permissions = True  # receiving is the person's right here
+			b.save()
+			b.add_comment("Edit", _("Expiry changed from {0} to {1} while receiving stock.").format(was, frappe.format(expiry, "Date")))
 		return no
 	b = frappe.get_doc({"doctype": "Batch", "batch_id": no, "item": item, "expiry_date": expiry})
 	b.insert()

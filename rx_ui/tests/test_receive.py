@@ -6,6 +6,8 @@ import unittest
 from unittest.mock import patch
 
 import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, nowdate
 
 from rx_ui.api import boot
 from rx_ui.api import receive as r
@@ -51,14 +53,36 @@ class TestBatch(unittest.TestCase):
 			with self.assertRaises(frappe.ValidationError):
 				r._batch("A", {"batch_no": "B1", "expiry_date": "2099-01-01"}, BATCHED)
 
-	def test_known_batch_other_expiry(self):
-		with patch.object(r, "_known", return_value=frappe._dict(item="A", expiry_date="2099-02-01")):
-			with self.assertRaises(frappe.ValidationError):
-				r._batch("A", {"batch_no": "B1", "expiry_date": "2099-01-01"}, BATCHED)
-
 	def test_known_batch_reused(self):
 		with patch.object(r, "_known", return_value=frappe._dict(item="A", expiry_date="2099-01-01")):
 			self.assertEqual(r._batch("A", {"batch_no": "B1", "expiry_date": "2099-01-01"}, BATCHED), "B1")
+
+
+class TestHeldBatches(IntegrationTestCase):
+	"""A line offers the item's batches not yet expired; picking one and giving it another
+	expiry changes the batch's expiry (noted on the batch)."""
+
+	def setUp(self):
+		self.item = "_RXUI-RCV-BATCH"
+		if not frappe.db.exists("Item", self.item):
+			frappe.get_doc(
+				{"doctype": "Item", "item_code": self.item, "item_name": "Receive batch test", "item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"), "stock_uom": "Nos", "is_stock_item": 1, "has_batch_no": 1, "has_expiry_date": 1}
+			).insert(ignore_permissions=True)
+		for no, exp in (("_RCV-OLD", add_days(nowdate(), -5)), ("_RCV-GOOD", add_days(nowdate(), 300)), ("_RCV-NOEXP", None)):
+			if not frappe.db.exists("Batch", no):
+				frappe.get_doc({"doctype": "Batch", "batch_id": no, "item": self.item, "expiry_date": exp}).insert(ignore_permissions=True)
+
+	def test_only_unexpired_offered(self):
+		got = [b["batch_no"] for b in r._batches([self.item])[self.item]]
+		self.assertIn("_RCV-GOOD", got)
+		self.assertIn("_RCV-NOEXP", got)
+		self.assertNotIn("_RCV-OLD", got)
+
+	def test_other_expiry_changes_the_batch(self):
+		new = add_days(nowdate(), 400)
+		self.assertEqual(r._batch(self.item, {"batch_no": "_RCV-GOOD", "expiry_date": new}, BATCHED), "_RCV-GOOD")
+		self.assertEqual(str(frappe.db.get_value("Batch", "_RCV-GOOD", "expiry_date")), new)
+		self.assertTrue(frappe.db.exists("Comment", {"reference_doctype": "Batch", "reference_name": "_RCV-GOOD", "content": ("like", "Expiry changed from%")}))
 
 
 class TestBoot(unittest.TestCase):

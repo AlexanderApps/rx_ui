@@ -23,8 +23,10 @@ function lineFrom(src, extra = {}) {
 		has_expiry_date: !!src.has_expiry_date,
 		create_new_batch: !!src.create_new_batch,
 		qty: src.left ?? 1,
+		batches: src.batches || [], // its batches not yet expired: picked to fill in number and expiry
 		batch_no: "",
 		expiry_date: "",
+		batch_expiry: "", // the expiry the batch is recorded with (an existing batch)
 		batch_note: "", // what the server said about the batch number
 		batch_error: "",
 		...extra,
@@ -122,6 +124,7 @@ export function useReceive() {
 	async function checkBatch(line) {
 		line.batch_note = "";
 		line.batch_error = "";
+		line.batch_expiry = "";
 		const no = (line.batch_no || "").trim();
 		line.batch_no = no;
 		if (!no || !line.has_batch_no) return;
@@ -133,14 +136,21 @@ export function useReceive() {
 				line.batch_error = "This batch number belongs to another item";
 			} else {
 				line.batch_note = "Batch already in stock";
-				if (b.expiry_date) {
-					if (!line.expiry_date) line.expiry_date = b.expiry_date;
-					else if (line.expiry_date !== b.expiry_date) line.batch_error = `Recorded with expiry ${b.expiry_date}`;
-				}
+				line.batch_expiry = b.expiry_date || "";
+				if (b.expiry_date && !line.expiry_date) line.expiry_date = b.expiry_date;
 			}
 		} catch (e) {
 			line.batch_error = errorText(e);
 		}
+	}
+
+	// one of the item's batches picked: its number and expiry (the expiry can still be changed)
+	function pickBatch(line, b) {
+		line.batch_no = b.batch_no;
+		line.expiry_date = b.expiry_date || "";
+		line.batch_expiry = b.expiry_date || "";
+		line.batch_error = "";
+		line.batch_note = "Batch already in stock";
 	}
 
 	const today = new Date().toISOString().slice(0, 10);
@@ -211,5 +221,5 @@ export function useReceive() {
 		s.warehouse = s.ctx?.default_warehouse || null;
 	}
 
-	return { s, load, searchSuppliers, pickSupplier, pickOrder, withoutOrder, searchItems, addItem, split, remove, checkBatch, problem, receiving, problems, total, ready, save, back, again };
+	return { s, load, searchSuppliers, pickSupplier, pickOrder, withoutOrder, searchItems, addItem, split, remove, checkBatch, pickBatch, problem, receiving, problems, total, ready, save, back, again };
 }
