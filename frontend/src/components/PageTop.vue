@@ -29,7 +29,7 @@
 		<!-- a page with header actions but no phone corner of its own: they go in a "More" menu
 		     (with the desk), so nothing the desktop header offers is lost on a phone. A page whose
 		     ActionBar already carries them passes :menu="false". -->
-		<template v-else-if="hasMenu" #suffix>
+		<template v-else-if="menu && $slots.actions" #suffix>
 			<div class="flex items-center">
 				<Popover align="end">
 					<template #trigger><Button variant="ghost" size="md" icon="lucide-ellipsis" label="More" /></template>
@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed, useSlots } from "vue";
+import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Breadcrumbs, Button, PageHeader, PageHeaderMobile, Popover } from "frappe-ui";
 import { bootNow } from "@/boot";
@@ -77,8 +77,6 @@ const props = defineProps({
 	deskTitle: { type: String, default: "Open in the desk" },
 	menu: { type: Boolean, default: true }, // phone: the header actions in a "More" menu (false: the page's ActionBar has them)
 });
-const slots = useSlots();
-const hasMenu = computed(() => props.menu && !!slots.actions);
 const router = useRouter();
 const route = useRoute();
 // the tab bar's screens are where people start; every other one can go back

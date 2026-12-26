@@ -28,6 +28,7 @@ export const ICONS = {
 	"file-pen": "lucide-file-pen",
 	package: "lucide-package",
 	"package-open": "lucide-package-open",
+	"package-check": "lucide-package-check",
 	"layout-grid": "lucide-layout-grid",
 	store: "lucide-store",
 	bike: "lucide-bike",

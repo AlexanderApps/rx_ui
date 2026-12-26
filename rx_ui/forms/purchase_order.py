@@ -197,6 +197,20 @@ class PurchaseOrder(Definition):
 		if received < 100 and not stopped and receive.can_use():
 			q = urlencode({"supplier": doc.supplier, "supplier_name": doc.supplier_name or doc.supplier, "order": doc.name})
 			acts.append({"key": "receive", "label": _("Receive goods"), "icon": "package-open", "to": f"/receive?{q}", "hint": _("Goods from this order into stock")})
+			# a delivery saved as a draft (Receive's Save draft, an invoice import's receipt)
+			drafts = frappe.get_all(
+				receive.doctype(),
+				{"name": ("in", _parents(f"{receive.doctype()} Item", {"purchase_order": doc.name}) or [""]), "docstatus": 0, "is_return": 0},
+				pluck="name",
+				order_by="creation desc",
+				limit=1,
+			)
+			if drafts:
+				acts.append({"key": "draft", "label": _("Check and receive {0}").format(drafts[0]), "icon": "package-check", "to": f"/receive?draft={frappe.utils.quote(drafts[0])}", "hint": _("The delivery saved as a draft")})
+			from rx_ui.api import invoice_imports
+
+			if invoice_imports.can_use():
+				acts.append({"key": "import", "label": _("Receive from their invoice"), "icon": "file-input", "to": f"/invoice-imports/new?order={frappe.utils.quote(doc.name)}", "hint": _("Read the supplier's invoice into the delivery")})
 		to_bill = [r for r in prs if flt(r.per_billed) < 100 and r.status != "Closed"]
 		si = REGISTRY.get("supplier_invoice")
 		if to_bill and si and si.can_use():

@@ -41,8 +41,15 @@ const route = useRoute();
 // unless a delivery is already being received here (that work is kept)
 onMounted(async () => {
 	if (!r.s.ctx) await r.load();
-	const { supplier, order, supplier_name } = route.query;
-	if (supplier && order) {
+	const { supplier, order, supplier_name, draft } = route.query;
+	if (draft) {
+		// a draft delivery (an invoice import's receipt, Drafts): its lines, to check and receive
+		if (r.s.draft?.name !== draft) {
+			r.again?.();
+			await r.openDraft(String(draft));
+		}
+		router.replace({ query: {} });
+	} else if (supplier && order) {
 		if (r.s.step === "supplier" || r.s.step === "done" || r.s.order?.name === order) {
 			if (r.s.step === "done") r.again?.();
 			if (r.s.order?.name !== order) {
@@ -63,7 +70,7 @@ const STEPS = { supplier: 1, order: 2, lines: 3 };
 const title = computed(() => (r.s.ctx?.doctype === "Purchase Invoice" ? "Receive purchase (invoice)" : "Receive purchase"));
 const subtitle = computed(() => {
 	const n = STEPS[r.s.step];
-	const bits = [n ? `Step ${n} of 3` : "Done", r.s.supplier?.supplier_name, r.s.order?.name || (r.s.direct ? "No order" : null)];
+	const bits = [n ? `Step ${n} of 3` : "Done", r.s.supplier?.supplier_name, r.s.order?.name || (r.s.direct ? "No order" : null), r.s.draft ? `draft ${r.s.draft.name}` : null];
 	return bits.filter(Boolean).join(" · ");
 });
 

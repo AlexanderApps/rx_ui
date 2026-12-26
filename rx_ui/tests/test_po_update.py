@@ -85,8 +85,14 @@ class TestSteps(unittest.TestCase):
 
 	def test_nothing_received_receive_first(self):
 		s = self.steps(0, 0)
-		self.assertEqual([a["key"] for a in s["actions"]], ["receive"])
+		from rx_ui.api import invoice_imports
+
+		# Receive goods, and (with Rx Stock's invoice import) Receive from their invoice
+		want = ["receive", "import"] if invoice_imports.can_use() else ["receive"]
+		self.assertEqual([a["key"] for a in s["actions"]], want)
 		self.assertIn("order=PO-1", s["actions"][0]["to"])
+		if "import" in want:
+			self.assertEqual(s["actions"][1]["to"], "/invoice-imports/new?order=PO-1")
 
 	def test_received_not_billed_record_the_invoice(self):
 		s = self.steps(100, 0, prs=[{"name": "GRN-1", "status": "To Bill", "docstatus": 1, "per_billed": 0}])

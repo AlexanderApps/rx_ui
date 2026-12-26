@@ -443,6 +443,16 @@ ACTIONS = [
 		"check": "rx_ui.api.customers.can_customers",
 	},
 	{
+		"key": "invoice-imports",
+		"label": "Import supplier invoice",
+		"description": "Their PDF, photo or spreadsheet read into the order and delivery, batches and expiry",
+		"icon": "file-input",
+		"section": "Buy",
+		"check": "rx_ui.api.invoice_imports.can_use",
+		"badge": "rx_ui.api.invoice_imports.badge",
+		"tone": "amber",
+	},
+	{
 		"key": "receive",
 		"label": "Receive purchase",
 		"description": "Goods bought from a supplier into stock, with batches and expiry",

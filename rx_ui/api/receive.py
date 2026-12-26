@@ -286,6 +286,88 @@ def batch_info(item_code: str, batch_no: str) -> dict:
 	}
 
 
+# ---- a draft, opened again ------------------------------------------------------------------------------
+def _draft_doc(name: str, doctype_: str | None = None):
+	"""A draft delivery (a receipt, or an invoice that receives) the person may change."""
+	dt = doctype_ or (PR if frappe.db.exists(PR, name) else PI)
+	if dt not in (PR, PI) or not frappe.db.exists(dt, name):
+		frappe.throw(_("{0} not found.").format(name), frappe.DoesNotExistError)
+	doc = frappe.get_doc(dt, name)
+	doc.check_permission("write")
+	if doc.docstatus != 0:
+		frappe.throw(_("{0} is already {1}.").format(name, _("received") if doc.docstatus == 1 else _("cancelled")))
+	if dt == PI and not cint(doc.update_stock):
+		frappe.throw(_("{0} doesn't receive goods: open it as a supplier invoice.").format(name))
+	if doc.get("is_return"):
+		frappe.throw(_("{0} is a return.").format(name))
+	return doc
+
+
+@frappe.whitelist()
+def draft(name: str) -> dict:
+	"""A draft delivery for the screen: its supplier, order (when every line is from one),
+	warehouse, reference and lines with their batches, as the screen's own lines, so it's
+	checked and received here (Save draft, an invoice import's receipt, the Drafts list)."""
+	_check()
+	doc = _draft_doc(name)
+	dt = doc.doctype
+	pos = {r.get("purchase_order") for r in doc.items}
+	po = next(iter(pos)) if len(pos) == 1 and None not in pos else None
+	po_rows = {}
+	if po:
+		po_rows = {i.name: i for i in frappe.get_all("Purchase Order Item", {"parent": po}, ["name", "qty", "received_qty"])}
+	flags = _item_flags([r.item_code for r in doc.items])
+	held = _batches([c for c, f in flags.items() if cint(f.get("has_batch_no"))])
+	batch_exp = dict(frappe.get_all("Batch", {"name": ("in", [r.batch_no for r in doc.items if r.get("batch_no")] or [""])}, ["name", "expiry_date"], as_list=True))
+	lines = []
+	for r in doc.items:
+		f = flags.get(r.item_code) or {}
+		detail = (r.get("purchase_order_item") if dt == PR else r.get("po_detail")) if po else None
+		o = po_rows.get(detail)
+		exp = batch_exp.get(r.get("batch_no"))
+		lines.append(
+			{
+				"po_detail": detail,
+				"item_code": r.item_code,
+				"item_name": r.item_name,
+				"uom": r.uom,
+				"stock_uom": r.stock_uom,
+				"conversion_factor": flt(r.conversion_factor) or 1,
+				"ordered": flt(o.qty) if o else None,
+				"left": flt(o.qty) - flt(o.received_qty) if o else None,
+				"rate": flt(r.rate),
+				"warehouse": r.warehouse,
+				"has_batch_no": cint(f.get("has_batch_no")),
+				"has_expiry_date": cint(f.get("has_expiry_date")),
+				"create_new_batch": cint(f.get("create_new_batch")),
+				"batches": held.get(r.item_code, []),
+				"qty": flt(r.qty),
+				"batch_no": r.get("batch_no") or "",
+				"expiry_date": str(exp) if exp else "",
+			}
+		)
+	order = None
+	if po:
+		p = frappe.db.get_value(PO, po, ["name", "supplier", "supplier_name", "currency", "set_warehouse"], as_dict=True)
+		order = {**p, "lines": []}
+	imp = None
+	if frappe.db.exists("DocType", "Rx Invoice Import"):
+		field = "purchase_receipt" if dt == PR else "purchase_invoice"
+		imp = frappe.db.get_value("Rx Invoice Import", {field: name}, "name")
+	return {
+		"doctype": dt,
+		"name": doc.name,
+		"supplier": doc.supplier,
+		"supplier_name": doc.supplier_name,
+		"order": order,
+		"warehouse": doc.set_warehouse or (doc.items[0].warehouse if doc.items else None),
+		"reference": doc.get("supplier_delivery_note") if dt == PR else doc.get("bill_no"),
+		"currency": doc.currency,
+		"invoice_import": imp,
+		"lines": lines,
+	}
+
+
 # ---- receiving ---------------------------------------------------------------------------------------
 def _known(batch_no: str) -> frappe._dict | None:
 	return frappe.db.get_value("Batch", batch_no, ["item", "expiry_date"], as_dict=True)
@@ -404,7 +486,7 @@ def _direct(dt: str, d: frappe._dict, company: str):
 
 @frappe.whitelist(methods=["POST"])
 def receive(data) -> dict:
-	"""data: {supplier, purchase_order?, warehouse?, reference?, submit?,
+	"""data: {name? (a draft, changed in place), supplier, purchase_order?, warehouse?, reference?, submit?,
 	lines: [{po_detail?, item_code, qty, uom?, rate?, batch_no?, expiry_date?, warehouse?}]}.
 	Returns the document saved (submitted when asked and allowed)."""
 	_check()
@@ -423,7 +505,21 @@ def receive(data) -> dict:
 		if wh not in allowed:
 			frappe.throw(_("You can't receive into {0}.").format(wh), frappe.PermissionError)
 
+	target = _draft_doc(d.name) if d.get("name") else None
+	if target:
+		dt = target.doctype
+		if d.get("supplier") and d.supplier != target.supplier:
+			frappe.throw(_("{0} is from {1}, not {2}.").format(target.name, target.supplier, d.supplier))
 	doc, lines = _from_order(dt, d) if d.get("purchase_order") else _direct(dt, d, company)
+	if target:
+		# a draft opened again: its lines replaced by the screen's, the rest of it kept (its
+		# name, the invoice's discount and file, what an invoice import links to it); the
+		# rates it was saved with stay (an imported invoice's prices, not the order's)
+		for row, line in zip(doc.items, lines, strict=True):
+			if flt(line.get("rate")) > 0:
+				row.rate = flt(line.rate)
+		target.set("items", [{k: v for k, v in r.as_dict().items() if k not in ("name", "idx", "parent", "parenttype", "parentfield", "creation", "modified", "owner", "modified_by", "docstatus")} for r in doc.items])
+		doc = target
 	if d.get("warehouse"):
 		doc.set_warehouse = d.warehouse
 		for row, line in zip(doc.items, lines, strict=True):
@@ -443,7 +539,10 @@ def receive(data) -> dict:
 			row.use_serial_batch_fields = 1
 
 	doc.calculate_taxes_and_totals()
-	doc.insert()
+	if target:
+		doc.save()
+	else:
+		doc.insert()
 	if cint(d.get("submit")):
 		doc.submit()
 	return {

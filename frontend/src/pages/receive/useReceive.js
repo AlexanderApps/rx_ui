@@ -48,6 +48,7 @@ export function useReceive() {
 		lines: [],
 		saving: false,
 		result: null,
+		draft: null, // a draft opened again ({name, doctype, supplier, invoice_import}): saved in place
 	});
 
 	async function run(fn) {
@@ -73,6 +74,7 @@ export function useReceive() {
 
 	const pickSupplier = (sup) =>
 		run(async () => {
+			if (s.draft && s.draft.supplier !== sup.name) s.draft = null; // another supplier: a new delivery
 			s.supplier = sup;
 			s.orders = await api(M + "orders", { supplier: sup.name });
 			s.step = "order";
@@ -85,6 +87,21 @@ export function useReceive() {
 			s.direct = false;
 			s.lines = got.lines.map((l) => lineFrom(l));
 			if (got.set_warehouse) s.warehouse = got.set_warehouse;
+			s.step = "lines";
+		});
+
+	// a draft delivery (Save draft, an invoice import's receipt, the Drafts list): its lines
+	// back on the screen, to check and receive; saving changes that draft
+	const openDraft = (name) =>
+		run(async () => {
+			const d = await api(M + "draft", { name });
+			s.draft = { name: d.name, doctype: d.doctype, supplier: d.supplier, invoice_import: d.invoice_import };
+			s.supplier = { name: d.supplier, supplier_name: d.supplier_name };
+			s.order = d.order;
+			s.direct = !d.order;
+			s.warehouse = d.warehouse || s.warehouse;
+			s.reference = d.reference || "";
+			s.lines = d.lines.map((l) => lineFrom(l, { qty: l.qty, batch_no: l.batch_no, expiry_date: l.expiry_date, batch_expiry: l.expiry_date }));
 			s.step = "lines";
 		});
 
@@ -183,6 +200,7 @@ export function useReceive() {
 		try {
 			s.result = await api(M + "receive", {
 				data: {
+					name: s.draft?.name || null,
 					supplier: s.supplier?.name,
 					purchase_order: s.order?.name || null,
 					warehouse: s.warehouse,
@@ -193,7 +211,7 @@ export function useReceive() {
 						item_code: l.item_code,
 						qty: Number(l.qty),
 						uom: l.uom,
-						rate: s.direct ? Number(l.rate) || 0 : undefined,
+						rate: s.direct || s.draft ? Number(l.rate) || 0 : undefined, // a draft keeps its prices
 						batch_no: l.batch_no || null,
 						expiry_date: l.expiry_date || null,
 					})),
@@ -217,9 +235,9 @@ export function useReceive() {
 	}
 
 	function again() {
-		Object.assign(s, { step: "supplier", supplier: null, orders: [], order: null, direct: false, reference: "", lines: [], result: null, error: "" });
+		Object.assign(s, { step: "supplier", supplier: null, orders: [], order: null, direct: false, reference: "", lines: [], result: null, error: "", draft: null });
 		s.warehouse = s.ctx?.default_warehouse || null;
 	}
 
-	return { s, load, searchSuppliers, pickSupplier, pickOrder, withoutOrder, searchItems, addItem, split, remove, checkBatch, pickBatch, problem, receiving, problems, total, ready, save, back, again };
+	return { s, load, searchSuppliers, pickSupplier, pickOrder, openDraft, withoutOrder, searchItems, addItem, split, remove, checkBatch, pickBatch, problem, receiving, problems, total, ready, save, back, again };
 }

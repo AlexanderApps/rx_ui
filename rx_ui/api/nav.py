@@ -294,6 +294,7 @@ DOC_ROUTES = {
 	"Stock Entry": "/doc/stock-entry/{}",
 	"Rx ADR Report": "/adr/{}",
 	"Rx Quotation Import": "/quotes/{}",
+	"Rx Invoice Import": "/invoice-imports/{}",
 	"Rx POS Offline Issue": "/offline/{}",
 	"POS Closing Shift": "/shifts/{}",
 	"Rx Customer Request": "/requests/{}",

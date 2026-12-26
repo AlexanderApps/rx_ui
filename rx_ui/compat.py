@@ -23,7 +23,7 @@ from packaging.version import InvalidVersion, Version
 # app: (oldest version, ui_api CONTRACT)
 REQUIRED = {
 	"rx_setup": ("1.202.0", 1),
-	"rx_stock": ("0.56.0", 1),
+	"rx_stock": ("0.57.0", 1),
 }
 OPTIONAL = {
 	"rx_care": ("0.16.0", 1),

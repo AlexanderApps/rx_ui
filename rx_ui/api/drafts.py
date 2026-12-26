@@ -1,6 +1,6 @@
 """The person's own drafts across the screens of /rx: the simple forms (opened in /rx)
-and deliveries saved as drafts by Receive (opened in the desk, the screen being a
-one-go flow). Newest first."""
+and deliveries saved as drafts by Receive (opened in Receive again, to check and receive).
+Newest first."""
 
 from __future__ import annotations
 
@@ -55,8 +55,8 @@ def drafts() -> list[dict]:
 					"form": src["label"],
 					"key": src["key"],
 					"modified": str(r.modified),
-					# a simple form opens in /rx; anything else in the desk
-					"route": f"/f/{src['key']}/{r.name}" if src["key"] else None,
+					# a simple form opens in /rx; a delivery in Receive, to check and receive
+					"route": f"/f/{src['key']}/{r.name}" if src["key"] else f"/receive?draft={frappe.utils.quote(r.name)}",
 					"desk_url": f"/app/{slug}/{r.name}",
 				}
 			)
