@@ -11,6 +11,7 @@ export const ICONS = {
 	"scan-search": "lucide-scan-search",
 	"clipboard-check": "lucide-clipboard-check",
 	"archive-x": "lucide-archive-x",
+	"sliders-horizontal": "lucide-sliders-horizontal",
 	scan: "lucide-scan-barcode",
 	users: "lucide-users",
 	"shopping-cart": "lucide-shopping-cart",

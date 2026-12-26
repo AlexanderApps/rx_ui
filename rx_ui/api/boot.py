@@ -510,6 +510,16 @@ ACTIONS = [
 		"home": {"key": "stock_health", "section": "Stock", "label": "Stock health", "order": 41, "badge": "rx_ui.api.health.home_badge"},
 	},
 	{
+		"key": "adjust",
+		"label": "Adjust stock",
+		"description": "Correct a few items, or load opening stock: a manager posts it",
+		"icon": "sliders-horizontal",
+		"section": "Stock",
+		"check": "rx_ui.api.adjustments.can_use",
+		"badge": "rx_ui.api.adjustments.badge",
+		"tone": "orange",
+	},
+	{
 		"key": "write-off",
 		"label": "Write off",
 		"description": "Expired or damaged stock off the shelves",
