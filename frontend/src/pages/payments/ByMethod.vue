@@ -3,9 +3,8 @@
      against the provider's statement or the till's summary. rx_setup.payments_by_method reads
      the ledger on the method's account and decides who sees what (a cashier: their own). -->
 <template>
-	<PageTop title="Payments by method" subtitle="Print one way to pay and reconcile it">
+	<PageTop :desk="deskUrl" title="Payments by method" subtitle="Print one way to pay and reconcile it">
 		<template #actions>
-			<a :href="deskUrl" target="_blank" class="hidden sm:block"><Button variant="subtle" size="sm" icon-left="lucide-external-link">Open in the desk</Button></a>
 			<Button variant="solid" size="sm" icon-left="lucide-printer" :disabled="!d || !d.rows.length" @click="print">Print</Button>
 		</template>
 	</PageTop>

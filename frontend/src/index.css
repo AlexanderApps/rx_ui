@@ -312,3 +312,17 @@ body,
 [data-slot="mobile-shell-scroll"] {
 	overscroll-behavior-x: none;
 }
+
+/* PageTop's "More" menu on a phone: the header's actions as plain full-width rows (a solid
+   or subtle button reads as a menu row there); a summary line reads as a note above them */
+.rx-page-menu > a,
+.rx-page-menu > a > button,
+.rx-page-menu > button {
+	@apply w-full justify-start;
+}
+.rx-page-menu button {
+	@apply bg-transparent text-ink-gray-8 hover:bg-surface-gray-2;
+}
+.rx-page-menu > div:not(:has(button)) {
+	@apply px-2 py-1 text-start;
+}

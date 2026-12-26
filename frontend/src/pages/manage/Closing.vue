@@ -2,11 +2,10 @@
      float, what was expected, what was counted and the difference; then the shift's sales,
      returns, credit sales and expenses. Print / PDF and the desk for the rest. -->
 <template>
-	<PageTop :title="c ? `${c.till} · ${c.cashier}` : 'Closing'" :subtitle="c ? `${dateTime(c.start)} – ${dateTime(c.end)}` : ''" :crumbs="[{ label: 'Tills and shifts', to: '/shifts' }]">
+	<PageTop :desk="c?.desk_url || ''" :title="c ? `${c.till} · ${c.cashier}` : 'Closing'" :subtitle="c ? `${dateTime(c.start)} – ${dateTime(c.end)}` : ''" :crumbs="[{ label: 'Tills and shifts', to: '/shifts' }]">
 		<template v-if="c" #actions>
 			<a :href="c.pdf_url"><Button variant="subtle" size="sm" icon-left="lucide-file-down">PDF</Button></a>
 			<a :href="c.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-printer">Print</Button></a>
-			<a :href="c.desk_url"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">

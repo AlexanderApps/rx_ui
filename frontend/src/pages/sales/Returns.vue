@@ -4,6 +4,9 @@
      was against. -->
 <template>
 	<PageTop :desk="kind === 'suppliers' ? '/app/purchase-receipt?is_return=1' : '/app/sales-invoice?is_return=1'" title="Returns" subtitle="What came back from customers and went back to suppliers" back="/">
+		<template v-if="o?.kinds.suppliers && canSupplierReturn" #mobile>
+			<RouterLink to="/supplier-return"><Button variant="ghost" size="md" icon="lucide-package-minus" label="Return to supplier" /></RouterLink>
+		</template>
 		<template v-if="o?.kinds.suppliers && canSupplierReturn" #actions>
 			<RouterLink to="/supplier-return"><Button variant="subtle" size="sm" icon-left="lucide-package-minus">Return to supplier</Button></RouterLink>
 		</template>

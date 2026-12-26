@@ -7,8 +7,9 @@
 			<RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-list">Ask a branch</Button></RouterLink>
 			<RouterLink v-if="o?.can_push" to="/transfers/push"><Button variant="solid" size="sm" icon-left="lucide-send">Send stock</Button></RouterLink>
 		</template>
-		<template v-if="o?.can_push" #mobile>
-			<RouterLink to="/transfers/push"><Button variant="ghost" size="md" icon="lucide-send" label="Send stock" /></RouterLink>
+		<template #mobile>
+			<RouterLink to="/f/material_request/new?material_request_type=Material%20Transfer"><Button variant="ghost" size="md" icon="lucide-clipboard-list" label="Ask a branch" /></RouterLink>
+			<RouterLink v-if="o?.can_push" to="/transfers/push"><Button variant="ghost" size="md" icon="lucide-send" label="Send stock" /></RouterLink>
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">

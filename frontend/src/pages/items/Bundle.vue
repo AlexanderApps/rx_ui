@@ -3,10 +3,7 @@
      quantities, and its price, with what the items come to at their own prices beside it.
      Turn it off to stop selling it. -->
 <template>
-	<PageTop :title="isNew ? 'New bundle' : v.item_name || name" :subtitle="isNew ? 'Items sold together as one' : name" :crumbs="[{ label: 'Product bundles', to: '/bundles' }]">
-		<template v-if="ctx?.desk_url" #actions>
-			<a :href="ctx.desk_url"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
-		</template>
+	<PageTop :desk="ctx?.desk_url || ''" :title="isNew ? 'New bundle' : v.item_name || name" :subtitle="isNew ? 'Items sold together as one' : name" :crumbs="[{ label: 'Product bundles', to: '/bundles' }]">
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />

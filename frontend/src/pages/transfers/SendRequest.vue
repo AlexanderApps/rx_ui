@@ -4,7 +4,7 @@
      Next step card): while it's open it decides what's sent (picked on it, then Confirm picked
      & send). The stock leaves at once and goes through the receiving branch's transit warehouse. -->
 <template>
-	<PageTop :desk="r ? `/app/material-request/${encodeURIComponent(r.name)}` : ''" :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
+	<PageTop :menu="false" :desk="r ? `/app/material-request/${encodeURIComponent(r.name)}` : ''" :title="r ? `For ${r.to_label}` : 'Send'" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: '/transfers?tab=sent' }]">
 		<template v-if="r && !done && !locked" #actions>
 			<SendBar :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" :pickable="r.can_pick" :picking="picking" @go="send" @pick="pickList" />
 		</template>

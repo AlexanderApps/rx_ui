@@ -3,7 +3,7 @@
      good condition, what's damaged (to the branch's Expired-Damaged), the rest stays on its
      way; a manager can mark the rest lost. A straight move (Moved) is only to look at. -->
 <template>
-	<PageTop :desk="a?.desk_url || ''" :title="title" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: listUrl }]">
+	<PageTop :menu="false" :desk="a?.desk_url || ''" :title="title" :subtitle="sub" :crumbs="[{ label: 'Transfers', to: listUrl }]">
 		<template v-if="a" #actions>
 			<template v-if="receiving">
 			<div class="text-right text-sm">

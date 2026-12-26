@@ -4,7 +4,10 @@
      has none yet, and for opening stock (?opening=1: items the warehouse has never held).
      Staff save it as a draft; a stock manager posts it. Posted: only to look at. -->
 <template>
-	<PageTop :title="title" :subtitle="sub" :desk="v?.desk_url || '/app/stock-reconciliation'" :crumbs="[{ label: 'Adjust stock', to: '/adjust' }]">
+	<PageTop :menu="false" :title="title" :subtitle="sub" :desk="v?.desk_url || '/app/stock-reconciliation'" :crumbs="[{ label: 'Adjust stock', to: '/adjust' }]">
+		<template v-if="editable && name && v?.can_edit" #mobile>
+			<Button variant="ghost" size="md" icon="lucide-trash-2" label="Discard" :disabled="!!busy" @click="discard" />
+		</template>
 		<template v-if="editable" #actions>
 			<Button v-if="name && v?.can_edit" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy" @click="discard">Discard</Button>
 			<div class="text-right text-sm">

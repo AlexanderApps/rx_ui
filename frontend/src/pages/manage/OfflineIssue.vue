@@ -3,10 +3,7 @@
      it closes itself once the till's retry saves it. Batch changed: the batch picked and
      the one recorded for each line. Mark resolved with a note (and the sale entered again). -->
 <template>
-	<PageTop :title="d ? d.name : 'Offline sale'" :subtitle="d ? `${d.till || ''} · ${d.cashier || ''}` : ''" :crumbs="[{ label: 'Offline sales', to: '/offline' }]">
-		<template v-if="d" #actions>
-			<a :href="d.desk_url"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
-		</template>
+	<PageTop :desk="d?.desk_url || ''" :title="d ? d.name : 'Offline sale'" :subtitle="d ? `${d.till || ''} · ${d.cashier || ''}` : ''" :crumbs="[{ label: 'Offline sales', to: '/offline' }]">
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />

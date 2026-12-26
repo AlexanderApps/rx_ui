@@ -7,11 +7,15 @@
      a batch or area other than suggested makes one too. While it's open it decides what's sent. -->
 <template>
 	<PageTop
+		:menu="false"
 		:desk="name ? `/app/stock-entry/${encodeURIComponent(name)}` : '/app/stock-entry?purpose=Material%20Transfer'"
 		title="Send stock"
 		:subtitle="name ? `Draft ${name}` : 'To another branch or within this one, without a request'"
 		:crumbs="[{ label: 'Transfers', to: name ? '/transfers?tab=drafts' : '/transfers?tab=sent' }]"
 	>
+		<template v-if="ctx && !done && name" #mobile>
+			<Button variant="ghost" size="md" icon="lucide-trash-2" label="Discard" :disabled="busy || saving" @click="discard" />
+		</template>
 		<template v-if="ctx && !done" #actions>
 			<Button v-if="name" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
 			<SendBar v-if="!locked" :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" :pickable="!!ctx.can_pick" :picking="picking" @go="send" @draft="saveDraft" @pick="makePick" />

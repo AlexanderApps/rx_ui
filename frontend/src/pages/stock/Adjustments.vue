@@ -3,6 +3,10 @@
      starting quantities and costs (rx_ui.api.adjustments). -->
 <template>
 	<PageTop title="Adjust stock" subtitle="Correct a few items, or load opening stock" desk="/app/stock-reconciliation" back="/">
+		<template #mobile>
+			<RouterLink to="/adjust/new?opening=1"><Button variant="ghost" size="md" icon="lucide-package-plus" label="Opening stock" /></RouterLink>
+			<RouterLink to="/adjust/new"><Button variant="ghost" size="md" icon="lucide-plus" label="New adjustment" /></RouterLink>
+		</template>
 		<template #actions>
 			<RouterLink to="/adjust/new?opening=1"><Button variant="subtle" size="sm" icon-left="lucide-package-plus">Opening stock</Button></RouterLink>
 			<RouterLink to="/adjust/new"><Button variant="solid" size="sm" icon-left="lucide-plus">New adjustment</Button></RouterLink>

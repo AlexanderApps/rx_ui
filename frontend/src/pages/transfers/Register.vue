@@ -3,10 +3,7 @@
      opens into its item lines; or grouped by route, item or receiving branch. Values show
      to managers only (rx_setup decides). -->
 <template>
-	<PageTop title="Transfer register" subtitle="From the request to what arrived" :crumbs="[{ label: 'Transfers', to: '/transfers' }]">
-		<template #actions>
-			<a :href="deskUrl" target="_blank"><Button variant="subtle" size="sm" icon-left="lucide-external-link">Open in the desk</Button></a>
-		</template>
+	<PageTop :desk="deskUrl" title="Transfer register" subtitle="From the request to what arrived" :crumbs="[{ label: 'Transfers', to: '/transfers' }]">
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1200px] px-4 py-4 sm:px-5">
 		<!-- filters: filled (frappe-ui's subtle), as on the other reports -->

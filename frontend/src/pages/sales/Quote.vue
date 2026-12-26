@@ -5,10 +5,9 @@
      afresh; Make the quotation gives a draft Quotation (lines left off listed as not
      available). While a PDF or photo is being read, the page waits for it. -->
 <template>
-	<PageTop :title="d ? d.customer_name || d.party_text || d.name : 'Request'" :subtitle="subtitle" :crumbs="[{ label: 'Quote from a request', to: '/quotes' }]">
+	<PageTop :desk="d?.desk_url || ''" desk-title="Price list, warehouse, teaching the columns" :title="d ? d.customer_name || d.party_text || d.name : 'Request'" :subtitle="subtitle" :crumbs="[{ label: 'Quote from a request', to: '/quotes' }]">
 		<template v-if="d" #actions>
 			<a v-if="d.file" :href="d.file" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-paperclip">Their request</Button></a>
-			<a :href="d.desk_url" title="Price list, warehouse, teaching the columns"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">

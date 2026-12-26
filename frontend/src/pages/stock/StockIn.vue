@@ -4,7 +4,7 @@
      batch keeps the old one's expiry). rx_ui.api.stock_in. A type switched off in Rx Setup →
      Stock Entry Types says so here. -->
 <template>
-	<PageTop :desk="tab === 'repack' ? '/app/stock-entry?purpose=Repack' : '/app/stock-entry?purpose=Material%20Receipt'" title="Stock in & repack" :subtitle="tab === 'repack' ? 'One item broken into another' : 'Stock that comes without a purchase'" back="/">
+	<PageTop :menu="false" :desk="tab === 'repack' ? '/app/stock-entry?purpose=Repack' : '/app/stock-entry?purpose=Material%20Receipt'" title="Stock in & repack" :subtitle="tab === 'repack' ? 'One item broken into another' : 'Stock that comes without a purchase'" back="/">
 		<template v-if="ctx && !done && on" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ summary }}</div>

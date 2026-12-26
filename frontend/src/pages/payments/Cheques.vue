@@ -5,6 +5,9 @@
      invoices owed again. Cheques are taken in Receive payment. -->
 <template>
 	<PageTop desk="/app/payment-entry?mode_of_payment=Cheque" title="Cheques" subtitle="Customers' cheques, from receipt to the bank">
+		<template #mobile>
+			<RouterLink to="/pay-in"><Button variant="ghost" size="md" icon="lucide-hand-coins" label="Receive a cheque" /></RouterLink>
+		</template>
 		<template #actions>
 			<RouterLink to="/pay-in"><Button variant="subtle" size="sm" icon-left="lucide-hand-coins">Receive a cheque</Button></RouterLink>
 		</template>

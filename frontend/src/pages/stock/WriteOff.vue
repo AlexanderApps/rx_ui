@@ -3,7 +3,7 @@
      destroy (DestroyPanel): what waits there, recorded as destroyed with the authority's
      reference (rx_stock's Destroyed entry), when its value leaves the books. -->
 <template>
-	<PageTop :desk="tab === 'destroy' ? '/app/stock-entry?stock_entry_type=Destroyed' : `/app/stock-entry?stock_entry_type=${reason}`" title="Write off" :subtitle="sub" back="/">
+	<PageTop :menu="false" :desk="tab === 'destroy' ? '/app/stock-entry?stock_entry_type=Destroyed' : `/app/stock-entry?stock_entry_type=${reason}`" title="Write off" :subtitle="sub" back="/">
 		<template v-if="tab === 'destroy' && destroyer?.ready && !destroyer?.done" #actions>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ destroyer.chosen.length }} {{ destroyer.chosen.length === 1 ? "line" : "lines" }} destroyed</div>

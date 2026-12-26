@@ -6,11 +6,10 @@
      Sent to FDA / Closed, the FDA print and PDF. The rest of the form, and emailing the
      FDA, are in the desk. -->
 <template>
-	<PageTop :title="view ? view.name : 'New report'" :subtitle="view ? view.values.patient_name : 'Adverse reaction, product problem, medication error'" :crumbs="[{ label: 'Adverse reactions', to: '/adr' }]">
+	<PageTop :desk="view?.desk_url || ''" desk-title="The whole form, follow-ups and emailing the FDA" :title="view ? view.name : 'New report'" :subtitle="view ? view.values.patient_name : 'Adverse reaction, product problem, medication error'" :crumbs="[{ label: 'Adverse reactions', to: '/adr' }]">
 		<template v-if="view" #actions>
 			<a :href="view.pdf_url"><Button variant="subtle" size="sm" icon-left="lucide-file-down">PDF</Button></a>
 			<a :href="view.print_url" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-printer">Print</Button></a>
-			<a :href="view.desk_url" title="The whole form, follow-ups and emailing the FDA"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
 		</template>
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">

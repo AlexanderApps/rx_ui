@@ -3,10 +3,7 @@
      holds and how many days it lasts, who prescribed it. Saved: its refills (sales of it to
      the patient add them), when the next is due, and Pause / Stop / Restart. -->
 <template>
-	<PageTop :title="ctx?.name ? ctx.item_name || ctx.name : 'Start a medicine'" :subtitle="ctx?.patient_name || ''" :crumbs="[{ label: 'Patients\' medication', to: '/medication' }]">
-		<template v-if="ctx?.desk_url" #actions>
-			<a :href="ctx.desk_url"><Button variant="ghost" size="sm" icon="lucide-external-link" label="Open in the desk" /></a>
-		</template>
+	<PageTop :desk="ctx?.desk_url || ''" :title="ctx?.name ? ctx.item_name || ctx.name : 'Start a medicine'" :subtitle="ctx?.patient_name || ''" :crumbs="[{ label: 'Patients\' medication', to: '/medication' }]">
 	</PageTop>
 	<div class="@container mx-auto w-full max-w-[1000px] px-4 py-4 sm:px-5">
 		<ErrorNote v-if="error" :text="error" class="mb-3" />
