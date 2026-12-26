@@ -37,11 +37,11 @@
 					<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 						<li v-for="(l, i) in d.lines" :key="i" class="flex items-start gap-3 px-4 py-2.5">
 							<div class="min-w-0 flex-1">
-								<RouterLink :to="{ path: '/lookup', query: { item: l.item_code } }" class="block truncate text-sm text-ink-gray-9 hover:underline">{{ l.item_name }}</RouterLink>
+								<RouterLink :to="{ path: '/lookup', query: { item: l.item_code } }" class="block truncate text-sm font-medium text-ink-gray-9 hover:underline">{{ l.item_name }}</RouterLink>
 								<div class="truncate text-xs text-ink-gray-5">{{ [l.batch ? `batch ${l.batch}` : null, l.expiry ? `exp ${date(l.expiry)}` : null, move(l), l.rejected ? `${qty(l.rejected)} rejected` : null].filter(Boolean).join(" · ") }}</div>
 							</div>
 							<div class="shrink-0 text-end">
-								<div class="text-sm tabular-nums text-ink-gray-9">{{ m(l.amount) }}</div>
+								<div class="text-sm font-semibold tabular-nums text-ink-gray-9">{{ m(l.amount) }}</div>
 								<div class="text-xs tabular-nums text-ink-gray-5">{{ qty(l.qty) }} {{ l.uom }} × {{ m(l.rate) }}</div>
 							</div>
 						</li>
@@ -50,7 +50,7 @@
 
 				<section class="space-y-3">
 					<div class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
-						<div v-for="t in d.totals" :key="t.label" class="flex justify-between py-0.5" :class="t.strong ? 'mt-1 border-t border-outline-gray-1 pt-1.5 font-medium text-ink-gray-9' : 'text-ink-gray-7'">
+						<div v-for="t in d.totals" :key="t.label" class="flex justify-between py-0.5" :class="t.strong ? 'mt-1 border-t border-outline-gray-1 pt-1.5 text-base font-semibold text-ink-gray-9' : 'text-ink-gray-7'">
 							<span class="truncate pe-3">{{ t.label }}</span><span class="tabular-nums">{{ m(t.amount) }}</span>
 						</div>
 						<template v-if="d.payments.length">

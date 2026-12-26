@@ -27,7 +27,7 @@
 					<a v-if="d.stock_reconciliation" :href="`/app/stock-reconciliation/${encodeURIComponent(d.stock_reconciliation)}`" class="font-medium text-ink-gray-8 underline underline-offset-2">{{ d.stock_reconciliation }}</a>
 				</span>
 				<div class="flex flex-wrap gap-2">
-					<Button v-if="d.can.delete" variant="ghost" size="md" icon-left="lucide-trash-2" class="text-ink-red-7" :disabled="!!busy" @click="ask('delete')">Delete</Button>
+					<Button v-if="d.can.delete" variant="ghost" theme="red" size="md" icon-left="lucide-trash-2" :disabled="!!busy" @click="ask('delete')">Delete</Button>
 					<Button v-if="d.can.start" variant="solid" size="md" icon-left="lucide-play" :loading="busy === 'start'" :disabled="!!busy || (d.count_type === 'Partial' && !d.picks.length)" @click="act('start')">Start counting</Button>
 					<RouterLink v-if="d.can.count" :to="`/count/${encodeURIComponent(d.name)}`"><Button variant="subtle" size="md" icon-left="lucide-scan-barcode">Count</Button></RouterLink>
 					<Button v-if="d.can.finish" variant="solid" size="md" icon-left="lucide-square-check-big" :disabled="!!busy" @click="ask('finish')">Close counting</Button>

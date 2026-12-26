@@ -326,3 +326,22 @@ body,
 .rx-page-menu > div:not(:has(button)) {
 	@apply px-2 py-1 text-start;
 }
+
+/* A list row that needs attention (status.js rowEdge): a strip down its left side, drawn
+   inside the row so nothing moves. Amber: your turn; red: wrong. */
+.rx-edge-amber {
+	box-shadow: inset 3px 0 0 var(--ink-amber-7);
+}
+.rx-edge-red {
+	box-shadow: inset 3px 0 0 var(--ink-red-7);
+}
+
+/* Ghost buttons (Cancel, Close, Not now…): a hover that's plainly there, light and dark */
+button.bg-transparent.text-ink-gray-8:not(:disabled):hover {
+	background-color: var(--surface-gray-4);
+	color: var(--ink-gray-9);
+}
+/* the faint wash behind something to fix (a red edge's card or line): there, not shouting */
+.rx-tint-red {
+	background-color: color-mix(in oklch, var(--surface-red-1) 55%, var(--surface-base));
+}

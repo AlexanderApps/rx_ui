@@ -1,11 +1,16 @@
 <template>
+	<!-- off (nothing received): dashed and quiet; something to fix: a red edge, marked for
+	     the header's "to fix" to jump to -->
 	<article
-		class="rounded-6 border bg-surface-base p-3 transition"
-		:class="off ? 'border-outline-gray-1 opacity-60' : issue ? 'border-outline-red-3' : 'border-outline-gray-1'"
+		class="rounded-6 border p-3 transition"
+		:class="off ? 'border-dashed border-outline-gray-2 bg-surface-base' : issue ? 'rx-edge-red rx-tint-red border-outline-red-3' : 'border-outline-gray-1 bg-surface-base'"
+		:data-rx-problem="!off && issue ? '' : undefined"
 	>
 		<div class="flex items-start gap-3">
 			<div class="min-w-0 flex-1">
-				<div class="font-medium leading-snug text-ink-gray-9">{{ line.item_name }}</div>
+				<div class="flex items-start gap-1.5 font-semibold leading-snug" :class="off ? 'text-ink-gray-6' : 'text-ink-gray-9'">
+					<span v-if="!off && issue" class="lucide-circle-alert mt-0.5 size-4 shrink-0 text-ink-red-7" role="img" aria-label="Needs fixing" />{{ line.item_name }}
+				</div>
 				<div class="mt-0.5 text-xs text-ink-gray-5">
 					{{ line.item_code }}
 					<span v-if="line.left != null"> · {{ qty(line.left) }} {{ line.uom }} left of {{ qty(line.ordered) }}</span>
@@ -102,7 +107,8 @@
 		</div>
 
 		<div class="mt-2 flex min-h-5 items-center gap-3 text-xs">
-			<span v-if="issue" class="text-ink-red-7">{{ issue }}</span>
+			<span v-if="off" class="rounded-full bg-surface-gray-2 px-2 py-0.5 font-medium text-ink-gray-7">Not receiving</span>
+			<span v-else-if="issue" class="font-medium text-ink-red-7">{{ issue }}</span>
 			<span v-else-if="expiryChange" class="text-ink-amber-7">{{ expiryChange }}</span>
 			<span v-else-if="line.batch_note && line.batch_no" class="text-ink-gray-5">{{ line.batch_note }}</span>
 			<span class="flex-1" />

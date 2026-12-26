@@ -31,7 +31,7 @@
 			</template>
 		</ol>
 
-		<p v-if="steps.note" class="mt-3 text-sm" :class="steps.finished ? 'text-ink-green-7' : 'text-ink-gray-6'">{{ steps.note }}</p>
+		<p v-if="steps.note" class="mt-3 text-sm" :class="steps.finished ? 'text-ink-green-7' : NOTE_TONE[steps.note_tone] || 'text-ink-gray-6'">{{ steps.note }}</p>
 
 		<div v-if="steps.actions.length" class="mt-3 flex flex-wrap gap-2">
 			<Button
@@ -112,6 +112,8 @@ import RxLoader from "@/components/RxLoader.vue";
 import { api, errorText } from "@/api";
 import { useRouter } from "vue-router";
 import { money, qty } from "@/format";
+// a note that needs an eye: amber (soon: act), red (wrong)
+const NOTE_TONE = { amber: "font-medium text-ink-amber-7", red: "font-medium text-ink-red-7" };
 
 const props = defineProps({ order: { type: String, required: true }, steps: { type: Object, required: true }, deskUrl: String });
 const emit = defineEmits(["updated"]);

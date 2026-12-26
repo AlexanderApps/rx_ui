@@ -66,14 +66,27 @@
 				<div v-for="w in d.warnings" :key="w" class="flex gap-2"><span class="lucide-triangle-alert mt-0.5 size-4 shrink-0" />{{ w }}</div>
 			</div>
 
-			<ItemCount :lines="lines" class="mb-2" />
+			<!-- where it stands, at a glance: its status, then what's fine and what needs you -->
+			<div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+				<Badge :theme="statusTheme(STATUS[d.status] || d.status)" :label="STATUS_LABEL[d.status] || d.status" />
+				<template v-if="d.editable && lines.length">
+					<span class="text-ink-gray-5">{{ lines.length }} {{ lines.length === 1 ? "line" : "lines" }}:</span>
+					<Badge v-if="tally.known" theme="green" :label="`${tally.known} known`" />
+					<Badge v-if="tally.check" theme="amber" :label="`${tally.check} to check`" />
+					<Badge v-if="tally.noItem" theme="red" :label="`${tally.noItem} ${tally.noItem === 1 ? 'needs an item' : 'need an item'}`" />
+					<Badge v-if="tally.other" theme="red" :label="`${tally.other} with a problem`" />
+				</template>
+				<ItemCount :lines="lines" class="ms-auto" />
+			</div>
 			<!-- the lines -->
 			<ul class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
-				<li v-for="l in lines" :key="l.name" class="px-4 py-3">
+				<li v-for="l in lines" :key="l.name" class="px-4 py-3" :class="edge(l)" :data-rx-problem="bad(l) ? '' : undefined">
 					<div class="flex items-start gap-2">
 						<div class="min-w-0 flex-1 text-xs text-ink-gray-5">
 							{{ l.idx }}. Their line <span class="text-ink-gray-8">“{{ l.description }}”</span>{{ l.supplier_code ? ` (their code ${l.supplier_code})` : "" }}{{ l.line_total ? ` · ${money(l.line_total, d.currency)} on the invoice` : "" }}
-							<span v-if="l.read_item && l.item_code === l.read_item" :class="weak(l) ? 'font-medium text-ink-amber-7' : 'text-ink-gray-4'" :title="weak(l) ? 'A loose match: check it is the right item' : undefined"> · {{ matchedHow(l) }}</span>
+							<span v-if="l.read_item && l.item_code === l.read_item" class="ms-1 inline-flex items-center gap-1 font-medium" :class="weak(l) ? 'text-ink-amber-7' : HOW[l.matched_by] ? 'text-ink-green-7' : 'text-ink-gray-5'">
+								<span :class="weak(l) ? 'lucide-circle-alert' : 'lucide-check'" class="size-3.5" aria-hidden="true" />{{ matchedHow(l) }}{{ weak(l) ? ": check it's the right item" : "" }}
+							</span>
 						</div>
 						<button v-if="d.editable" type="button" class="-me-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-4 text-ink-gray-5 hover:bg-surface-gray-2 hover:text-ink-red-7" :aria-label="`Leave line ${l.idx} out`" @click="dropLine(l)">
 							<span class="lucide-trash-2 size-4" />
@@ -117,13 +130,13 @@
 
 			<div v-if="d.editable" class="sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-outline-gray-1 bg-surface-base px-1 py-3">
 				<div class="me-auto text-sm text-ink-gray-7">
-					{{ lines.length }} {{ lines.length === 1 ? "line" : "lines" }} · <span class="font-medium tabular-nums">{{ money(total, d.currency) }}</span>
-					<span v-if="blocked" class="text-ink-red-7"> · {{ blocked }} to fix</span>
+					{{ lines.length }} {{ lines.length === 1 ? "line" : "lines" }} · <span class="text-base font-semibold tabular-nums text-ink-gray-9">{{ money(total, d.currency) }}</span>
 					<span v-if="dirty" class="text-ink-gray-5"> (before checking again)</span>
 				</div>
-				<Button variant="ghost" size="md" :loading="busy === 'reject'" :disabled="!!busy" @click="reject">Reject</Button>
+				<FixBadge :count="toFix" :title="why" />
+				<Button variant="ghost" theme="red" size="md" icon-left="lucide-x" :loading="busy === 'reject'" :disabled="!!busy" @click="reject">Reject</Button>
 				<Button variant="subtle" size="md" icon-left="lucide-refresh-cw" :loading="busy === 'save'" :disabled="!!busy" @click="save">Check again</Button>
-				<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy === 'approve'" :disabled="!!busy || !head.supplier || !lines.length" @click="startApprove">Approve</Button>
+				<span :title="why" class="inline-flex"><Button variant="solid" size="md" icon-left="lucide-check" :loading="busy === 'approve'" :disabled="!!busy || !head.supplier || !lines.length" @click="startApprove">Approve</Button></span>
 			</div>
 		</template>
 	</div>
@@ -189,7 +202,9 @@ import { Badge, Button, Dialog, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
 import DateField from "@/components/DateField.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
+import FixBadge from "@/components/FixBadge.vue";
 import ItemCount from "@/components/ItemCount.vue";
+import { statusTheme } from "@/status";
 import LinkInput from "@/components/form/LinkInput.vue";
 import PageTop from "@/components/PageTop.vue";
 import RxLoader from "@/components/RxLoader.vue";
@@ -220,7 +235,32 @@ const STATUS = { "Needs Review": "to review", "Waiting for Order Approval": "ord
 const title = computed(() => (d.value ? d.value.supplier_name || d.value.supplier_text || "Supplier invoice" : "Supplier invoice"));
 const subtitle = computed(() => (d.value ? [d.value.invoice_no ? `Invoice ${d.value.invoice_no}` : null, d.value.name, STATUS[d.value.status] || d.value.status.toLowerCase()].filter(Boolean).join(" · ") : ""));
 const total = computed(() => lines.value.reduce((a, l) => a + (Number(l.qty) || 0) * (Number(l.rate) || 0), 0));
-const blocked = computed(() => lines.value.filter((l) => !l.item_code || l.checks.some((c) => c.blocking)).length);
+const bad = (l) => !l.item_code || l.checks.some((c) => c.blocking);
+const blocked = computed(() => lines.value.filter(bad).length);
+// a line's left edge: red to fix, amber a loose match to check
+const edge = (l) => (bad(l) ? "rx-edge-red rx-tint-red" : weak(l) ? "rx-edge-amber" : "");
+const tally = computed(() => {
+	const t = { known: 0, check: 0, noItem: 0, other: 0 };
+	for (const l of lines.value) {
+		if (!l.item_code) t.noItem++;
+		else if (l.checks.some((c) => c.blocking)) t.other++;
+		else if (weak(l)) t.check++;
+		else t.known++;
+	}
+	return t;
+});
+const toFix = computed(() => blocked.value + (head.supplier ? 0 : 1));
+// why Approve waits, in a line (its tooltip and the "to fix" badge's)
+const why = computed(() => {
+	const bits = [];
+	if (!head.supplier) bits.push("choose the supplier");
+	const first = lines.value.find(bad);
+	if (first) bits.push(first.item_code ? `fix line ${first.idx} (${first.checks.find((c) => c.blocking)?.text})` : `choose an item for line ${first.idx}`);
+	if (!bits.length) return undefined;
+	const s = bits.join(", and ");
+	return s[0].toUpperCase() + s.slice(1);
+});
+const STATUS_LABEL = { "Needs Review": "To review", "Waiting for Order Approval": "Order to approve" };
 const toReceive = computed(() => (d.value?.docs || []).find((x) => x.receive));
 const picks = () => JSON.stringify([head, dropped.value, lines.value.map((l) => [l.name, l.item_code, l.qty, l.uom, l.rate, l.batch_no, l.expiry_date])]);
 const dirty = computed(() => !!d.value?.editable && picks() !== saved.value);

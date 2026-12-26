@@ -49,14 +49,14 @@
 						<span class="min-w-0 flex-1 truncate text-sm text-ink-gray-7">{{ r.lines.map((l) => `${l.product}${l.qty !== 1 ? ` ×${qty(l.qty)}` : ""}`).join(", ") }}</span>
 						<span class="w-28 shrink-0 text-sm text-ink-gray-7">{{ r.needed_by ? date(r.needed_by) : "—" }}</span>
 						<span class="flex w-40 shrink-0 flex-wrap justify-end gap-1">
-							<Badge :theme="THEME[r.status] || 'gray'" :label="r.status === 'Ready' ? 'Ready: arrived' : r.status" />
+							<Badge :theme="statusTheme(r.status)" :label="r.status === 'Ready' ? 'Ready: arrived' : r.status" />
 							<Badge v-if="r.late" theme="red" label="Late" />
 						</span>
 					</RouterLink>
 					<RouterLink :to="`/requests/${encodeURIComponent(r.name)}`" class="block px-4 py-2.5 hover:bg-surface-gray-1 @3xl:hidden">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="text-sm text-ink-gray-9">{{ r.customer_name }}</span>
-							<Badge :theme="THEME[r.status] || 'gray'" :label="r.status === 'Ready' ? 'Ready: arrived' : r.status" />
+							<Badge :theme="statusTheme(r.status)" :label="r.status === 'Ready' ? 'Ready: arrived' : r.status" />
 							<Badge v-if="r.late" theme="red" label="Late" />
 							<span class="ms-auto text-xs text-ink-gray-5">{{ r.needed_by ? `by ${date(r.needed_by)}` : date(r.created) }}</span>
 						</div>
@@ -113,6 +113,7 @@
 </template>
 
 <script setup>
+import { statusTheme } from "@/status";
 import ListFoot from "@/components/ListFoot.vue";
 import StickyBar from "@/components/StickyBar.vue";
 import { reactive, ref } from "vue";
@@ -136,7 +137,6 @@ const SHOW = [
 	{ k: "Fulfilled", l: "Given" },
 	{ k: "Closed", l: "Closed" },
 ];
-const THEME = { Open: "gray", Ready: "green", "Partly Fulfilled": "blue", Fulfilled: "gray", Closed: "gray" };
 const route = useRoute();
 const router = useRouter();
 const o = ref(null);

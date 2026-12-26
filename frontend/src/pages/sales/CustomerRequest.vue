@@ -21,7 +21,7 @@
 						<div class="flex flex-wrap items-center gap-2">
 							<RouterLink v-if="l.item" :to="{ path: '/lookup', query: { item: l.item } }" class="text-sm text-ink-gray-9 hover:underline">{{ l.item_name || l.product }}</RouterLink>
 							<span v-else class="text-sm text-ink-gray-9">{{ l.product }}</span>
-							<Badge :theme="LTHEME[l.status] || 'gray'" :label="LLABEL[l.status] || l.status" />
+							<Badge :theme="statusTheme(l.status)" :label="LLABEL[l.status] || l.status" />
 							<span class="ms-auto text-sm tabular-nums text-ink-gray-7">{{ qty(l.given) }} of {{ qty(l.qty) }} given</span>
 						</div>
 						<p v-if="l.instead" class="mt-0.5 text-xs text-ink-gray-5">Took {{ l.instead_name || l.instead }} instead</p>
@@ -43,7 +43,7 @@
 			</section>
 			<aside class="space-y-3">
 				<section class="space-y-2 rounded-6 border border-outline-gray-1 bg-surface-base p-4 text-sm">
-					<div class="flex items-center gap-2"><Badge :theme="THEME[d.status] || 'gray'" :label="d.status" /><Badge v-if="d.late" theme="red" label="Late" /></div>
+					<div class="flex items-center gap-2"><Badge :theme="statusTheme(d.status)" :label="d.status" /><Badge v-if="d.late" theme="red" label="Late" /></div>
 					<dl class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-2 gap-y-1">
 						<dt class="text-ink-gray-5">Phone</dt><dd class="text-ink-gray-8">{{ d.phone || "—" }}</dd>
 						<template v-if="d.customer"><dt class="text-ink-gray-5">Customer</dt><dd><RouterLink :to="`/customers/${encodeURIComponent(d.customer)}`" class="text-ink-gray-8 hover:underline">{{ d.customer }}</RouterLink></dd></template>
@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { statusTheme } from "@/status";
 import { computed, defineAsyncComponent, reactive, ref } from "vue";
 import { Badge, Button, toast } from "frappe-ui";
 import Choice from "@/components/Choice.vue";
@@ -88,8 +89,6 @@ import { bootNow } from "@/boot";
 import { date, dateTime } from "@/format";
 
 const props = defineProps({ name: String });
-const THEME = { Open: "gray", Ready: "green", "Partly Fulfilled": "blue", Fulfilled: "gray", Closed: "gray" };
-const LTHEME = { Pending: "gray", Arrived: "green", Partly: "blue", Fulfilled: "gray", Unavailable: "red", Substituted: "gray" };
 const LLABEL = { Pending: "Waiting", Arrived: "Arrived", Partly: "Partly given", Fulfilled: "Given", Unavailable: "Not available", Substituted: "Something else" };
 const d = ref(null);
 const error = ref("");

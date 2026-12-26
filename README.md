@@ -287,6 +287,14 @@ RxPharm Plus after a while in another tab or app (`comeBack.js`): the badges are
 again after 30 seconds away, and a list screen is drawn afresh after two minutes (not with
 unsaved changes, a dialog open, or on a document).
 
+## Reading a screen at a glance
+
+- **Status colours** (`frontend/src/status.js`): one colour per meaning on every badge. Gray: not started, or over with nothing left to do (Draft, Closed, Cancelled, Rejected). Blue: moving along (Open, Submitted, In transit, To receive). Amber: your turn (To review, To post, Waiting for approval, Unpaid). Green: done well (Paid, Received, Completed). Red: wrong or stopped (Expired, Overdue, Problems). Use `statusTheme(status)`, never a map of a page's own.
+- **Rows that need an eye** get a strip down their left side (`rowEdge(status)`: `rx-edge-amber`, `rx-edge-red`); a card or line with something to fix: `rx-edge-red rx-tint-red` and `data-rx-problem`, which the header's **N to fix** badge (`FixBadge.vue`) jumps to.
+- **Buttons**: one solid button per view; destructive ones (Discard, Reject, Delete) are red ghost buttons, the dialog's confirm solid red; a button that can't be pressed says why on hover; buttons keep their icons. Ghost buttons have a plain hover in light and dark.
+- **Weight**: page title, totals and a line's item semibold; names and field values medium; codes, dates and labels small grey.
+- **Notes that need an eye** in a document's Next step: `note_tone` amber (soon: e.g. a quotation's last days) or red.
+
 ## Phones
 
 Tabs: Home (the workspace's screens, workspace chips with what's waiting, Find an action

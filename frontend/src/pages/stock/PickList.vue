@@ -57,7 +57,7 @@
 				<Button v-if="d.can_edit" variant="solid" size="md" icon-left="lucide-save" :loading="busy === 'save'" :disabled="!dirty || !!busy" @click="save">Save picks</Button>
 				<Button v-if="d.can_confirm" :variant="dirty ? 'subtle' : 'solid'" size="md" icon-left="lucide-check" :loading="busy === 'confirm'" :disabled="dirty || !!busy" :title="dirty ? 'Save the picks first' : ''" @click="confirm">Confirm picked</Button>
 				<Button v-if="d.can_send" :variant="dirty ? 'subtle' : 'solid'" size="md" icon-left="lucide-send" :loading="busy === 'send'" :disabled="dirty || !!busy" :title="dirty ? 'Save the picks first' : 'Sends exactly what was picked'" @click="send">Confirm picked &amp; send</Button>
-				<Button v-if="d.can_discard" variant="ghost" size="md" icon-left="lucide-trash-2" class="ms-auto text-ink-red-7" :loading="busy === 'discard'" :disabled="!!busy" @click="discard">Discard</Button>
+				<Button v-if="d.can_discard" variant="ghost" theme="red" size="md" icon-left="lucide-trash-2" class="ms-auto" :loading="busy === 'discard'" :disabled="!!busy" @click="discard">Discard</Button>
 			</div>
 		</template>
 	</div>

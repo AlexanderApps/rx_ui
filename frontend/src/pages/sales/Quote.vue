@@ -84,7 +84,7 @@
 
 			<div v-if="d.editable" class="sticky bottom-0 mt-4 flex flex-wrap items-center gap-2 border-t border-outline-gray-1 bg-surface-base px-1 py-3">
 				<div class="me-auto text-sm text-ink-gray-7">{{ quoted }} of {{ lines.length }} quoted<span v-if="d.total"> · about <span class="font-medium tabular-nums">{{ money(d.total, d.currency) }}</span></span><span v-if="dirty" class="text-ink-gray-5"> (before checking again)</span></div>
-				<Button variant="ghost" size="md" :loading="busy === 'reject'" @click="reject">Reject</Button>
+				<Button variant="ghost" theme="red" size="md" icon-left="lucide-x" :loading="busy === 'reject'" @click="reject">Reject</Button>
 				<Button variant="subtle" size="md" icon-left="lucide-refresh-cw" :loading="busy === 'save'" :disabled="!!busy" @click="save">Check again</Button>
 				<Button variant="solid" size="md" icon-left="lucide-file-check" :loading="busy === 'approve'" :disabled="!!busy || !customer || !quoted" @click="approve">Make the quotation</Button>
 			</div>

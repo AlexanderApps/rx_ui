@@ -29,7 +29,7 @@
 					<RouterLink
 						:to="`/f/${formKey}/${encodeURIComponent(r.name)}`"
 						class="flex items-center gap-3 px-4 py-3"
-						:class="r.name === active ? 'bg-surface-gray-2' : 'hover:bg-surface-gray-1'"
+						:class="[r.name === active ? 'bg-surface-gray-2' : 'hover:bg-surface-gray-1', rowEdge(badge(r).label)]"
 					>
 						<div class="min-w-0 flex-1">
 							<div class="truncate text-sm font-medium text-ink-gray-9">{{ (def?.title_field && r[def.title_field]) || r.title || r.name }}</div>
@@ -57,6 +57,7 @@
 </template>
 
 <script setup>
+import { rowEdge, statusTheme } from "@/status";
 import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -115,20 +116,11 @@ function cell(r, f) {
 	return v;
 }
 
-// a status's colour, as the desk's lists show it: red stopped / overdue / rejected, amber
-// waiting on someone (pending, to receive, unpaid, waiting for approval), green done, gray
-// neutral (a draft, a return) or closed (stopped by hand before it was finished)
-const TONES = {
-	red: ["stopped", "cancelled", "overdue", "rejected", "expired"],
-	amber: ["pending", "pending approval", "partially ordered", "partially received", "partly paid", "unpaid", "to receive and bill", "to receive", "to bill", "to deliver", "on hold", "not started", "open"],
-	blue: ["approved", "ordered", "in transit", "issued"],
-	green: ["transferred", "received", "completed", "paid", "delivered", "manufactured", "done", "submitted"],
-	gray: ["draft", "return", "debit note issued", "credit note issued", "internal transfer", "closed"],
-};
-const toneOf = (status) => Object.keys(TONES).find((t) => TONES[t].includes(String(status || "").toLowerCase())) || "gray";
+// a status's colour: status.js (one meaning per colour, every screen)
+const toneOf = (status) => statusTheme(status);
 
 function badge(r) {
-	if (r.docstatus === 2) return { theme: "red", label: "Cancelled" };
+	if (r.docstatus === 2) return { theme: statusTheme("Cancelled"), label: "Cancelled" };
 	if (r.docstatus === 0) {
 		const st = r.workflow_state && r.workflow_state !== "Draft" ? r.workflow_state : "Draft"; // e.g. waiting for approval
 		return { theme: toneOf(st), label: st };

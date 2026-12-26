@@ -14,10 +14,10 @@
 		:crumbs="[{ label: 'Transfers', to: name ? '/transfers?tab=drafts' : '/transfers?tab=sent' }]"
 	>
 		<template v-if="ctx && !done && name" #mobile>
-			<Button variant="ghost" size="md" icon="lucide-trash-2" label="Discard" :disabled="busy || saving" @click="discard" />
+			<Button variant="ghost" theme="red" size="md" icon="lucide-trash-2" label="Discard" :disabled="busy || saving" @click="discard" />
 		</template>
 		<template v-if="ctx && !done" #actions>
-			<Button v-if="name" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
+			<Button v-if="name" variant="ghost" theme="red" size="sm" icon-left="lucide-trash-2" :disabled="busy || saving" @click="discard">Discard</Button>
 			<SendBar v-if="!locked" :ok="ok" :busy="busy" :count="sending.length" :issues="issues.length" label="Send" draftable :can-draft="canDraft" :saving="saving" :pickable="!!ctx.can_pick" :picking="picking" @go="send" @draft="saveDraft" @pick="makePick" />
 		</template>
 	</PageTop>

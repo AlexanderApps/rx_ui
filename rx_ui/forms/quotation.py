@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, add_months, cint, flt, getdate, nowdate
+from frappe.utils import add_days, add_months, cint, date_diff, flt, getdate, nowdate
 
 from rx_ui import scope
 from rx_ui.forms.base import Definition, Field, Lines
@@ -144,7 +144,15 @@ class QuotationForm(Definition):
 			words = _("Expired on {0}.").format(frappe.format(doc.valid_till, "Date"))
 		else:
 			words = _("Valid till {0}.").format(frappe.format(doc.valid_till, "Date"))
+		tone = "red" if expired and not ordered and not lost else None
+		if not (ordered or lost or expired) and doc.valid_till:
+			left = date_diff(doc.valid_till, nowdate())
+			words = _("Valid till {0} · {1}.").format(
+				frappe.format(doc.valid_till, "Date"), _("last day") if left == 0 else _("1 day left") if left == 1 else _("{0} days left").format(left)
+			)
+			tone = "amber" if left <= 7 else None  # close: chase the customer
 		return {
+			"note_tone": tone,
 			"flow_label": "",
 			"finished": ordered,
 			"progress": [

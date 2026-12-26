@@ -19,7 +19,10 @@
 		<div v-if="mode === 'pane'" class="mb-3 flex items-start justify-between gap-3">
 			<div class="min-w-0">
 				<div class="truncate text-base font-semibold text-ink-gray-9">{{ heading }}</div>
-				<div class="truncate text-xs text-ink-gray-5">{{ sub }}</div>
+				<div class="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-ink-gray-5">
+					<span class="truncate">{{ view && !opening ? `${f.s.def?.label} · ${view.name}` : sub }}</span>
+					<Badge v-if="view && !opening" size="sm" :theme="statusTheme(docState)" :label="docState" />
+				</div>
 			</div>
 			<div v-if="!opening" class="flex shrink-0 items-center gap-2">
 				<DocActions :f="f" :can-submit="canSubmit" :busy="f.s.saving" @save="save" />
@@ -143,7 +146,8 @@
 import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { Button, toast } from "frappe-ui";
+import { Badge, Button, toast } from "frappe-ui";
+import { statusTheme } from "@/status";
 import ActionBar from "@/components/ActionBar.vue";
 import ErrorNote from "@/components/ErrorNote.vue";
 import PageTop from "@/components/PageTop.vue";
@@ -201,6 +205,7 @@ const fields = computed(() => f.s.def?.fields || []);
 const currency = computed(() => view.value?.totals?.currency || f.s.def?.context?.currency || bootNow()?.currency);
 const canSubmit = computed(() => (view.value ? view.value.can_submit : f.s.def?.can_submit));
 const heading = computed(() => (opening.value ? docName || "" : view.value ? view.value.title || view.value.name : f.s.def?.new_label || ""));
+const docState = computed(() => (view.value ? (view.value.docstatus === 0 ? view.value.state || "Draft" : view.value.docstatus === 2 ? "Cancelled" : view.value.status) : ""));
 const sub = computed(() => {
 	if (opening.value) return f.s.def?.label || "";
 	if (!f.s.def) return "";

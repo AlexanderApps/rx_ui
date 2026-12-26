@@ -79,7 +79,7 @@
 									<div v-if="t.days_in_transit !== null" :class="t.late ? 'font-semibold text-ink-red-7' : 'text-ink-gray-6'">{{ t.days_in_transit }} d in transit</div>
 									<div v-if="d.sees_value" class="text-ink-gray-6">{{ money(t.value) }}<span v-if="t.value_lost" class="text-ink-red-7"> · {{ money(t.value_lost) }} lost</span></div>
 								</div>
-								<Badge :theme="THEME[t.status] || 'gray'" :label="t.status" />
+								<Badge :theme="statusTheme(t.status)" :label="t.status" />
 							</button>
 							<div v-if="open.has(t.stock_entry)" class="border-t border-outline-gray-1 bg-surface-gray-1 px-4 py-3">
 								<div class="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-gray-6">
@@ -118,7 +118,7 @@
 												<td class="py-2 pr-3 text-right tabular-nums" :class="l.lost > 0 && 'text-ink-red-7'">{{ n(l.lost) }}</td>
 												<td class="py-2 pr-3 text-right tabular-nums" :class="l.refused > 0 && 'text-ink-red-7'">{{ n(l.refused) }}</td>
 												<td class="py-2 pr-3 text-right tabular-nums" :class="l.in_transit > 0 && 'text-ink-amber-7'">{{ n(l.in_transit) }}</td>
-												<td class="py-2"><Badge :theme="THEME[l.status] || 'gray'" :label="l.status" size="sm" /></td>
+												<td class="py-2"><Badge :theme="statusTheme(l.status)" :label="l.status" size="sm" /></td>
 											</tr>
 										</tbody>
 									</table>
@@ -137,7 +137,7 @@
 										<div v-if="r.reason" class="truncate text-xs text-ink-red-7">{{ r.decided_by ? `${r.decided_by}: ` : "" }}{{ r.reason }}</div>
 									</div>
 									<Badge v-if="r.late" theme="red" label="Late" />
-									<Badge :theme="THEME[r.status] || 'gray'" :label="r.status" />
+									<Badge :theme="statusTheme(r.status)" :label="r.status" />
 								</RouterLink>
 							</li>
 						</ul>
@@ -189,6 +189,7 @@
 </template>
 
 <script setup>
+import { statusTheme } from "@/status";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Badge, Button, Checkbox } from "frappe-ui";
@@ -210,10 +211,6 @@ const GROUPS = [
 ];
 const STATUSES = ["In transit", "Part received", "Received", "Problems", "Refused", "Recalled", "Declined", "Stopped", "Waiting for approval", "Not sent yet"];
 const STATUS_OPTIONS = [{ value: "", label: "Any status" }, ...STATUSES.map((s) => ({ value: s, label: s }))];
-const THEME = {
-	"In transit": "blue", "Part received": "orange", Received: "green", Problems: "red", Refused: "red",
-	Recalled: "gray", Declined: "red", Stopped: "gray", "Waiting for approval": "orange", "Not sent yet": "orange",
-};
 // each status keeps its badge's colour in the chart, in light and dark (the chart reads the variables)
 const SERIES = {
 	Received: { color: "var(--chart-categorical-3)" },

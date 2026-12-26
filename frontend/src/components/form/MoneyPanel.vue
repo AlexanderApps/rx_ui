@@ -57,8 +57,8 @@
 				:value="`${x.deducted ? '− ' : ''}${money(x.amount, currency)}`"
 			/>
 			<div class="mt-1.5 flex items-baseline justify-between border-t border-outline-gray-1 pt-1.5">
-				<span class="font-medium text-ink-gray-9">Total</span>
-				<span class="font-semibold tabular-nums text-ink-gray-9">{{ money(t.grand_total, currency) }}</span>
+				<span class="text-base font-semibold text-ink-gray-9">Total</span>
+				<span class="text-base font-semibold tabular-nums text-ink-gray-9">{{ money(t.grand_total, currency) }}</span>
 			</div>
 			<div v-if="t.included" class="mt-0.5 text-right text-xs text-ink-gray-5">Prices include tax</div>
 		</template>

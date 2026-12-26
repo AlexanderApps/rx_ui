@@ -6,10 +6,10 @@
 <template>
 	<PageTop :menu="false" :title="title" :subtitle="sub" :desk="v?.desk_url || '/app/stock-reconciliation'" :crumbs="[{ label: 'Adjust stock', to: '/adjust' }]">
 		<template v-if="editable && name && v?.can_edit" #mobile>
-			<Button variant="ghost" size="md" icon="lucide-trash-2" label="Discard" :disabled="!!busy" @click="discard" />
+			<Button variant="ghost" theme="red" size="md" icon="lucide-trash-2" label="Discard" :disabled="!!busy" @click="discard" />
 		</template>
 		<template v-if="editable" #actions>
-			<Button v-if="name && v?.can_edit" variant="ghost" size="sm" icon-left="lucide-trash-2" :disabled="busy" @click="discard">Discard</Button>
+			<Button v-if="name && v?.can_edit" variant="ghost" theme="red" size="sm" icon-left="lucide-trash-2" :disabled="busy" @click="discard">Discard</Button>
 			<div class="text-right text-sm">
 				<div class="font-medium text-ink-gray-9">{{ summary }}</div>
 				<div class="text-xs" :class="issues.length ? 'text-ink-red-7' : 'text-ink-gray-5'">{{ issues.length ? `${issues.length} to fix` : valueLine }}</div>

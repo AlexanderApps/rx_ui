@@ -49,6 +49,7 @@
 </template>
 
 <script setup>
+import { rowEdge, statusTheme } from "@/status";
 import { h, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
@@ -71,7 +72,6 @@ const customer = ref(null);
 const file = ref(null);
 const busy = ref(false);
 const stage = ref("");
-const TONE = { Draft: "gray", Reading: "blue", "Needs Review": "amber", Approved: "green", Rejected: "gray" };
 
 async function findCustomer(txt) {
 	const r = await api("rx_ui.api.customers.search", { txt });
@@ -96,12 +96,12 @@ async function go() {
 
 const Row = (p) => {
 	const r = p.r;
-	return h(RouterLink, { to: `/quotes/${encodeURIComponent(r.name)}`, class: "flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1" }, () => [
+	return h(RouterLink, { to: `/quotes/${encodeURIComponent(r.name)}`, class: ["flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1", rowEdge(r.status)] }, () => [
 		h("div", { class: "min-w-0 flex-1" }, [
 			h("div", { class: "truncate text-sm font-medium text-ink-gray-9" }, r.who),
 			h("div", { class: "truncate text-xs text-ink-gray-5" }, [r.reference_no ? `Ref ${r.reference_no}` : null, `${r.lines} ${r.lines === 1 ? "line" : "lines"}`, date(r.creation.slice(0, 10)), r.quotation].filter(Boolean).join(" · ")),
 		]),
-		h(Badge, { theme: TONE[r.status] || "gray", label: r.status === "Needs Review" ? "To review" : r.status }),
+		h(Badge, { theme: statusTheme(r.status), label: r.status === "Needs Review" ? "To review" : r.status }),
 		h("span", { class: "lucide-chevron-right size-4 shrink-0 text-ink-gray-4" }),
 	]);
 };

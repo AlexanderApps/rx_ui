@@ -53,6 +53,7 @@
 </template>
 
 <script setup>
+import { rowEdge, statusTheme } from "@/status";
 import { computed, h, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
@@ -77,7 +78,6 @@ const supplier = ref(null);
 const file = ref(null);
 const busy = ref(false);
 const stage = ref("");
-const TONE = { Draft: "gray", Reading: "blue", "Needs Review": "amber", "Waiting for Order Approval": "amber", Approved: "green", Rejected: "gray" };
 const LABEL = { "Needs Review": "To review", "Waiting for Order Approval": "Order to approve" };
 
 const findSupplier = (txt) => api(M + "suppliers", { txt });
@@ -101,7 +101,7 @@ async function go() {
 const Row = (p) => {
 	const r = p.r;
 	const made = r.purchase_invoice || r.purchase_receipt || r.purchase_order;
-	return h(RouterLink, { to: `/invoice-imports/${encodeURIComponent(r.name)}`, class: "flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1" }, () => [
+	return h(RouterLink, { to: `/invoice-imports/${encodeURIComponent(r.name)}`, class: ["flex items-center gap-3 px-4 py-2.5 hover:bg-surface-gray-1", rowEdge(r.status)] }, () => [
 		h("div", { class: "min-w-0 flex-1" }, [
 			h("div", { class: "truncate text-sm font-medium text-ink-gray-9" }, r.who),
 			h(
@@ -110,7 +110,7 @@ const Row = (p) => {
 				[r.invoice_no ? `Invoice ${r.invoice_no}` : null, `${r.lines} ${r.lines === 1 ? "line" : "lines"}`, r.total ? money(r.total, p.currency) : null, date((r.invoice_date || r.creation).slice(0, 10)), made].filter(Boolean).join(" · "),
 			),
 		]),
-		h(Badge, { theme: TONE[r.status] || "gray", label: LABEL[r.status] || r.status }),
+		h(Badge, { theme: statusTheme(r.status), label: LABEL[r.status] || r.status }),
 		h("span", { class: "lucide-chevron-right size-4 shrink-0 text-ink-gray-4" }),
 	]);
 };

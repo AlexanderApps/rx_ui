@@ -7,7 +7,7 @@ import json
 import unittest
 
 import frappe
-from frappe.utils import add_days, flt, nowdate
+from frappe.utils import add_days, date_diff, flt, nowdate
 
 from rx_ui import scope
 from rx_ui.api import forms, quotations
@@ -70,6 +70,9 @@ class TestQuotationForm(unittest.TestCase):
 		self.assertEqual(frappe.db.get_value("Quotation", v["name"], "docstatus"), 1)
 		steps = v["steps"]
 		self.assertEqual([a["key"] for a in steps["actions"]][:1], ["order"])
+		left = date_diff(frappe.db.get_value("Quotation", v["name"], "valid_till"), nowdate())
+		self.assertIn(f"{left} days left" if left > 1 else "left" if left == 1 else "last day", steps["note"])  # how long it holds
+		self.assertEqual(steps["note_tone"], "amber" if left <= 7 else None)
 		made = quotations.make_sales_order(v["name"])
 		so = frappe.get_doc("Sales Order", made["name"])
 		self.assertEqual(so.docstatus, 0)

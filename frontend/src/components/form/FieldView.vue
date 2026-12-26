@@ -2,7 +2,7 @@
 <template>
 	<div v-if="text" :class="{ 'sm:col-span-2': field.type === 'text' }">
 		<div class="text-xs text-ink-gray-5">{{ field.label }}</div>
-		<div class="whitespace-pre-line text-sm text-ink-gray-9">{{ text }}</div>
+		<div class="whitespace-pre-line text-sm font-medium text-ink-gray-9">{{ text }}</div>
 	</div>
 </template>
 
