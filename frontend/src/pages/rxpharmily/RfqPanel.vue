@@ -182,7 +182,7 @@ async function load() {
 load().then(() => {
 	const r = props.openRfq && (rows.value || []).find((x) => String(x.id) === String(props.openRfq));
 	if (r && !r.doc) review(r);
-	else if (r?.doc && quote) router.push(`/quotes/${encodeURIComponent(r.doc.name)}`);
+	else if (r?.doc && quote) router.push(`/f/quotation/${encodeURIComponent(r.doc.name)}`);
 });
 defineExpose({ load });
 
