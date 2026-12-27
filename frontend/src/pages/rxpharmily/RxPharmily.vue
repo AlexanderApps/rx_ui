@@ -87,7 +87,7 @@
 		</template>
 
 		<!-- RXRFQS and AWARDS -->
-		<RfqPanel v-else-if="tab === 'rfqs'" ref="rfqPanel" kind="open" :currency="currency" @count="(n) => (counts.rfqs = n)" />
+		<RfqPanel v-else-if="tab === 'rfqs'" ref="rfqPanel" kind="open" :currency="currency" :open-rfq="route.query.rfq" @count="(n) => (counts.rfqs = n)" />
 		<RfqPanel v-else-if="tab === 'awards'" ref="awardPanel" kind="awarded" :currency="currency" @count="(n) => (counts.awards = n)" />
 
 		<!-- ASKED BY US -->

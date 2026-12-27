@@ -144,7 +144,7 @@ const o = ref(null);
 const error = ref("");
 const loading = ref(false);
 const busy = ref(false);
-const txt = ref("");
+const txt = ref(typeof route.query.txt === "string" ? route.query.txt : ""); // ?txt=: the till's banner (the customer's name)
 const branch = ref("");
 const status = ref("active");
 const adding = ref(false);

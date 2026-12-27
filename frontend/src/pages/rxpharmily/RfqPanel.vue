@@ -127,7 +127,8 @@ import ListSkeleton from "@/components/skeletons/ListSkeleton.vue";
 import { api, errorText } from "@/api";
 import { date, dateTime, money, qty } from "@/format";
 
-const props = defineProps({ kind: { type: String, default: "open" }, currency: String });
+// openRfq: ?rfq=<id> (the till's Quote button): that RFQ's review opens once the list is in
+const props = defineProps({ kind: { type: String, default: "open" }, currency: String, openRfq: String });
 const emit = defineEmits(["count"]);
 const router = useRouter();
 const quote = props.kind === "open";
@@ -178,7 +179,11 @@ async function load() {
 		if (rows.value === null) rows.value = [];
 	}
 }
-load();
+load().then(() => {
+	const r = props.openRfq && (rows.value || []).find((x) => String(x.id) === String(props.openRfq));
+	if (r && !r.doc) review(r);
+	else if (r?.doc && quote) router.push(`/quotes/${encodeURIComponent(r.doc.name)}`);
+});
 defineExpose({ load });
 
 const findItem = (q) => api("rx_ui.api.items.search", { kind: "component", txt: q });
