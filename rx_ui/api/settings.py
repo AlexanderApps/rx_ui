@@ -9,6 +9,11 @@ tabs' fields, roles on Rx Home tiles, the edition preset button…) is linked to
 Price rules, markups by item group and credit customer groups are on their own screens (Pricing, Credit). Tables (item groups, units, print documents) are edited
 row by row here too.
 
+RxPharmily (when rx_pharmily is installed and switched on): its Settings' sections, keyed
+rxp:<section>, through rx_pharmily.ui_api: a Connection card (the status; connecting,
+reconnecting and disconnecting stay on the desk) and, once connected, Prices and MediScope.
+Who sees and changes them is RxPharmily Settings' own permission (read / write).
+
 index    every section's title, description and its options' labels (no values): enough to
          draw the closed sections and search every option, quick to load
 section  one section's options and values, when it's opened
@@ -43,6 +48,7 @@ GROUPS = [
 	("Printing", ["sb_printing"]),
 	("Chat", ["sb_chat"]),
 	("Accounts", ["sb_taxes", "sb_withholding", "sb_write_offs", "sb_cheques"]),
+	("RxPharmily", ["rxp:connection", "rxp:sb_prices", "rxp:sb_mediscope"]),
 	(
 		"Advanced",
 		[
@@ -91,6 +97,46 @@ NOT_LINKED = {"Section Break", "Column Break", "Tab Break", "Fold", "Heading", "
 AUTOCOMPLETE = {"credit_default_group": "Customer Group"}
 
 
+RXP = "rxp:"  # RxPharmily Settings' sections
+RXP_CONNECTION = "rxp:connection"
+
+
+def _rxp():
+	"""rx_pharmily's ui_api when its settings are shown here: installed, switched on (Rx Setup →
+	Features), and RxPharmily Settings readable by this person; else None."""
+	if "rx_pharmily" not in frappe.get_installed_apps():
+		return None
+	try:
+		from rx_pharmily import ui_api as x
+
+		x.SETTINGS_DOCTYPE, x.settings_connection  # noqa: B018 -- an older rx_pharmily: compat names it
+	except (ImportError, AttributeError):
+		return None
+	if not x.switched_on() or not frappe.has_permission(x.SETTINGS_DOCTYPE, "read"):
+		return None
+	return x
+
+
+def _connection_card(x) -> dict:
+	c = x.settings_connection()
+	if c["connected"]:
+		desc = _("Connected to {0} as {1}, since {2}.").format(c["facility"] or "?", c["email"] or "?", c["linked_on"] or "?")
+		link = _("Reconnect or disconnect")
+	else:
+		desc = _("{0}. Connect in the desk to share prices and use MediScope here.").format(_(c["status"]))
+		link = _("Connect")
+	return {
+		"label": _("Connection"),
+		"description": desc,
+		"fields": [],
+		"in_desk": [{"fieldname": "", "label": link}],
+		"doctype": x.SETTINGS_DOCTYPE,
+		"desk": x.SETTINGS_DESK,
+		"info": True,
+		"connection": c,
+	}
+
+
 def _on() -> bool:
 	return "rx_setup" in frappe.get_installed_apps() and bool(frappe.db.exists("DocType", SETTINGS))
 
@@ -115,17 +161,38 @@ def _need() -> None:
 
 
 def _sections() -> dict[str, dict]:
-	"""section fieldname -> {label, description, fields: [docfield]} for the sections shown."""
-	wanted = {s for _g, ss in GROUPS for s in ss}
+	"""section key -> {label, description, fields: [docfield], in_desk, doctype, desk} for the
+	sections shown: Rx Setup Settings', then RxPharmily Settings' (rxp:…) when shown here."""
+	wanted = {s for _g, ss in GROUPS for s in ss if not s.startswith(RXP)}
+	out = _collect(SETTINGS, wanted, DESK)
+	if x := _rxp():
+		card = _connection_card(x)
+		out[RXP_CONNECTION] = card
+		if card["connection"]["connected"]:  # the desk form shows them only then too
+			rxp = _collect(x.SETTINGS_DOCTYPE, set(x.SETTINGS_SECTIONS), x.SETTINGS_DESK, RXP, skip_read_only=True)
+			c = card["connection"]
+			if prices := rxp.get(RXP + "sb_prices"):
+				last = _("Last shared {0}: {1}").format(c["last_sync"], c["last_result"] or "") if c["last_sync"] else _("Not shared yet.")
+				if c["last_error"]:
+					last += " " + _("Last error: {0}").format(c["last_error"])
+				prices["description"] = " ".join(t for t in (prices["description"], last) if t)
+			out.update(rxp)
+	return out
+
+
+def _collect(doctype: str, wanted: set[str], desk: str, prefix: str = "", skip_read_only: bool = False) -> dict[str, dict]:
+	"""One settings doctype's wanted sections, keyed prefix + section fieldname. skip_read_only:
+	its read-only options (a status, a time) aren't drawn or linked (they're in a description)."""
 	out, cur = {}, None
-	for df in frappe.get_meta(SETTINGS).fields:
+	for df in frappe.get_meta(doctype).fields:
 		if df.fieldtype == "Section Break":
-			cur = df.fieldname if df.fieldname in wanted else CONTINUES.get(df.fieldname) if CONTINUES.get(df.fieldname) in out else None
+			raw = df.fieldname if df.fieldname in wanted else CONTINUES.get(df.fieldname) if prefix + (CONTINUES.get(df.fieldname) or "") in out else None
+			cur = prefix + raw if raw else None
 			if cur and cur not in out:
-				desc = " ".join(x for x in (_(df.description or ""), _(NOTES[cur]) if cur in NOTES else "") if x)
-				out[cur] = {"label": _(df.label or LABELS.get(cur, "")), "description": desc, "fields": [], "in_desk": []}
+				desc = " ".join(x for x in (_(df.description or ""), _(NOTES[raw]) if raw in NOTES else "") if x)
+				out[cur] = {"label": _(df.label or LABELS.get(raw, "")), "description": desc, "fields": [], "in_desk": [], "doctype": doctype, "desk": desk}
 			continue
-		if not cur or df.hidden:
+		if not cur or df.hidden or (skip_read_only and df.read_only):
 			continue
 		if df.fieldtype in TYPES:
 			out[cur]["fields"].append(df)
@@ -144,6 +211,13 @@ def _level_of(section: str) -> str:
 	return section_levels().get(section, "business")
 
 
+def _editable(key: str, s: dict | None = None) -> bool:
+	"""May this person change the section? RxPharmily's: its Settings' write permission."""
+	if key.startswith(RXP):
+		return not (s or {}).get("info") and bool(frappe.has_permission((s or {}).get("doctype") or "RxPharmily Settings", "write"))
+	return _level_of(key) in _levels()
+
+
 @frappe.whitelist()
 def index() -> dict:
 	_need()
@@ -156,23 +230,28 @@ def index() -> dict:
 			s = secs.get(k)
 			if not s:
 				continue
-			level = _level_of(k)
-			if level not in mine and level != "business":  # taxes: accounts staff only
-				continue
+			if not k.startswith(RXP):  # RxPharmily's: shown only to who may read its Settings (_rxp)
+				level = _level_of(k)
+				if level not in mine and level != "business":  # taxes: accounts staff only
+					continue
 			rows.append(
 				{
 					"key": k,
 					"label": s["label"] or _(label),
 					"description": s["description"],
-					"editable": level in mine,
+					"editable": _editable(k, s),
+					"info": bool(s.get("info")),
 					"after_apply": k in AFTER_APPLY,
 					"fields": [{"fieldname": f.fieldname, "label": _(f.label or ""), "description": _(f.description or "")} for f in s["fields"]],
 					# in the desk only: opened there at the option (the desk form scrolls to #fieldname)
-					"in_desk": [{**d, "url": f"{DESK}#{d['fieldname']}"} for d in s["in_desk"]],
+					"in_desk": [{**d, "url": f"{s['desk']}#{d['fieldname']}" if d["fieldname"] else s["desk"]} for d in s["in_desk"]],
 				}
 			)
 		if rows:
-			groups.append({"label": _(label), "sections": rows, "advanced": label in ADVANCED})
+			g = {"label": _(label), "sections": rows, "advanced": label in ADVANCED}
+			if keys[0].startswith(RXP):  # its own desk form and line
+				g.update(desk_url=secs[rows[0]["key"]]["desk"], desk_label=_("RxPharmily Settings in the desk"), description=_("The pharmacy's link to RxPharmily: what it shares there and who may use MediScope."))
+			groups.append(g)
 	from rx_ui.api.setup_apply import can_apply
 
 	return {"groups": groups, "desk_url": DESK, "can_apply": can_apply()}
@@ -281,6 +360,10 @@ def _may_see(key: str) -> None:
 	"""A section beyond the person's levels isn't theirs to read either (the menu doesn't show
 	it): the platform's for the administrator, the accounts ones for accounts staff. Business
 	sections show to all who use Settings (view only without the business level)."""
+	if key.startswith(RXP):
+		if not _rxp():
+			frappe.throw(_("That section isn't yours to see."), frappe.PermissionError)
+		return
 	level = _level_of(key)
 	if level != "business" and level not in _levels():
 		frappe.throw(_("That section isn't yours to see."), frappe.PermissionError)
@@ -293,15 +376,15 @@ def section(key: str) -> dict:
 	if not s:
 		frappe.throw(_("No section {0}").format(key))
 	_may_see(key)
-	doc = frappe.get_cached_doc(SETTINGS)
+	doc = frappe.get_cached_doc(s["doctype"])
 	fields = [_field(df) for df in s["fields"]]
-	fills = _presets()
+	fills = _presets() if s["doctype"] == SETTINGS else {}
 	for f in fields:  # a choice that ticks other options (a purchase or selling flow)
 		if f["fieldname"] in fills:
 			f["fills"] = fills[f["fieldname"]]
 	return {
 		"key": key,
-		"editable": _level_of(key) in _levels(),
+		"editable": _editable(key, s),
 		"fields": fields,
 		"values": {df.fieldname: _value(doc, df) for df in s["fields"]},
 	}
@@ -320,14 +403,15 @@ def save(key: str, values) -> dict:
 	s = _sections().get(key)
 	if not s:
 		frappe.throw(_("No section {0}").format(key))
-	if _level_of(key) not in _levels():
+	_may_see(key)
+	if not _editable(key, s):
 		frappe.throw(_("You can't change {0}.").format(s["label"]), frappe.PermissionError)
 	values = json.loads(values) if isinstance(values, str) else (values or {})
-	doc = frappe.get_single(SETTINGS)
+	doc = frappe.get_single(s["doctype"])
 	# a flow picked anew also sets its ticks kept in another section (Approve Purchase Orders), as
 	# the desk form does
 	mine = {df.fieldname for df in s["fields"]}
-	for select, choices in _presets().items():
+	for select, choices in (_presets() if s["doctype"] == SETTINGS else {}).items():
 		if select in mine and values.get(select) and values[select] != doc.get(select):
 			for f, tick in (choices.get(values[select]) or {}).items():
 				if f not in mine:
@@ -351,8 +435,8 @@ def save(key: str, values) -> dict:
 		else:
 			doc.set(df.fieldname, v if v not in ("",) else None)
 	doc.flags.ignore_mandatory = True  # a section saves on its own; the rest of the form isn't touched
-	doc.save()
-	frappe.clear_document_cache(SETTINGS, SETTINGS)
+	doc.save()  # the doctype's own checks (RxPharmily: a selling price list)
+	frappe.clear_document_cache(s["doctype"], s["doctype"])
 	return section(key)
 
 
@@ -382,6 +466,8 @@ def search_link(key: str, fieldname: str, txt: str = "", column: str | None = No
 		filters["enabled"] = 1
 	if dt == "DocType":
 		filters.update({"istable": 0, "issingle": 0})  # documents only
+	if dt == "Price List" and key.startswith(RXP):
+		filters["selling"] = 1  # RxPharmily shares a selling price list
 	if meta.has_field("is_group") and dt in ("Item Group", "Customer Group", "Supplier Group"):
 		pass  # groups of groups can be chosen too
 	rows = frappe.get_list(dt, filters=filters, or_filters=[["name", "like", f"%{txt}%"]] if txt else None, pluck="name", order_by="name", limit_page_length=30)

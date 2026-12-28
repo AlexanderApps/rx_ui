@@ -21,6 +21,8 @@ class TestSettings(unittest.TestCase):
 		have = S._sections()
 		for _label, keys in S.GROUPS:
 			for k in keys:
+				if k.startswith(S.RXP):
+					continue  # shown when rx_pharmily is on and connected (test_settings_rxpharmily)
 				self.assertIn(k, have, k)
 		self.assertTrue(S.AFTER_APPLY <= set(have))
 

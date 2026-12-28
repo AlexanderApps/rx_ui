@@ -10,7 +10,7 @@
 				<span class="flex flex-wrap items-center gap-2">
 					<span class="text-sm font-medium text-ink-gray-9" v-html="mark(meta.label)" />
 					<Badge v-if="meta.after_apply" theme="gray" label="After Apply" />
-					<Badge v-if="!meta.editable" theme="gray" label="View only" />
+					<Badge v-if="!meta.editable && !meta.info" theme="gray" label="View only" />
 					<Badge v-if="dirty" theme="amber" label="Not saved" />
 				</span>
 				<span v-if="meta.description && !open" class="mt-0.5 line-clamp-2 block text-xs text-ink-gray-5" v-html="mark(meta.description)" />
@@ -44,7 +44,7 @@
 					</a>
 				</div>
 				<button v-if="query && hidden" type="button" class="mt-2 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9" @click="showAll = true">Show the other {{ hidden }} {{ hidden === 1 ? "option" : "options" }}</button>
-				<div v-if="data.editable" class="mt-4 flex items-center justify-end gap-2 border-t border-outline-gray-1 pt-3">
+				<div v-if="data.editable && data.fields.length" class="mt-4 flex items-center justify-end gap-2 border-t border-outline-gray-1 pt-3">
 					<p v-if="meta.after_apply && dirty" class="me-auto text-xs text-ink-gray-5">Reaches the system at the next Preview &amp; Apply (Settings → Advanced).</p>
 					<Button v-if="dirty" variant="ghost" size="sm" @click="reset">Undo</Button>
 					<Button variant="solid" size="sm" icon-left="lucide-check" :loading="busy" :disabled="!dirty" @click="save">Save</Button>

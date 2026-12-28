@@ -109,6 +109,7 @@ const GROUP_ICONS = {
 	chat: "lucide-message-circle",
 	accounts: "lucide-landmark",
 	taxes: "lucide-percent",
+	rxpharmily: "lucide-network",
 };
 const groupIcon = (label) => GROUP_ICONS[Object.keys(GROUP_ICONS).find((k) => label.toLowerCase().startsWith(k))] || "lucide-settings-2";
 

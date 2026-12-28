@@ -5,9 +5,9 @@
 		<div class="flex items-start justify-between gap-3 pb-4" :class="{ 'pb-0': !group }">
 			<div class="min-w-0">
 				<h2 class="text-lg font-semibold text-ink-gray-8">{{ group ? (group.advanced ? "Platform" : group.label) : "All settings" }}</h2>
-				<p class="mt-1 text-base text-ink-gray-6">{{ group ? (group.advanced ? "How the system is built: for the RxPharm administrator. Most of it reaches the system at the next Preview & Apply." : "What the pharmacy sets for itself") : "Find any option by its name or its help" }}</p>
+				<p class="mt-1 text-base text-ink-gray-6">{{ group ? (group.advanced ? "How the system is built: for the RxPharm administrator. Most of it reaches the system at the next Preview & Apply." : group.description || "What the pharmacy sets for itself") : "Find any option by its name or its help" }}</p>
 			</div>
-			<a :href="idx.desk_url" class="inline-flex shrink-0 items-center gap-1 text-sm text-ink-gray-6 hover:text-ink-gray-9">Rx Setup in the desk <span class="lucide-external-link size-3.5" /></a>
+			<a :href="group?.desk_url || idx.desk_url" class="inline-flex shrink-0 items-center gap-1 text-sm text-ink-gray-6 hover:text-ink-gray-9">{{ group?.desk_label || "Rx Setup in the desk" }} <span class="lucide-external-link size-3.5" /></a>
 		</div>
 		<label v-if="!group" class="mb-4 mt-3 flex h-9 items-center gap-2 rounded-4 border border-outline-gray-2 bg-surface-base px-3 focus-within:border-outline-gray-4">
 			<span class="lucide-search size-4 shrink-0 text-ink-gray-5" />

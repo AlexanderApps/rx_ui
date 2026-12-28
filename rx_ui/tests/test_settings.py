@@ -112,7 +112,7 @@ class TestSettings(unittest.TestCase):
 		self.assertIn("home_tiles", names["sb_home_tiles"])
 		self.assertIn("home_widgets", names["sb_home_dashboard"])
 		self.assertIn("last_drift_check", names["sb_drift"])
-		every = [d for v in got.values() for d in v]
+		every = [d for k, v in got.items() if not k.startswith(S.RXP) for d in v]  # RxPharmily's: its own form (test_settings_rxpharmily)
 		self.assertTrue(all(d["url"] == f"{S.DESK}#{d['fieldname']}" for d in every))
 		self.assertFalse({d["fieldname"] for d in every} & {"email_password", "rxlabel_license_key", "backup_status", "purchase_flow_custom"})
 		form_views = next(d for d in got["sb_item_form"] if d["fieldname"] == "form_views")
