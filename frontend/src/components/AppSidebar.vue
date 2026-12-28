@@ -6,10 +6,9 @@
        Home (the landing page), To do (work waiting, drafts included: one count), Calendar
        Pinned   their daily actions, in every workspace (Overview, Customers, Item lookup
                 to start; pin from a Home tile)
-       the workspace's first screens (rx_ui.workspaces.TOP, not pinned), then More: the rest.
-                A screen with something waiting, or the one open, comes out of More too, but
-                never more than six in all: it takes the place of the last of TOP (the one open
-                always shows)
+       the workspace's first five screens (rx_ui.workspaces.TOP, not pinned), then More: the
+                rest. Fixed: opening a screen or something waiting never moves one in or out
+                of More (what's waiting shows as its count, and a dot on More)
        Apps     Open POS, Print label (new tab), Rx Home
        footer   who's signed in, collapse
        right edge  click to collapse / expand (as in the desk): the cursor says which way
@@ -65,7 +64,11 @@
 				</SidebarItem>
 				<template v-if="split.more.length">
 					<template v-if="moreOpen">
-						<SidebarItem v-for="a in split.more" :key="a.key" v-bind="item(a)" />
+						<SidebarItem v-for="a in split.more" :key="a.key" v-bind="item(a)">
+							<template v-if="b?.badges?.[a.key]" #suffix>
+								<span class="rounded-full bg-surface-gray-3 px-1.5 text-xs tabular-nums text-ink-gray-7">{{ b.badges[a.key] }}</span>
+							</template>
+						</SidebarItem>
 					</template>
 					<!-- below what it opened, so it doesn't jump -->
 					<SidebarItem
@@ -76,6 +79,8 @@
 						@click="toggleMore"
 					>
 						<template v-if="!moreOpen" #suffix>
+							<!-- something waiting in More: a dot, so it needn't come out of it -->
+							<span v-if="split.waiting" class="me-1 size-1.5 rounded-full bg-surface-red-5" aria-label="something waiting" />
 							<span class="text-xs tabular-nums text-ink-gray-5">{{ split.more.length }}</span>
 						</template>
 					</SidebarItem>
@@ -127,29 +132,18 @@ const spaceItems = computed(() => {
 	// sidebar: false: in Find an action and Home, not here (unless the person pinned it)
 	return list.filter((a) => !skip.has(a.key) && a.sidebar !== false);
 });
-// the workspace's first screens (TOP, in that order, up to TOP_COUNT) shown, the rest under
-// More. One with something waiting, or the one open, comes out of More too, but no more than
-// MAX_SHOWN in all (rx_ui.workspaces.MAX_SHOWN): it takes the place of the last of TOP that has
-// nothing waiting; the one open always shows.
+// the workspace's first screens (TOP, in that order, filled up from the list to TOP_COUNT =
+// rx_ui.workspaces.TOP_COUNT) shown, the rest under More in the list's order. Fixed: neither
+// the screen open nor something waiting moves a screen in or out of More, so nothing jumps.
 const TOP_COUNT = 5;
-const MAX_SHOWN = 6;
 const split = computed(() => {
 	const list = spaceItems.value;
 	const order = (current.value?.top || []).filter((k) => list.some((a) => a.key === k));
 	let first = order.slice(0, TOP_COUNT);
 	if (first.length < TOP_COUNT) first = [...first, ...list.map((a) => a.key).filter((k) => !first.includes(k))].slice(0, TOP_COUNT);
-	const waiting = (a) => !!b.value?.badges?.[a.key];
-	let top = first.map((k) => list.find((a) => a.key === k));
-	const rest = list.filter((a) => !first.includes(a.key));
-	// the one open first, then those with something waiting, as far as there's room
-	let extra = [...rest.filter(isActive), ...rest.filter((a) => waiting(a) && !isActive(a))];
-	while (top.length + extra.length > MAX_SHOWN) {
-		const i = top.findLastIndex((a) => !waiting(a) && !isActive(a));
-		if (i >= 0) top = top.filter((_, j) => j !== i); // a quiet one of TOP makes room
-		else extra = extra.slice(0, -1); // the last of those waiting goes back to More
-	}
-	const shown = [...top, ...extra];
-	return { shown, more: list.filter((a) => !shown.includes(a)) };
+	const shown = first.map((k) => list.find((a) => a.key === k));
+	const more = list.filter((a) => !first.includes(a.key));
+	return { shown, more, waiting: more.some((a) => !!b.value?.badges?.[a.key]) };
 });
 // More open or not is remembered in this browser
 const MORE_KEY = "rx_ui.sidebar.more";

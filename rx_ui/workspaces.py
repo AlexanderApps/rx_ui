@@ -32,10 +32,7 @@ TOP = {
 	"manage": ["approvals", "staff", "pricing", "shifts", "settings"],
 	"reports": ["dashboard", "reports"],
 }
-TOP_COUNT = 5
-# the sidebar never shows more than this many of a workspace's screens: one with something
-# waiting, or the one open, takes the place of the last of TOP (AppSidebar.vue)
-MAX_SHOWN = 6
+TOP_COUNT = 5  # and never more: the rest stay under More, whatever is open or waiting (AppSidebar.vue)
 WORKSPACES = [
 	{"key": "sell", "label": "Sell", "icon": "shopping-cart"},
 	{"key": "care", "label": "Care", "icon": "heart-pulse"},
