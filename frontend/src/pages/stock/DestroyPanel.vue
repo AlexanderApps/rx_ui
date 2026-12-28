@@ -43,14 +43,30 @@
 				</label>
 				<div>
 					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Certificate</span>
-					<div class="flex items-center gap-2 text-sm">
-						<a v-if="f.certificate" :href="f.certificate" target="_blank" rel="noopener" class="min-w-0 truncate text-ink-gray-8 underline">{{ f.certificate.split("/").pop() }}</a>
-						<label class="cursor-pointer font-medium text-ink-gray-7 hover:text-ink-gray-9">
-							{{ uploading ? "Uploading…" : f.certificate ? "Replace" : "Attach a scan or photo" }}
+					<!-- attached: the file, with Replace and Remove -->
+					<div v-if="f.certificate" class="flex h-9 items-center gap-2.5 rounded-4 border border-outline-gray-2 bg-surface-base px-3 text-sm">
+						<span class="lucide-file-check size-4 shrink-0 text-ink-green-7" />
+						<a :href="f.certificate" target="_blank" rel="noopener" class="min-w-0 flex-1 truncate font-medium text-ink-gray-8 hover:underline">{{ f.certificate.split("/").pop() }}</a>
+						<label class="shrink-0 cursor-pointer text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9">
+							{{ uploading ? "Uploading…" : "Replace" }}
 							<input type="file" accept="image/*,application/pdf" class="sr-only" :disabled="uploading" @change="upload" />
 						</label>
-						<button v-if="f.certificate" type="button" class="text-xs text-ink-gray-5 hover:text-ink-red-7" @click="f.certificate = null">Remove</button>
+						<button type="button" class="shrink-0 text-xs font-medium text-ink-gray-5 hover:text-ink-red-7" :disabled="uploading" @click="f.certificate = null">Remove</button>
 					</div>
+					<!-- empty: a drop box you can click or drop a file on -->
+					<label
+						v-else
+						class="flex h-9 cursor-pointer items-center gap-2.5 rounded-4 border border-dashed px-3 text-sm transition-colors"
+						:class="dragging ? 'border-outline-gray-5 bg-surface-gray-2' : 'border-outline-gray-3 bg-surface-base hover:border-outline-gray-4 hover:bg-surface-gray-1'"
+						@dragover.prevent="dragging = true"
+						@dragleave="dragging = false"
+						@drop.prevent="drop"
+					>
+						<span :class="uploading ? 'lucide-loader-circle animate-spin' : 'lucide-upload'" class="size-4 shrink-0 text-ink-gray-5" />
+						<span class="font-medium text-ink-gray-7">{{ uploading ? "Uploading…" : "Attach a scan or photo" }}</span>
+						<span class="ml-auto shrink-0 text-xs text-ink-gray-4">PDF or image</span>
+						<input type="file" accept="image/*,application/pdf" class="sr-only" :disabled="uploading" @change="upload" />
+					</label>
 				</div>
 				<label class="block">
 					<span class="mb-1 block text-xs font-medium text-ink-gray-6">Note</span>
@@ -148,10 +164,19 @@ const chosen = computed(() => rows.value.filter((r) => r.ticked && Number(r.take
 const missing = computed(() => (!chosen.value.length ? "" : !f.date ? "Enter the date" : !f.reference.trim() ? "Enter the authority's reference" : !f.authority ? "Choose the authority" : ""));
 const ok = computed(() => chosen.value.length > 0 && !missing.value && !busy.value && !uploading.value);
 
-async function upload(e) {
+const dragging = ref(false);
+function upload(e) {
 	const file = e.target.files?.[0];
 	e.target.value = "";
+	put(file);
+}
+function drop(e) {
+	dragging.value = false;
+	if (!uploading.value) put(e.dataTransfer?.files?.[0]);
+}
+async function put(file) {
 	if (!file) return;
+	if (!/^image\/|^application\/pdf$/.test(file.type)) return toast.error("Attach a PDF or an image.");
 	uploading.value = true;
 	try {
 		f.certificate = await uploadFile(file, { isPrivate: true });
