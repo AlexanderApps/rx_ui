@@ -26,7 +26,7 @@ REQUIRED = {
 	"rx_stock": ("0.57.0", 1),
 }
 OPTIONAL = {
-	"rx_care": ("0.26.0", 1),  # 0.26.0: WeCare, its queue by kind (wecare_queue)
+	"rx_care": ("0.28.0", 1),  # 0.28.0: WeCare, its queue by kind and the follow-up (wecare_*)
 	"rx_delivery": ("0.15.1", 1),
 	"rx_pharmily": ("0.16.0", 1),  # 0.16.0: its settings in Settings (settings_connection)
 }

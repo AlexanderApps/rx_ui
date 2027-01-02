@@ -104,3 +104,36 @@ class TestWeCare(unittest.TestCase):
 		page = W.enrolment(e.name)
 		self.assertIsNone(page["draft"])
 		self.assertIn("WeCare%20-%20My%20Medication%20Plan", page["print"]["plan"])
+
+	# ---- a follow-up ----------------------------------------------------------------------------
+
+	def test_follow_up_filled_saved_submitted(self):
+		e = self.enrol()
+		c = frappe.get_doc({"doctype": "Rx WeCare Course", "enrolment": e.name, "condition": "Malaria",
+			"medicines": [{"medicine": "Artemether/Lumefantrine", "days": 3}]}).insert()
+		f = W.follow_up(enrolment=e.name)
+		self.assertIsNone(f["name"])
+		self.assertEqual([r["course"] for r in f["courses"]], [c.name])
+		self.assertIn("Course", [m["source"] for m in f["medications"]])
+		self.assertIn("Not taking it", f["options"]["categories"])
+		data = {"values": {**f["values"], "missed_doses": 0}, "medications": f["medications"], "courses": [{**f["courses"][0], "finished": "Yes", "symptoms": "Same"}],
+			"problems": [], "interventions": [{"intervention": "Counselled the patient", "addressed_to": "Patient", "detail": "Take it with food", "outcome": "Accepted"}]}
+		draft = W.save_follow_up(data, enrolment=e.name)
+		self.assertEqual((draft["docstatus"], draft["courses"][0]["outcome"]), (0, "Not better: refer"))
+		self.assertEqual([p["category"] for p in draft["problems"]], ["Drug not working"])  # added, to refer
+		self.assertEqual(W.follow_up(enrolment=e.name)["name"], draft["name"])  # the draft comes back
+		done = W.save_follow_up({"values": draft["values"]}, name=draft["name"], submit=1)
+		self.assertEqual(done["docstatus"], 1)
+		self.assertTrue(done["print"]["plan"])
+		referred = W.refer(done["name"], "Ridge Hospital", "Urgent")
+		self.assertTrue(referred["referral"])
+		self.assertEqual(frappe.db.get_value("Rx WeCare Course", c.name, "status"), "Referred")
+		self.assertEqual(W.suggestion(None, 0, '[{"finished": "Stopped early", "doses_missed": 0}]', 1), "Poor")
+
+	def test_report_adr_from_a_follow_up(self):
+		e = self.enrol()
+		f = W.follow_up(enrolment=e.name)
+		done = W.save_follow_up({"values": f["values"], "problems": [{"category": "Adverse reaction", "medicine": "Amlodipine", "details": "Ankle swelling"}]}, enrolment=e.name, submit=1)
+		r = W.report_adr(done["name"], done["problems"][0]["name"])
+		self.assertEqual(frappe.db.get_value("Rx ADR Report", r["name"], "wecare_follow_up"), done["name"])
+		self.assertEqual(W.follow_up(done["name"])["problems"][0]["adr_report"], r["name"])

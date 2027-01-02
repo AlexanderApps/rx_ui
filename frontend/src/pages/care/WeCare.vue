@@ -38,7 +38,7 @@
 					</div>
 					<div class="flex w-full flex-wrap gap-1.5 @xl:w-auto">
 						<a v-if="r.phone" :href="`tel:${r.phone}`"><Button variant="subtle" size="sm" icon-left="lucide-phone">Call</Button></a>
-						<RouterLink :to="open(r)"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-plus">Follow up</Button></RouterLink>
+						<RouterLink :to="`/wecare/follow-up/new?enrolment=${encodeURIComponent(r.name)}`"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-plus">Follow up</Button></RouterLink>
 					</div>
 				</li>
 			</template>

@@ -10,6 +10,9 @@ queue       the follow-ups due (overdue first) or upcoming, each with what it's 
 badge       follow-ups due today or overdue (the sidebar and Home)
 enrolment   a patient's WeCare (/rx/wecare/<enrolment>): their long-term conditions and
             schedule, consent, their courses, their follow-ups; pause, end, restart
+follow_up   a follow-up (/rx/wecare/follow-up/new?enrolment=, /rx/wecare/follow-up/<name>): opens
+            filled in (Rx Care's), saved as a draft or submitted; then Report ADR (the /rx/adr
+            form, filled in) and Refer (a referral, the courses not better referred)
 enrol       a new enrolment or changes to one (/rx/wecare/new?patient=, /rx/wecare/<name>/edit):
             long-term conditions, how often, the next review, consent, who is responsible
 
@@ -247,3 +250,146 @@ def set_status(name: str, status: str, reason: str | None = None) -> dict:
 		frappe.throw(_("Say why WeCare is ending for this patient."))
 	e.save()
 	return enrolment(name)
+
+
+# ---- a follow-up ------------------------------------------------------------------------------------
+
+TABLES = {
+	"medications": ("medicine", "item", "source", "dose", "frequency", "taking", "adherence", "issue", "chronic_medication", "course"),
+	"courses": ("course", "condition", "check", "finished", "doses_missed", "symptoms", "side_effects", "adherence", "outcome", "check_again"),
+	"problems": ("category", "medicine", "item", "details", "severity", "adr_report"),
+	"interventions": ("intervention", "addressed_to", "detail", "outcome", "from_follow_up"),
+}
+HEAD = ("follow_up_type", "follow_up_date", "channel", "missed_doses", "missed_reason", "adherence_result", "plan", "next_follow_up")
+OPTIONS = {
+	"types": (FOLLOW_UP, "follow_up_type"),
+	"channels": (FOLLOW_UP, "channel"),
+	"missed_reasons": (FOLLOW_UP, "missed_reason"),
+	"results": (FOLLOW_UP, "adherence_result"),
+	"sources": ("Rx WeCare Medication", "source"),
+	"taking": ("Rx WeCare Medication", "taking"),
+	"categories": ("Rx WeCare Problem", "category"),
+	"severities": ("Rx WeCare Problem", "severity"),
+	"interventions": ("Rx WeCare Intervention", "intervention"),
+	"addressed_to": ("Rx WeCare Intervention", "addressed_to"),
+	"outcomes": ("Rx WeCare Intervention", "outcome"),
+	"finished": ("Rx WeCare Course Check", "finished"),
+	"symptoms": ("Rx WeCare Course Check", "symptoms"),
+}
+
+
+def _options() -> dict:
+	out = {}
+	for k, (dt, f) in OPTIONS.items():
+		df = frappe.get_meta(dt).get_field(f)
+		out[k] = [o for o in (df.options or "").split("\n") if o] if df else []
+	return out
+
+
+def _row(r, fields) -> dict:
+	return {"name": r.get("name") if not str(r.get("name") or "").startswith("new-") else None,
+		**{f: _s(r.get(f)) if f == "check_again" else r.get(f) for f in fields}}
+
+
+def _shape(d, ref: str | None = None) -> dict:
+	"""A follow-up (saved or not) as the screen reads it."""
+	e = frappe.db.get_value(ENROLMENT, d.enrolment, ["name", "patient", "patient_name", "course_only", "status"], as_dict=True)
+	submitted = d.docstatus == 1
+	return {
+		"name": None if d.is_new() else d.name,
+		"docstatus": d.docstatus,
+		"enrolment": d.enrolment,
+		"enrolment_status": e.status,
+		"patient": d.patient,
+		"patient_name": d.patient_name or e.patient_name,
+		"phone": frappe.db.get_value("Customer", d.patient, "mobile_no"),
+		"course_only": cint(e.course_only),
+		"refill_adherence": flt(d.refill_adherence) if d.refill_adherence is not None else None,
+		"values": {f: _s(d.get(f)) if f in ("follow_up_date", "next_follow_up") else d.get(f) for f in HEAD},
+		**{t: [_row(r, fields) for r in d.get(t) or []] for t, fields in TABLES.items()},
+		"referral": d.referral,
+		"referral_print": f"/api/method/rx_care.record.view?referral={frappe.utils.quote(d.referral)}" if d.referral else None,
+		"print": {"plan": _print(FOLLOW_UP, d.name, PLAN), "summary": _print(FOLLOW_UP, d.name, SUMMARY)} if submitted else None,
+		"editable": d.docstatus == 0,
+		"desk": _desk(FOLLOW_UP, d.name) if not d.is_new() else f"/app/rx-wecare-enrolment/{frappe.utils.quote(d.enrolment)}",
+		"options": _options(),
+		"adr": ref,
+	}
+
+
+@frappe.whitelist()
+def follow_up(name: str | None = None, enrolment: str | None = None) -> dict:
+	"""A follow-up to fill in: its own, the enrolment's draft if one is waiting, or a new one
+	filled in from the patient's medicines and courses (not saved until it is)."""
+	_need()
+	if name:
+		d = frappe.get_doc(FOLLOW_UP, name)
+		d.check_permission("read")
+		return _shape(d)
+	if not enrolment:
+		frappe.throw(_("Which patient's WeCare?"))
+	draft = frappe.get_all(FOLLOW_UP, {"enrolment": enrolment, "docstatus": 0}, pluck="name", order_by="creation desc", limit=1)
+	if draft:
+		return follow_up(draft[0])
+	from rx_care.ui_api import wecare_new_follow_up
+
+	d = frappe.get_doc(wecare_new_follow_up(enrolment))
+	return _shape(d)
+
+
+@frappe.whitelist(methods=["POST"])
+def save_follow_up(data, name: str | None = None, enrolment: str | None = None, submit: int = 0) -> dict:
+	"""Save the follow-up as typed (a draft), and submit it when asked."""
+	_need()
+	v = frappe._dict(json.loads(data) if isinstance(data, str) else data)
+	if name:
+		d = frappe.get_doc(FOLLOW_UP, name)
+		d.check_permission("write")
+		if d.docstatus != 0:
+			frappe.throw(_("{0} is already submitted.").format(name))
+	else:
+		if not enrolment:
+			frappe.throw(_("Which patient's WeCare?"))
+		e = frappe.get_doc(ENROLMENT, enrolment)
+		e.check_permission("read")
+		d = frappe.new_doc(FOLLOW_UP)
+		d.update({"enrolment": e.name, "patient": e.patient, "patient_name": e.patient_name, "branch": e.branch})
+	for f in HEAD:
+		if f in (v.get("values") or {}):
+			x = v["values"][f]
+			d.set(f, x if x not in ("",) else None)
+	for t, fields in TABLES.items():
+		if t in v:
+			d.set(t, [{f: (r.get(f) if r.get(f) not in ("",) else None) for f in fields} for r in v[t] or [] if any(r.get(f) for f in fields)])
+	d.save() if not d.is_new() else d.insert()
+	if cint(submit):
+		d.submit()
+	return _shape(d)
+
+
+@frappe.whitelist()
+def suggestion(refill=None, missed=None, courses=None, course_only: int = 0) -> str | None:
+	_need()
+	from rx_care.ui_api import wecare_suggestion
+
+	return wecare_suggestion(refill, missed, courses, course_only)
+
+
+@frappe.whitelist(methods=["POST"])
+def report_adr(follow_up: str, problem: str) -> dict:
+	"""An ADR report (draft) for a reaction found at the follow-up, opened in /rx/adr."""
+	_need()
+	from rx_care.ui_api import wecare_make_adr
+
+	return {"name": wecare_make_adr(follow_up, problem)}
+
+
+@frappe.whitelist(methods=["POST"])
+def refer(follow_up: str, referred_to: str, urgency: str = "Routine", reason: str | None = None) -> dict:
+	"""A referral from the follow-up (its problems the reason, the patient's medicines with it);
+	courses not better are referred."""
+	_need()
+	from rx_care.ui_api import wecare_make_referral
+
+	wecare_make_referral(follow_up, referred_to, urgency, reason)
+	return globals()["follow_up"](follow_up)

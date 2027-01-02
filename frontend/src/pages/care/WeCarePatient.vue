@@ -24,7 +24,7 @@
 				</div>
 				<div v-if="e.editable" class="mt-3 flex flex-wrap gap-2">
 					<template v-if="e.status === 'Active'">
-						<a :href="followUpHref"><Button variant="solid" size="sm" icon-left="lucide-clipboard-plus">{{ e.draft ? "Finish the follow-up" : "New follow-up" }}</Button></a>
+						<RouterLink :to="followUpHref"><Button variant="solid" size="sm" icon-left="lucide-clipboard-plus">{{ e.draft ? "Finish the follow-up" : "New follow-up" }}</Button></RouterLink>
 					</template>
 					<a :href="courseHref"><Button variant="subtle" size="sm" icon-left="lucide-pill">Add course</Button></a>
 					<a v-if="e.print" :href="e.print.plan" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-printer">Medication plan</Button></a>
@@ -85,7 +85,7 @@
 				<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
 					<li v-for="f in e.follow_ups" :key="f.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
 						<div class="min-w-0 flex-1">
-							<a :href="followUpDesk(f.name)" class="text-sm text-ink-gray-9 hover:underline">{{ date(f.date) }} · {{ f.type }}</a>
+							<RouterLink :to="followUpPage(f.name)" class="text-sm text-ink-gray-9 hover:underline">{{ date(f.date) }} · {{ f.type }}</RouterLink>
 							<div class="truncate text-xs text-ink-gray-5">{{ [f.channel, ...f.courses, f.problems.length ? `${f.problems.length} ${f.problems.length === 1 ? "problem" : "problems"}` : null, f.referral ? "referred" : null].filter(Boolean).join(" · ") }}</div>
 						</div>
 						<Badge v-if="f.draft" theme="amber" label="Draft" />
@@ -139,9 +139,9 @@ function when(days, d) {
 	if (days === 1) return "tomorrow";
 	return date(d);
 }
-// the follow-up and course forms come in the next steps: the desk meanwhile
-const followUpDesk = (n) => `/app/rx-wecare-follow-up/${encodeURIComponent(n)}`;
-const followUpHref = computed(() => (e.value?.draft ? followUpDesk(e.value.draft) : `/app/rx-wecare-enrolment/${encodeURIComponent(e.value?.name || "")}`));
+const followUpPage = (n) => `/wecare/follow-up/${encodeURIComponent(n)}`;
+const followUpHref = computed(() => (e.value?.draft ? followUpPage(e.value.draft) : `/wecare/follow-up/new?enrolment=${encodeURIComponent(e.value?.name || "")}`));
+// the course form comes in the next step: the desk meanwhile
 const courseHref = computed(() => `/app/rx-wecare-course/new?enrolment=${encodeURIComponent(e.value?.name || "")}`);
 
 async function status(s) {
