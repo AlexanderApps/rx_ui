@@ -59,3 +59,48 @@ class TestWeCare(unittest.TestCase):
 
 		a = next(a for a in ACTIONS if a["key"] == "wecare")
 		self.assertEqual((a["section"], a["home"]["key"]), ("Care", "wecare"))
+
+	# ---- a patient's WeCare, enrolling -----------------------------------------------------------
+
+	def test_enrol_and_the_page(self):
+		ctx = W.enrol_context(patient=self.patient)
+		self.assertIn("Hypertension", ctx["conditions"])
+		self.assertNotIn("Malaria", ctx["conditions"])  # short-term: a course
+		self.assertIsNone(ctx["enrolled"])
+		e = W.enrol({"conditions": ["Hypertension", "Diabetes"], "follow_up_every": 28, "consent": 1, "consent_type": "Written"}, patient=self.patient)
+		self.assertEqual((e["status"], e["conditions"], e["follow_up_every"], e["consent_type"], e["phone"]), ("Active", ["Hypertension", "Diabetes"], 28, "Written", "0244111222"))
+		self.assertEqual(e["days"], 0)
+		self.assertEqual(W.enrol_context(patient=self.patient)["enrolled"], e["name"])
+		frappe.get_doc({"doctype": "Rx WeCare Course", "enrolment": e["name"], "condition": "Malaria",
+			"medicines": [{"medicine": "Artemether/Lumefantrine", "dose": "4 tabs", "frequency": "twice daily", "days": 3}]}).insert()
+		page = W.enrolment(e["name"])
+		c = page["courses"][0]
+		self.assertEqual((c["condition"], c["open"], c["medicines"][0]["detail"]), ("Malaria", True, "4 tabs · twice daily · 3 days"))
+		self.assertEqual(page["follow_ups"], [])
+		edited = W.enrol({"conditions": ["Hypertension"], "note": "Lives alone"}, name=e["name"])
+		self.assertEqual((edited["conditions"], edited["note"]), (["Hypertension"], "Lives alone"))
+
+	def test_pause_end_restart(self):
+		e = self.enrol()
+		self.assertEqual(W.set_status(e.name, "Paused")["status"], "Paused")
+		self.assertEqual(W.queue()["rows"], [])
+		with self.assertRaises(frappe.ValidationError):
+			W.set_status(e.name, "Ended")  # why?
+		ended = W.set_status(e.name, "Ended", reason="Moved to Kumasi")
+		self.assertEqual((ended["status"], ended["end_reason"]), ("Ended", "Moved to Kumasi"))
+		self.assertEqual(W.set_status(e.name, "Active")["end_reason"], None)
+
+	def test_the_follow_ups_listed(self):
+		e = self.enrol()
+		from rx_care import wecare
+
+		doc = frappe.get_doc(wecare.new_follow_up(e.name))
+		doc.append("problems", {"category": "Not taking it", "medicine": "Amlodipine"})
+		doc.insert()
+		page = W.enrolment(e.name)
+		self.assertEqual(page["draft"], doc.name)
+		self.assertEqual([(f["draft"], f["problems"]) for f in page["follow_ups"]], [(True, ["Not taking it"])])
+		doc.submit()
+		page = W.enrolment(e.name)
+		self.assertIsNone(page["draft"])
+		self.assertIn("WeCare%20-%20My%20Medication%20Plan", page["print"]["plan"])

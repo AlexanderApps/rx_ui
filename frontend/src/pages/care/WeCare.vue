@@ -28,7 +28,7 @@
 				<li v-for="r in data.rows" :key="r.name" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
 					<span class="size-4 shrink-0" :class="r.kind === 'Courses' ? 'lucide-pill text-ink-blue-7' : 'lucide-heart-handshake text-ink-gray-5'" />
 					<div class="min-w-0 flex-1">
-						<a :href="open(r)" class="block truncate text-sm font-medium text-ink-gray-9 hover:underline">{{ r.patient_name }}</a>
+						<RouterLink :to="open(r)" class="block truncate text-sm font-medium text-ink-gray-9 hover:underline">{{ r.patient_name }}</RouterLink>
 						<div class="truncate text-xs text-ink-gray-5">{{ [r.for, r.phone, where === "all" ? r.branch : null].filter(Boolean).join(" · ") }}</div>
 					</div>
 					<div class="flex shrink-0 items-center gap-1.5">
@@ -38,7 +38,7 @@
 					</div>
 					<div class="flex w-full flex-wrap gap-1.5 @xl:w-auto">
 						<a v-if="r.phone" :href="`tel:${r.phone}`"><Button variant="subtle" size="sm" icon-left="lucide-phone">Call</Button></a>
-						<a :href="open(r)"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-plus">Follow up</Button></a>
+						<RouterLink :to="open(r)"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-plus">Follow up</Button></RouterLink>
 					</div>
 				</li>
 			</template>
@@ -99,9 +99,12 @@ function due(d) {
 	if (d === 0) return "Today";
 	return `In ${d} ${d === 1 ? "day" : "days"}`;
 }
-// the patient's WeCare page and its forms come in the next steps: the desk meanwhile
-const open = (r) => `/app/rx-wecare-enrolment/${encodeURIComponent(r.name)}`;
-const enrol = (r) => (r.enrolment ? `/app/rx-wecare-enrolment/${encodeURIComponent(r.enrolment)}` : `/app/rx-wecare-enrolment/new?patient=${encodeURIComponent(r.patient)}`);
+const open = (r) => `/wecare/${encodeURIComponent(r.name)}`;
+// Add course: the course form comes in a later step (the desk meanwhile)
+const enrol = (r) =>
+	r.course && r.enrolment
+		? `/app/rx-wecare-course/new?enrolment=${encodeURIComponent(r.enrolment)}`
+		: `/rx/wecare/new?patient=${encodeURIComponent(r.patient)}${r.invoice ? `&invoice=${encodeURIComponent(r.invoice)}` : ""}`;
 
 async function load() {
 	loading.value = true;
