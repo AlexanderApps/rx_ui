@@ -60,12 +60,18 @@
 				</section>
 
 				<section class="min-w-0">
-					<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Long-term</h3>
+					<div class="mb-2 flex items-center justify-between">
+						<h3 class="text-xs font-medium uppercase tracking-wide text-ink-gray-5">Long-term</h3>
+						<RouterLink v-if="e.editable && e.conditions.length" :to="`/wecare/${encodeURIComponent(e.name)}/edit`" class="inline-flex items-center gap-1 text-xs font-medium text-ink-gray-6 hover:text-ink-gray-9"><span class="lucide-pencil size-3.5" />Change</RouterLink>
+					</div>
 					<div class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3 text-sm">
 						<div v-if="e.conditions.length" class="flex flex-wrap gap-1.5">
 							<span v-for="c in e.conditions" :key="c" class="rounded-full bg-surface-gray-2 px-2 py-0.5 text-xs text-ink-gray-8">{{ c }}</span>
 						</div>
-						<div v-else class="text-ink-gray-5">No long-term condition{{ e.course_only ? ": WeCare ends when the last course closes" : "" }}.</div>
+						<div v-else class="flex flex-wrap items-center justify-between gap-2">
+							<span class="text-ink-gray-5">No long-term condition{{ e.course_only ? ": WeCare ends when the last course closes" : "" }}.</span>
+							<RouterLink v-if="e.editable" :to="`/wecare/${encodeURIComponent(e.name)}/edit`"><Button variant="subtle" size="sm" icon-left="lucide-plus">Add a condition</Button></RouterLink>
+						</div>
 						<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
 							<template v-if="!e.course_only">
 								<dt class="text-ink-gray-5">Reviews</dt><dd class="text-ink-gray-8">Every {{ e.follow_up_every }} days<span v-if="e.next_review"> · next {{ date(e.next_review) }}</span></dd>

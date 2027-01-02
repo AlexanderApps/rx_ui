@@ -65,6 +65,8 @@ class TestWeCare(unittest.TestCase):
 	def test_enrol_and_the_page(self):
 		ctx = W.enrol_context(patient=self.patient)
 		self.assertIn("Hypertension", ctx["conditions"])
+		frappe.db.set_value("Rx Condition", "Asthma", "kind", None)  # not yet given a kind: long-term
+		self.assertIn("Asthma", W.enrol_context(patient=self.patient)["conditions"])
 		self.assertNotIn("Malaria", ctx["conditions"])  # short-term: a course
 		self.assertIsNone(ctx["enrolled"])
 		e = W.enrol({"conditions": ["Hypertension", "Diabetes"], "follow_up_every": 28, "consent": 1, "consent_type": "Written"}, patient=self.patient)
@@ -113,6 +115,7 @@ class TestWeCare(unittest.TestCase):
 			"medicines": [{"medicine": "Artemether/Lumefantrine", "days": 3}]}).insert()
 		f = W.follow_up(enrolment=e.name)
 		self.assertIsNone(f["name"])
+		self.assertEqual(f["values"]["channel"], "Phone")  # by default
 		self.assertEqual([r["course"] for r in f["courses"]], [c.name])
 		self.assertIn("Course", [m["source"] for m in f["medications"]])
 		self.assertIn("Not taking it", f["options"]["categories"])

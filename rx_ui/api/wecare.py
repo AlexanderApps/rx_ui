@@ -188,10 +188,8 @@ def enrolment(name: str) -> dict:
 def _long_term() -> list[str]:
 	from rx_care.ui_api import is_pharmacist
 
-	f = {"kind": ("!=", "Short-term")}
-	if not is_pharmacist():
-		f["confidential"] = 0
-	return frappe.get_all(CONDITION, f, pluck="name", order_by="name")
+	rows = frappe.get_all(CONDITION, {} if is_pharmacist() else {"confidential": 0}, ["name", "kind"], order_by="name")
+	return [r.name for r in rows if (r.kind or "Long-term") != "Short-term"]  # a condition not yet given a kind is long-term
 
 
 @frappe.whitelist()
