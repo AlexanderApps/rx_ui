@@ -83,6 +83,7 @@ const routes = [
 	{ path: "/quotes/:name", name: "quote", component: () => import("./pages/sales/Quote.vue"), props: true, meta: { action: "quotes" } },
 	{ path: "/medication", name: "medication", component: () => import("./pages/care/Medications.vue"), meta: { action: "medication" } },
 	{ path: "/medication/:name", name: "medicine", component: () => import("./pages/care/Medication.vue"), props: true, meta: { action: "medication" } },
+	{ path: "/wecare", name: "wecare", component: () => import("./pages/care/WeCare.vue"), meta: { action: "wecare" } },
 	{ path: "/referrals", name: "referrals", component: () => import("./pages/care/Referrals.vue"), meta: { action: "referrals" } },
 	{ path: "/adr", name: "adr", component: () => import("./pages/care/AdrReports.vue"), meta: { action: "adr" } },
 	{ path: "/adr/new", name: "adr-new", component: () => import("./pages/care/AdrReport.vue"), meta: { action: "adr" } },

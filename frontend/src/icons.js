@@ -39,6 +39,7 @@ export const ICONS = {
 	"undo-2": "lucide-undo-2",
 	// Rx Home's tiles with a count (they show in To do)
 	pill: "lucide-pill",
+	"heart-handshake": "lucide-heart-handshake",
 	"badge-check": "lucide-badge-check",
 	hourglass: "lucide-hourglass",
 	"trending-down": "lucide-trending-down",

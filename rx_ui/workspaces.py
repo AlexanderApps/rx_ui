@@ -4,7 +4,7 @@ are in every workspace; the sidebar shows a workspace's first few screens (TOP) 
 under More.
 
   sell     the counter: sales, customers, orders, deliveries, quotes, money in
-  care     patients: refills due, vitals, their medication, referrals, ADR reports
+  care     patients: refills due, WeCare follow-ups, vitals, their medication, referrals, ADR reports
   stock    looking items up, receiving, transfers, counts, stock health and advice, items
   buy      orders, deliveries from suppliers, supplier invoices, suppliers, paying them
   manage   tills and shifts, offline sales, approvals, expenses, money in and out
@@ -26,7 +26,7 @@ KEY = "rx_ui_workspace"
 # ones the person may use); the rest go under More. Chosen here, not by use, so they stay put.
 TOP = {
 	"sell": ["sales", "f/sales_order", "deliveries", "requests", "pay-in"],
-	"care": ["refills", "medication", "vitals", "referrals", "adr"],
+	"care": ["refills", "wecare", "vitals", "medication", "adr"],
 	"stock": ["transfers", "receive", "count", "advice", "stock-health"],
 	"buy": ["purchase-orders", "receive", "suppliers", "pings", "pay-out"],
 	"manage": ["approvals", "staff", "pricing", "shifts", "settings"],

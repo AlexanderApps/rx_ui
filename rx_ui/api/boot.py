@@ -196,6 +196,17 @@ ACTIONS = [
 		"home": {"key": "quotation_import", "section": "Sell", "label": "Quote from a request", "order": 123},
 	},
 	{
+		"key": "wecare",
+		"label": "WeCare",
+		"description": "Follow patients up on their medicines: reviews, adherence, courses until they recover",
+		"icon": "heart-handshake",
+		"section": "Care",
+		"check": "rx_ui.api.wecare.can_use",
+		"badge": "rx_ui.api.wecare.badge",
+		"tone": "red",
+		"home": {"key": "wecare", "section": "Sell", "label": "WeCare", "order": 38, "badge": "rx_care.ui_api.wecare_badge"},
+	},
+	{
 		"key": "adr",
 		"label": "Adverse reactions",
 		"description": "Report a reaction or product problem to the FDA (Blue Form)",
