@@ -13,6 +13,12 @@ enrolment   a patient's WeCare (/rx/wecare/<enrolment>): their long-term conditi
 follow_up   a follow-up (/rx/wecare/follow-up/new?enrolment=, /rx/wecare/follow-up/<name>): opens
             filled in (Rx Care's), saved as a draft or submitted; then Report ADR (the /rx/adr
             form, filled in) and Refer (a referral, the courses not better referred)
+course      a short-term course (/rx/wecare/course/new?enrolment=&invoice=, /rx/wecare/course/<name>):
+            the condition, medicines and days, the start and the checks, filled in from a sale
+            of a course medicine; closed as lost to follow-up here (other outcomes come from
+            a follow-up)
+start       where a course for a patient goes: their enrolment, or enrol first
+card        the customer card's WeCare: status, next follow-up, open courses
 enrol       a new enrolment or changes to one (/rx/wecare/new?patient=, /rx/wecare/<name>/edit):
             long-term conditions, how often, the next review, consent, who is responsible
 
@@ -393,3 +399,124 @@ def refer(follow_up: str, referred_to: str, urgency: str = "Routine", reason: st
 
 	wecare_make_referral(follow_up, referred_to, urgency, reason)
 	return globals()["follow_up"](follow_up)
+
+
+# ---- a course ------------------------------------------------------------------------------------------
+
+COURSE_EDIT = ("condition", "start_date", "first_check", "end_check", "outcome_note")
+MED_FIELDS = ("item", "medicine", "dose", "frequency", "days", "qty")
+
+
+def _short_term() -> list[dict]:
+	return frappe.get_all(CONDITION, {"kind": "Short-term"}, ["name", "usual_days", "first_check_day", "end_check_after"], order_by="name")
+
+
+def _course(d) -> dict:
+	e = frappe.db.get_value(ENROLMENT, d.enrolment, ["patient", "patient_name", "status"], as_dict=True)
+	return {
+		"name": None if d.is_new() else d.name,
+		"enrolment": d.enrolment,
+		"patient": e.patient,
+		"patient_name": e.patient_name,
+		"enrolment_status": e.status,
+		"status": d.status,
+		"values": {k: _s(d.get(k)) if k.endswith(("_date", "_check")) else d.get(k) for k in COURSE_EDIT},
+		"medicines": [{f: m.get(f) for f in MED_FIELDS} for m in d.medicines],
+		"end_date": _s(d.end_date),
+		"next_check": _s(d.next_check),
+		"last_check": _s(d.last_check),
+		"outcome_date": _s(d.outcome_date),
+		"sales_invoice": d.sales_invoice,
+		"referral": d.referral,
+		"closed_by": d.closed_by,
+		"conditions": _short_term(),
+		"editable": d.status == "Active",
+		"desk": _desk(COURSE, d.name) if not d.is_new() else f"/app/rx-wecare-course/new",
+	}
+
+
+@frappe.whitelist()
+def course(name: str | None = None, enrolment: str | None = None, invoice: str | None = None) -> dict:
+	_need()
+	if name:
+		d = frappe.get_doc(COURSE, name)
+		d.check_permission("read")
+		return _course(d)
+	if not enrolment:
+		frappe.throw(_("Which patient's WeCare?"))
+	from rx_care.ui_api import wecare_new_course
+
+	return _course(frappe.get_doc(wecare_new_course(enrolment, invoice or None)))
+
+
+@frappe.whitelist(methods=["POST"])
+def save_course(data, name: str | None = None, enrolment: str | None = None) -> dict:
+	"""Save the course (the enrolment opens again for it if WeCare had ended)."""
+	_need()
+	v = frappe._dict(json.loads(data) if isinstance(data, str) else data)
+	if name:
+		d = frappe.get_doc(COURSE, name)
+		d.check_permission("write")
+	else:
+		e = frappe.get_doc(ENROLMENT, enrolment)
+		e.check_permission("read")
+		d = frappe.new_doc(COURSE)
+		d.enrolment = e.name
+		if v.get("sales_invoice") and frappe.db.exists("Sales Invoice", v.sales_invoice):
+			d.sales_invoice = v.sales_invoice
+	for k in COURSE_EDIT:
+		if k in (v.get("values") or {}):
+			d.set(k, v["values"][k] or None)
+	if "medicines" in v:
+		d.set("medicines", [{f: m.get(f) or None for f in MED_FIELDS} for m in v.medicines or [] if (m.get("medicine") or "").strip()])
+	if not d.medicines:
+		frappe.throw(_("Add the course's medicines."))
+	d.save() if not d.is_new() else d.insert()
+	return _course(d)
+
+
+@frappe.whitelist(methods=["POST"])
+def lost_course(name: str, note: str | None = None) -> dict:
+	"""Nobody could reach the patient: the course closes as lost to follow-up."""
+	_need()
+	d = frappe.get_doc(COURSE, name)
+	d.check_permission("write")
+	d.status = "Lost to follow-up"
+	d.outcome_note = (note or "").strip() or d.outcome_note
+	d.save()
+	return _course(d)
+
+
+@frappe.whitelist()
+def start(patient: str, invoice: str | None = None) -> dict:
+	"""Where a course for the patient goes: {enrolment, invoice} (their latest sale of a course
+	medicine with no course yet when none is given), or no enrolment yet: enrol first."""
+	_need()
+	from rx_care.ui_api import wecare_start_course
+
+	r = wecare_start_course(patient, invoice or None)
+	return {"enrolment": r.get("enrolment"), "invoice": (r.get("course") or {}).get("sales_invoice") or r.get("sales_invoice") or invoice}
+
+
+def card(patient: str) -> dict | None:
+	"""The customer card's WeCare: their enrolment (active, paused or the latest ended), the next
+	follow-up and the open courses. None when the person can't use WeCare."""
+	try:
+		if not can_use():
+			return None
+	except Exception:  # noqa: BLE001
+		return None
+	e = frappe.get_all(ENROLMENT, {"patient": patient, "status": ("in", ("Active", "Paused"))}, ["name", "status", "next_follow_up"], limit=1) or frappe.get_all(
+		ENROLMENT, {"patient": patient}, ["name", "status", "next_follow_up"], order_by="creation desc", limit=1
+	)
+	if not e:
+		return {"name": None}
+	e = e[0]
+	courses = frappe.get_all(COURSE, {"enrolment": e.name, "status": "Active"}, ["name", "condition", "end_date", "next_check"], order_by="start_date")
+	return {
+		"name": e.name,
+		"status": e.status,
+		"next_follow_up": _s(e.next_follow_up),
+		"days": date_diff(e.next_follow_up, today()) if e.next_follow_up and e.status == "Active" else None,
+		"courses": [{"name": c.name, "condition": c.condition, "end_date": _s(c.end_date), "next_check": _s(c.next_check)} for c in courses],
+	}

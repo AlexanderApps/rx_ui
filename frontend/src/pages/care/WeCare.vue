@@ -51,7 +51,7 @@
 					</div>
 					<div class="flex flex-wrap gap-1.5">
 						<a v-if="r.phone" :href="`tel:${r.phone}`"><Button variant="subtle" size="sm" icon-left="lucide-phone">Call</Button></a>
-						<a :href="enrol(r)"><Button variant="subtle" size="sm" :icon-left="r.course ? 'lucide-pill' : 'lucide-user-plus'">{{ r.course && r.enrolment ? "Add course" : "Enrol" }}</Button></a>
+						<RouterLink :to="enrol(r)"><Button variant="subtle" size="sm" :icon-left="r.course ? 'lucide-pill' : 'lucide-user-plus'">{{ r.course && r.enrolment ? "Add course" : "Enrol" }}</Button></RouterLink>
 					</div>
 				</li>
 			</template>
@@ -100,11 +100,10 @@ function due(d) {
 	return `In ${d} ${d === 1 ? "day" : "days"}`;
 }
 const open = (r) => `/wecare/${encodeURIComponent(r.name)}`;
-// Add course: the course form comes in a later step (the desk meanwhile)
 const enrol = (r) =>
 	r.course && r.enrolment
-		? `/app/rx-wecare-course/new?enrolment=${encodeURIComponent(r.enrolment)}`
-		: `/rx/wecare/new?patient=${encodeURIComponent(r.patient)}${r.invoice ? `&invoice=${encodeURIComponent(r.invoice)}` : ""}`;
+		? `/wecare/course/new?enrolment=${encodeURIComponent(r.enrolment)}${r.invoice ? `&invoice=${encodeURIComponent(r.invoice)}` : ""}`
+		: `/wecare/new?patient=${encodeURIComponent(r.patient)}${r.invoice ? `&invoice=${encodeURIComponent(r.invoice)}` : ""}`;
 
 async function load() {
 	loading.value = true;

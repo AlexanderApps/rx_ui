@@ -26,7 +26,7 @@
 					<template v-if="e.status === 'Active'">
 						<RouterLink :to="followUpHref"><Button variant="solid" size="sm" icon-left="lucide-clipboard-plus">{{ e.draft ? "Finish the follow-up" : "New follow-up" }}</Button></RouterLink>
 					</template>
-					<a :href="courseHref"><Button variant="subtle" size="sm" icon-left="lucide-pill">Add course</Button></a>
+					<RouterLink :to="courseHref"><Button variant="subtle" size="sm" icon-left="lucide-pill">Add course</Button></RouterLink>
 					<a v-if="e.print" :href="e.print.plan" target="_blank" rel="noopener"><Button variant="subtle" size="sm" icon-left="lucide-printer">Medication plan</Button></a>
 					<div class="ms-auto flex flex-wrap gap-2">
 						<Button v-if="e.status !== 'Active'" variant="subtle" size="sm" icon-left="lucide-play" :loading="busy === 'Active'" @click="status('Active')">Restart</Button>
@@ -41,7 +41,8 @@
 					<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Courses</h3>
 					<div v-if="!e.courses.length" class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-5 text-center text-sm text-ink-gray-5">No short-term course. Add one for malaria, typhoid or an infection.</div>
 					<ul v-else class="divide-y divide-outline-gray-1 overflow-hidden rounded-6 border border-outline-gray-1 bg-surface-base">
-						<li v-for="c in e.courses" :key="c.name" class="px-4 py-3" :class="c.open ? '' : 'bg-surface-gray-1'">
+						<li v-for="c in e.courses" :key="c.name" class="relative px-4 py-3 hover:bg-surface-gray-1" :class="c.open ? '' : 'bg-surface-gray-1'">
+							<RouterLink :to="`/wecare/course/${encodeURIComponent(c.name)}`" class="absolute inset-0" :aria-label="`Open the ${c.condition} course`" />
 							<div class="flex items-center gap-2">
 								<span class="lucide-pill size-4 shrink-0" :class="c.open ? 'text-ink-blue-7' : 'text-ink-gray-4'" />
 								<span class="min-w-0 flex-1 truncate text-sm font-medium text-ink-gray-9">{{ c.condition }}</span>
@@ -141,8 +142,7 @@ function when(days, d) {
 }
 const followUpPage = (n) => `/wecare/follow-up/${encodeURIComponent(n)}`;
 const followUpHref = computed(() => (e.value?.draft ? followUpPage(e.value.draft) : `/wecare/follow-up/new?enrolment=${encodeURIComponent(e.value?.name || "")}`));
-// the course form comes in the next step: the desk meanwhile
-const courseHref = computed(() => `/app/rx-wecare-course/new?enrolment=${encodeURIComponent(e.value?.name || "")}`);
+const courseHref = computed(() => `/wecare/course/new?enrolment=${encodeURIComponent(e.value?.name || "")}`);
 
 async function status(s) {
 	busy.value = s;

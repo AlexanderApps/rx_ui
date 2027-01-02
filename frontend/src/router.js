@@ -84,6 +84,7 @@ const routes = [
 	{ path: "/medication", name: "medication", component: () => import("./pages/care/Medications.vue"), meta: { action: "medication" } },
 	{ path: "/medication/:name", name: "medicine", component: () => import("./pages/care/Medication.vue"), props: true, meta: { action: "medication" } },
 	{ path: "/wecare", name: "wecare", component: () => import("./pages/care/WeCare.vue"), meta: { action: "wecare" } },
+	{ path: "/wecare/course/:name", name: "wecare-course", component: () => import("./pages/care/WeCareCourse.vue"), props: true, meta: { action: "wecare" } },
 	{ path: "/wecare/follow-up/:name", name: "wecare-follow-up", component: () => import("./pages/care/WeCareFollowUp.vue"), props: true, meta: { action: "wecare" } },
 	{ path: "/wecare/new", name: "wecare-enrol", component: () => import("./pages/care/WeCareEnrol.vue"), meta: { action: "wecare" } },
 	{ path: "/wecare/:name/edit", name: "wecare-edit", component: () => import("./pages/care/WeCareEnrol.vue"), props: true, meta: { action: "wecare" } },

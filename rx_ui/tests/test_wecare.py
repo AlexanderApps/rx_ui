@@ -137,3 +137,27 @@ class TestWeCare(unittest.TestCase):
 		r = W.report_adr(done["name"], done["problems"][0]["name"])
 		self.assertEqual(frappe.db.get_value("Rx ADR Report", r["name"], "wecare_follow_up"), done["name"])
 		self.assertEqual(W.follow_up(done["name"])["problems"][0]["adr_report"], r["name"])
+
+	# ---- a course, the customer card ------------------------------------------------------------
+
+	def test_course_added_and_lost(self):
+		e = self.enrol(conditions=[])
+		new = W.course(enrolment=e.name)
+		self.assertIsNone(new["name"])
+		self.assertIn("Malaria", [c["name"] for c in new["conditions"]])
+		with self.assertRaises(frappe.ValidationError):
+			W.save_course({"values": {"condition": "Malaria", "start_date": today()}, "medicines": []}, enrolment=e.name)  # no medicine
+		c = W.save_course({"values": {"condition": "Malaria", "start_date": today()}, "medicines": [{"medicine": "Artemether/Lumefantrine", "dose": "4 tabs", "days": 3}]}, enrolment=e.name)
+		self.assertEqual((c["status"], c["end_date"]), ("Active", str(add_days(today(), 2))))
+		self.assertTrue(c["next_check"])
+		card = W.card(self.patient)
+		self.assertEqual((card["name"], card["status"], [k["condition"] for k in card["courses"]]), (e.name, "Active", ["Malaria"]))
+		lost = W.lost_course(c["name"], "No answer after three calls")
+		self.assertEqual((lost["status"], lost["editable"]), ("Lost to follow-up", False))
+		self.assertEqual(frappe.db.get_value("Rx WeCare Enrolment", e.name, "status"), "Ended")  # courses only: WeCare ends
+
+	def test_start_a_course(self):
+		self.assertEqual(W.start(self.patient), {"enrolment": None, "invoice": None})  # enrol first
+		e = self.enrol()
+		self.assertEqual(W.start(self.patient)["enrolment"], e.name)
+		self.assertEqual(W.card(self.patient)["name"], e.name)

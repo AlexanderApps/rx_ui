@@ -86,6 +86,30 @@
 				</div>
 			</section>
 
+			<section v-if="c.wecare && !c.walk_in">
+				<h3 class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5">WeCare</h3>
+				<div class="rounded-6 border border-outline-gray-1 bg-surface-base px-4 py-3">
+					<div v-if="c.wecare.name" class="flex flex-wrap items-center gap-2 text-sm">
+						<RouterLink :to="`/wecare/${encodeURIComponent(c.wecare.name)}`" class="font-medium text-ink-gray-9 hover:underline">Their WeCare</RouterLink>
+						<Badge :theme="{ Active: 'green', Paused: 'amber', Ended: 'gray' }[c.wecare.status]" :label="c.wecare.status" />
+						<span v-if="c.wecare.days !== null" class="text-xs" :class="c.wecare.days < 0 ? 'text-ink-red-7' : 'text-ink-gray-5'">next follow-up {{ c.wecare.days < 0 ? `overdue ${-c.wecare.days}d` : c.wecare.days === 0 ? "today" : date(c.wecare.next_follow_up) }}</span>
+					</div>
+					<div v-else class="text-sm text-ink-gray-6">Not in WeCare.</div>
+					<ul v-if="c.wecare.courses?.length" class="mt-2 space-y-1">
+						<li v-for="k in c.wecare.courses" :key="k.name" class="flex items-center gap-2 text-xs text-ink-gray-6">
+							<span class="lucide-pill size-3.5 text-ink-blue-7" />
+							<RouterLink :to="`/wecare/course/${encodeURIComponent(k.name)}`" class="text-ink-gray-8 hover:underline">{{ k.condition }} course</RouterLink>
+							<span>· last dose {{ date(k.end_date) }}<span v-if="k.next_check"> · check {{ date(k.next_check) }}</span></span>
+						</li>
+					</ul>
+					<div class="mt-3 flex flex-wrap gap-1.5">
+						<RouterLink v-if="!c.wecare.name" :to="{ path: '/wecare/new', query: { patient: c.name } }"><Button variant="subtle" size="sm" icon-left="lucide-user-plus">Enrol in WeCare</Button></RouterLink>
+						<RouterLink v-else-if="c.wecare.status === 'Active'" :to="{ path: '/wecare/follow-up/new', query: { enrolment: c.wecare.name } }"><Button variant="subtle" size="sm" icon-left="lucide-clipboard-plus">Follow up</Button></RouterLink>
+						<Button variant="subtle" size="sm" icon-left="lucide-pill" :loading="starting" @click="startCourse">Start a course</Button>
+					</div>
+				</div>
+			</section>
+
 			<section>
 				<h3 class="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-gray-5">Recent sales</h3>
 				<div v-if="c.walk_in && c.can_return" class="mb-2 text-xs text-ink-gray-5">Walk-in sales are refunded in cash at the till.</div>
@@ -123,6 +147,7 @@
 <script setup>
 import DetailSkeleton from "@/components/skeletons/DetailSkeleton.vue";
 import { computed, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import { Badge, Button } from "frappe-ui";
 import ErrorNote from "@/components/ErrorNote.vue";
 import CreditDialog from "@/components/CreditDialog.vue";
@@ -133,6 +158,21 @@ import { isMobile } from "@/screen";
 
 const props = defineProps({ name: String });
 const emit = defineEmits(["loaded"]);
+const router = useRouter();
+const starting = ref(false);
+// a course: on their WeCare (filled in from their latest sale of a course medicine), or enrol first
+async function startCourse() {
+	starting.value = true;
+	try {
+		const r = await api("rx_ui.api.wecare.start", { patient: c.value.name });
+		const inv = r.invoice ? { invoice: r.invoice } : {};
+		router.push(r.enrolment ? { path: "/wecare/course/new", query: { enrolment: r.enrolment, ...inv } } : { path: "/wecare/new", query: { patient: c.value.name, course: 1, ...inv } });
+	} catch (e) {
+		error.value = errorText(e);
+	} finally {
+		starting.value = false;
+	}
+}
 const c = ref(null);
 const error = ref("");
 const creditOpen = ref(false);

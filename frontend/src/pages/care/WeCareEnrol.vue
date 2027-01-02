@@ -24,7 +24,7 @@
 							<span v-if="v.conditions.includes(c)" class="lucide-check me-1 inline-block size-3.5 align-[-2px]" />{{ c }}
 						</button>
 					</div>
-					<p class="mt-1.5 text-xs text-ink-gray-5">{{ route.query.invoice && !v.conditions.length ? "None for a patient who only has the course: WeCare ends when it closes." : "Short-term treatments (malaria, an infection) are added as courses." }}</p>
+					<p class="mt-1.5 text-xs text-ink-gray-5">{{ (route.query.invoice || route.query.course) && !v.conditions.length ? "None for a patient who only has the course: WeCare ends when it closes." : "Short-term treatments (malaria, an infection) are added as courses." }}</p>
 				</section>
 
 				<div v-if="v.conditions.length || ctx.name" class="grid grid-cols-2 gap-3">
@@ -63,7 +63,7 @@
 
 			<div class="mt-5 flex justify-end gap-2 border-t border-outline-gray-1 pt-4">
 				<p v-if="why" class="me-auto self-center text-sm text-ink-gray-5">{{ why }}</p>
-				<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy" :disabled="!!why" @click="save">{{ ctx.name ? "Save changes" : route.query.invoice ? "Enrol, then the course" : "Enrol" }}</Button>
+				<Button variant="solid" size="md" icon-left="lucide-check" :loading="busy" :disabled="!!why" @click="save">{{ ctx.name ? "Save changes" : route.query.invoice || route.query.course ? "Enrol, then the course" : "Enrol" }}</Button>
 			</div>
 		</template>
 	</div>
@@ -130,8 +130,9 @@ async function save() {
 		const r = await api("rx_ui.api.wecare.enrol", { values: { ...v, consent: consent.value ? 1 : 0, confidential: confidential.value ? 1 : 0 }, patient: ctx.value.patient || patientPick.value, name: ctx.value.name });
 		saved.value = snap();
 		toast.success(ctx.value.name ? "Saved" : `${r.patient_name} enrolled in WeCare`);
-		// with a sale of a course medicine: the course next (its form comes in a later step: the desk meanwhile)
-		if (!ctx.value.name && route.query.invoice) window.location.href = `/app/rx-wecare-course/new?enrolment=${encodeURIComponent(r.name)}`;
+		// with a sale of a course medicine: the course next, filled in from it
+		if (!ctx.value.name && (route.query.invoice || route.query.course))
+			router.replace({ path: "/wecare/course/new", query: { enrolment: r.name, ...(route.query.invoice ? { invoice: route.query.invoice } : {}) } });
 		else router.replace(`/wecare/${encodeURIComponent(r.name)}`);
 	} catch (e) {
 		error.value = errorText(e);

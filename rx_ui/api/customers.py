@@ -232,6 +232,19 @@ def _care_links() -> dict:
 		return {"vitals": False, "till": False}
 
 
+def _wecare(customer: str) -> dict | None:
+	"""WeCare on the card (Rx Care, pharmacists): where they stand, or Enrol / Start a course."""
+	if not _has("rx_care") or customer == walk_in():
+		return None
+	from rx_ui.api import wecare
+
+	try:
+		return wecare.card(customer)
+	except Exception:  # noqa: BLE001 -- extras on the card
+		frappe.log_error(title="RxPharm Plus: customer card WeCare")
+		return None
+
+
 def _record(customer: str) -> dict:
 	from rx_ui.api import care_more
 
@@ -265,6 +278,7 @@ def card(customer: str) -> dict:
 		**bal,
 		"sales": sales(c.name),
 		"care": care(c.name),
+		"wecare": _wecare(c.name),
 		"can_return": returns.can_return(),
 		"can_pay": _can_pay(),
 		**_care_links(),
