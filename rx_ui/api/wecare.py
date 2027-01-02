@@ -299,7 +299,7 @@ def _row(r, fields) -> dict:
 
 def _shape(d, ref: str | None = None) -> dict:
 	"""A follow-up (saved or not) as the screen reads it."""
-	e = frappe.db.get_value(ENROLMENT, d.enrolment, ["name", "patient", "patient_name", "course_only", "status"], as_dict=True)
+	e = frappe.db.get_value(ENROLMENT, d.enrolment, ["name", "patient", "patient_name", "course_only", "status", "consent"], as_dict=True)
 	submitted = d.docstatus == 1
 	return {
 		"name": None if d.is_new() else d.name,
@@ -310,11 +310,12 @@ def _shape(d, ref: str | None = None) -> dict:
 		"patient_name": d.patient_name or e.patient_name,
 		"phone": frappe.db.get_value("Customer", d.patient, "mobile_no"),
 		"course_only": cint(e.course_only),
+		"consent": cint(e.consent),
 		"refill_adherence": flt(d.refill_adherence) if d.refill_adherence is not None else None,
 		"values": {f: _s(d.get(f)) if f in ("follow_up_date", "next_follow_up") else d.get(f) for f in HEAD},
 		**{t: [_row(r, fields) for r in d.get(t) or []] for t, fields in TABLES.items()},
 		"referral": d.referral,
-		"referral_print": f"/api/method/rx_care.record.view?referral={frappe.utils.quote(d.referral)}" if d.referral else None,
+		"referral_print": f"/api/method/rx_care.ui_api.record_view?referral={frappe.utils.quote(d.referral)}" if d.referral else None,
 		"print": {"plan": _print(FOLLOW_UP, d.name, PLAN), "summary": _print(FOLLOW_UP, d.name, SUMMARY)} if submitted else None,
 		"editable": d.docstatus == 0,
 		"desk": _desk(FOLLOW_UP, d.name) if not d.is_new() else f"/app/rx-wecare-enrolment/{frappe.utils.quote(d.enrolment)}",

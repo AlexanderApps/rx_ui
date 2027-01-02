@@ -32,6 +32,10 @@
 				</div>
 			</section>
 
+			<div v-if="!f.consent && f.editable" class="mb-4 flex flex-wrap items-center gap-2 rounded-6 border border-outline-red-2 bg-surface-red-1 px-4 py-2.5 text-sm text-ink-red-7">
+				<span class="lucide-circle-alert size-4 shrink-0" />No consent recorded yet: you can save a draft, but record it before submitting.
+				<RouterLink :to="`/wecare/${encodeURIComponent(f.enrolment)}/edit`" class="font-medium underline">Record consent</RouterLink>
+			</div>
 			<div v-if="interactions && f.editable" class="mb-4 flex items-start gap-2 rounded-6 border border-outline-amber-2 bg-surface-amber-1 px-4 py-2.5 text-sm text-ink-amber-8">
 				<span class="lucide-triangle-alert mt-0.5 size-4 shrink-0" />A course alongside long-term medicines: check for interactions.
 			</div>
@@ -282,6 +286,7 @@ const interactions = computed(() => rows.medications.some((m) => m.source === "C
 const reactions = computed(() => (f.value?.docstatus === 1 ? f.value.problems.filter((p) => p.category === "Adverse reaction" && !p.adr_report) : []));
 const why = computed(() => {
 	if (!f.value || busy.value) return "";
+	if (!f.value.consent) return "Record the patient's consent first.";
 	if (!v.follow_up_date) return "Give the date.";
 	const c = rows.courses.find((c) => c.finished === "Yes" && !c.symptoms);
 	if (c) return `${c.condition}: say how the symptoms are.`;
